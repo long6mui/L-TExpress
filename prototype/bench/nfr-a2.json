@@ -1,6 +1,6 @@
 {
   "nfr": "NFR-A2",
-  "measuredAt": "2026-12-09T15:33:39.652Z",
+  "measuredAt": "2026-12-09T15:40:10.398Z",
   "environment": {
     "node": "v24.14.1",
     "platform": "Windows_NT 10.0.26300 x64",
@@ -24,7 +24,7 @@
         "ASSIGNED": 3300,
         "QUEUED": 5100,
         "rejected": 0,
-        "ms": 87.49
+        "ms": 89.5
       },
       {
         "shiftId": "CHIEU-15",
@@ -33,7 +33,7 @@
         "ASSIGNED": 3300,
         "QUEUED": 0,
         "rejected": 1800,
-        "ms": 38.51
+        "ms": 39.36
       },
       {
         "shiftId": "TOI-15",
@@ -42,12 +42,12 @@
         "ASSIGNED": 1350,
         "QUEUED": 0,
         "rejected": 450,
-        "ms": 13.07
+        "ms": 15.92
       }
     ],
-    "assignMs": 139.13,
-    "routePlanMs": 277.7,
-    "totalMs": 416.83,
+    "assignMs": 144.83,
+    "routePlanMs": 287.34,
+    "totalMs": 432.17,
     "assigned": 7950,
     "stillPending": 450,
     "routes": {
@@ -68,15 +68,15 @@
   "single": {
     "sequential": {
       "n": 300,
-      "p50": 0.69,
-      "p95": 0.97,
-      "max": 5.7
+      "p50": 0.71,
+      "p95": 1.02,
+      "max": 6.1
     },
     "concurrent20": {
       "n": 300,
-      "p50": 6.19,
-      "p95": 14.16,
-      "max": 15.13
+      "p50": 5.85,
+      "p95": 13.72,
+      "max": 14.64
     }
   },
   "r1Violations": 0,

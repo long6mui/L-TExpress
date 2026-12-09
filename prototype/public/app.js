@@ -901,6 +901,7 @@ async function poll() {
     ui.live = true; ui.lost = false;
     const evs = pollRev === null ? [] : b.events; // lần hỏi đầu chỉ lấy mốc rev
     pollRev = b.rev;
+    if (sameBuild(b.build) === false) return;
     if (missed || JSON.stringify(b.connected) !== JSON.stringify(ui.online)) onStream({ type: 'presence', connected: b.connected });
     for (const ev of evs) onStream(ev);
     renderLive();
@@ -912,7 +913,16 @@ async function poll() {
   pollTimer = setTimeout(poll, 1500);
 }
 
+/** Server chạy bản giao diện mới (vừa deploy hoặc khởi động lại) thì tải lại trang để không dùng code cũ. */
+function sameBuild(build) {
+  if (!build) return true;
+  if (ui.build && build !== ui.build) { location.reload(); return false; }
+  ui.build = build;
+  return true;
+}
+
 function onStream(ev) {
+  if (sameBuild(ev.build) === false) return;
   ui.online = ev.connected;
   renderLive();
   const selOpen = document.activeElement?.tagName === 'SELECT' && $('#modalBody').contains(document.activeElement);

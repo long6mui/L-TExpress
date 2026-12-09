@@ -3,6 +3,7 @@
 // Vai trò gửi qua header X-Role (dispatcher | courier | customer | care | manager | hub), người thao tác qua X-Actor.
 // Không xác thực thật (ngoài phạm vi, requirements.md mục 5). Dữ liệu giữ trong bộ nhớ (TN-02 mô phỏng).
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,10 @@ import { addHours } from './domain/time.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
+// Mã phiên bản giao diện: đổi khi file trong public/ đổi; màn hình đang mở thấy mã khác thì tự tải lại trang
+const BUILD = crypto.createHash('sha1')
+  .update(fs.readdirSync(PUBLIC).filter((f) => /\.(js|css|html)$/.test(f)).sort().map((f) => fs.readFileSync(path.join(PUBLIC, f), 'utf8')).join('\n'))
+  .digest('hex').slice(0, 10);
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 // Địa chỉ https cho mã QR: PUBLIC_URL đặt tay (đường hầm), hoặc RENDER_EXTERNAL_URL do Render tự cấp
 const publicUrl = () => (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '') || null;
@@ -86,7 +91,7 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
     return { total: list.length, mobile: list.filter((c) => c.kind === 'mobile').length, byRole };
   };
   const broadcast = (info) => {
-    const ev = { rev, now: s.now, connected: presence(), ...info };
+    const ev = { rev, build: BUILD, now: s.now, connected: presence(), ...info };
     if (ev.type === 'change') { log.push(ev); if (log.length > 50) log.shift(); }
     const msg = `data: ${JSON.stringify(ev)}\n\n`;
     for (const c of clients) c.res.write(msg);
@@ -101,7 +106,7 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
       if (c.id) pollers.set(c.id, { kind: c.kind, role: c.role, id: c.id, seen: Date.now() });
       if (isNew) broadcast({ type: 'presence', client: c.id });
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ ok: true, rev, now: s.now, connected: presence(), events: log.filter((e) => e.rev > since) }));
+      return res.end(JSON.stringify({ ok: true, rev, build: BUILD, now: s.now, connected: presence(), events: log.filter((e) => e.rev > since) }));
     }
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
     pollers.delete(c.id);
