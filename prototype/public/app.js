@@ -468,6 +468,7 @@ function viewCourier() {
   const active = orders().filter((o) => o.shiftId === sh.id && ['ASSIGNED', 'OUT_FOR_DELIVERY'].includes(o.status))
     .sort((a, b) => (seq[a.id] ?? 1e9) - (seq[b.id] ?? 1e9) || a.id.localeCompare(b.id));
   const done = ui.st.attempts.filter((a) => a.shiftId === sh.id && a.result);
+  const requeued = shiftRequeues(sh.id);
   const pills = ui.st.shifts.map((s) => {
     const c = orders().filter((o) => o.shiftId === s.id && ['ASSIGNED', 'OUT_FOR_DELIVERY'].includes(o.status)).length;
     return `<button class="spill ${s.id === sh.id ? 'on' : ''} ${s.end <= now ? 'past' : ''}" data-act="pickShift" data-id="${s.id}">${SLOT_NAME[s.slot]} ${dm(s.start)}${c ? `<span class="c">${c}</span>` : ''}</button>`;
@@ -486,10 +487,13 @@ function viewCourier() {
       </div>
       <div class="stack">
         ${shiftCard(sh, { routes: true })}
-        <div class="card"><h3>Đã xử lý trong ca (${done.length})</h3>${done.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Lượt</th><th>Kết quả</th><th>SĐT khách</th><th class="num">Phí giao lại</th></tr></thead><tbody>${done.map((a) => {
+        <div class="card"><h3>Đã xử lý trong ca (${done.length + requeued.length})</h3>${done.length + requeued.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Lượt</th><th>Kết quả</th><th>SĐT khách</th><th class="num">Phí giao lại</th></tr></thead><tbody>${done.map((a) => {
           const o = order(a.orderId);
           return `<tr data-oid="${a.orderId}"><td>${oidBtn(a.orderId)}</td><td>Lần ${a.no}</td><td>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</td><td><code>${esc(o.phone)}</code></td><td class="num">${a.cost ? money(a.cost) : '—'}</td></tr>`;
-        }).join('')}</tbody></table></div><div class="hint">Số điện thoại của đơn đã kết thúc được che để bảo vệ thông tin khách.</div>` : '<div class="empty">Chưa có lượt giao nào kết thúc.</div>'}</div>
+        }).join('')}${requeued.map((r) => {
+          const o = order(r.orderId);
+          return `<tr data-oid="${r.orderId}"><td>${oidBtn(r.orderId)}</td><td>—</td><td>${REQUEUE_PILL}<div class="small muted">${requeueNow(o)}</div></td><td><code>${esc(o?.phone)}</code></td><td class="num">—</td></tr>`;
+        }).join('')}</tbody></table></div><div class="hint">Số điện thoại của đơn đã kết thúc được che để bảo vệ thông tin khách.${requeued.length ? ' Đơn "Không kịp giao" không tính lượt giao và không trừ ngân sách.' : ''}</div>` : '<div class="empty">Chưa có lượt giao nào kết thúc.</div>'}</div>
       </div>
     </div>`;
 }
@@ -708,6 +712,11 @@ function renderMobileBar() {
     ${m ? '<button class="mbar-btn" data-act="pickRole" data-role="" title="Đổi vai trò" aria-label="Đổi vai trò">⇄</button>' : ''}`;
 }
 
+// Đơn hết ca mà shipper chưa giao (#16): nhãn cam riêng, khác nhãn hoàn kho (navy) và giao thất bại (đỏ)
+const REQUEUE_PILL = '<span class="pill orange">Không kịp giao · trả kho</span>';
+const shiftRequeues = (shiftId) => (ui.st.shiftEndRequeues ?? []).filter((r) => r.shiftId === shiftId);
+const requeueNow = (o) => (o?.shiftId ? `đã xếp lại vào ${shiftName(o.shiftId)}` : o?.status === 'PENDING_REASSIGN' ? 'chờ Điều phối xếp lại' : (STATUS[o?.status]?.[0] ?? '').toLowerCase());
+
 /** App Shipper trên điện thoại: lọc theo tuyến, hai ngăn "Cần giao" và "Đã xử lý & Hàng cầm về kho". */
 function viewCourierMobile() {
   const sh = courierShift();
@@ -719,7 +728,8 @@ function viewCourierMobile() {
   for (const r of ui.st.routes[sh.id]?.routes ?? []) for (const x of r.stops) seq[x.orderId] = ++k;
   const live = (o) => o.shiftId === sh.id && ['ASSIGNED', 'OUT_FOR_DELIVERY'].includes(o.status);
   const attempts = ui.st.attempts.filter((a) => a.shiftId === sh.id);
-  const touched = orders().filter((o) => live(o) || attempts.some((a) => a.orderId === o.id));
+  const requeuedAll = shiftRequeues(sh.id);
+  const touched = orders().filter((o) => live(o) || attempts.some((a) => a.orderId === o.id) || requeuedAll.some((r) => r.orderId === o.id));
   const districts = [...new Set(touched.map((o) => o.district))].sort();
   if (ui.routeFilter !== 'all' && !districts.includes(ui.routeFilter)) ui.routeFilter = 'all';
   const inRoute = (o) => ui.routeFilter === 'all' || o?.district === ui.routeFilter;
@@ -729,6 +739,8 @@ function viewCourierMobile() {
   const carryOrders = [...new Set(done.filter((a) => a.result === 'FAILED').map((a) => a.orderId))].map(order)
     .filter((o) => o && !['OUT_FOR_DELIVERY', 'DELIVERED', 'RETURNED'].includes(o.status));
   const carryCollects = ui.st.collects.filter((c) => c.status === 'COLLECTED' && attempts.some((a) => a.orderId === c.exchangeOrderId) && inRoute(order(c.exchangeOrderId)));
+  const requeued = requeuedAll.filter((r) => inRoute(order(r.orderId)));
+  const nCarry = carryOrders.length + carryCollects.length + requeued.length;
   const pills = ui.st.shifts.map((s) => {
     const c = orders().filter((o) => o.shiftId === s.id && ['ASSIGNED', 'OUT_FOR_DELIVERY'].includes(o.status)).length;
     return `<button class="spill ${s.id === sh.id ? 'on' : ''} ${s.end <= now ? 'past' : ''}" data-act="pickShift" data-id="${s.id}">${SLOT_NAME[s.slot]} ${dm(s.start)}${c ? `<span class="c">${c}</span>` : ''}</button>`;
@@ -747,15 +759,16 @@ function viewCourierMobile() {
     return `<div class="mrow" data-oid="${a.orderId}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</div>
       <div class="small muted">${oidBtn(a.orderId)} · lần ${a.no}${a.at ? ` · ${hm(a.at)}` : ''} · ${esc(street(o?.address))}</div></div>`;
   }).join('') || '<div class="empty">Chưa có lượt giao nào kết thúc trong ca.</div>'}
-    <h4 class="mh">🏠 Hàng cầm về kho (${carryOrders.length + carryCollects.length})</h4>
+    <h4 class="mh">🏠 Hàng cầm về kho (${nCarry})</h4>
     ${carryOrders.map((o) => `<div class="mrow" data-oid="${o.id}"><div class="row"><span class="task-name">${esc(o.customer)}</span><span class="spacer"></span>${statusPill(o.status)}</div><div class="small muted">${oidBtn(o.id)} · ${esc(o.shop)}</div></div>`).join('')}
+    ${requeued.map((r) => { const o = order(r.orderId); return `<div class="mrow" data-oid="${r.orderId}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${REQUEUE_PILL}</div><div class="small muted">${oidBtn(r.orderId)} · hết ca ${hm(r.at)} · ${requeueNow(o)}</div></div>`; }).join('')}
     ${carryCollects.map((c) => `<div class="mrow" data-cid="${c.id}"><div class="row"><b>Kiện cũ ${esc(c.id)}</b><span class="spacer"></span><span class="pill purple">Đã thu hồi</span></div><div class="small muted">từ đơn đổi ${oidBtn(c.exchangeOrderId)} · thay cho ${esc(c.originalOrderId)}</div></div>`).join('')}
-    ${carryOrders.length + carryCollects.length ? '<div class="hint">Cuối ca nộp lại cho Thủ kho; hàng chờ hoàn được nhập kho kèm phiếu.</div>' : '<div class="empty">Không có hàng phải cầm về.</div>'}`;
+    ${nCarry ? `<div class="hint">Cuối ca nộp lại cho Thủ kho; hàng chờ hoàn được nhập kho kèm phiếu${requeued.length ? ', đơn không kịp giao để lại kho chờ Điều phối xếp ca mới (không tính lượt giao)' : ''}.</div>` : '<div class="empty">Không có hàng phải cầm về.</div>'}`;
   return `<div class="app-frame mobile">
       <div class="app-head"><div class="t">🛵 Chuyến giao của tôi</div><div class="s">${shiftName(sh, true)} · Shipper ${ACTORS.courier}</div></div>
       <div class="shift-pills">${pills}</div>
       <div class="route-chips">${chips}</div>
-      <div class="mtabs"><button class="${pane === 'todo' ? 'on' : ''}" data-act="courierPane" data-p="todo">📦 Cần giao (${active.length})</button><button class="${pane === 'done' ? 'on' : ''}" data-act="courierPane" data-p="done">📋 Đã xử lý &amp; Hàng cầm về kho (${done.length})</button></div>
+      <div class="mtabs"><button class="${pane === 'todo' ? 'on' : ''}" data-act="courierPane" data-p="todo">📦 Cần giao (${active.length})</button><button class="${pane === 'done' ? 'on' : ''}" data-act="courierPane" data-p="done">📋 Đã xử lý &amp; Hàng cầm về kho (${done.length + requeued.length})</button></div>
       <div class="app-body">${pane === 'todo' ? `${banner}${active.map((o) => taskCard(o, seq[o.id], isRunning)).join('') || '<div class="empty">Không có đơn cần giao trong tuyến này.</div>'}` : doneHtml}</div>
     </div>`;
 }

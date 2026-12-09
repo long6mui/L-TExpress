@@ -56,6 +56,8 @@ function stateView(s, role) {
     mailbox: s.mailbox,
     notifier: { down: s.notifier.down },
     outbox: { cursor: s.outbox.cursor, pending: s.events.length - s.outbox.cursor },
+    // Đơn hết ca chưa nhận hàng (#16) mất shiftId; giữ dấu ca cũ để app Shipper ghi vào lịch sử "trả kho"
+    shiftEndRequeues: s.events.filter((e) => e.transition === 16).map((e) => ({ orderId: e.orderId, shiftId: e.data.shiftId, at: e.at })),
     eventCount: s.events.length,
     recentEvents: s.events.slice(-40).reverse(),
   };
