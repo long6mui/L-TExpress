@@ -148,7 +148,7 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
     ['POST', /^\/api\/demo\/notifier$/, (_c, _p, b) => { s.notifier.down = Boolean(b.down); return { ok: true, notifier: { down: s.notifier.down } }; }],
     ['GET', /^\/api\/demo\/hosts$/, (_c, _p, _b, req) => {
       const port = Number((req.headers.host ?? '').split(':')[1]) || server.address()?.port || 80;
-      return { ok: true, publicUrl: publicUrl(), hosts: lanHosts(port), connected: presence() };
+      return { ok: true, publicUrl: publicUrl(), hosts: process.env.RENDER ? [] : lanHosts(port), // trên Render IP nội bộ không mở được từ điện thoại connected: presence() };
     }],
   ];
 
