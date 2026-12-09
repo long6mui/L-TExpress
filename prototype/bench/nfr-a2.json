@@ -1,0 +1,85 @@
+{
+  "nfr": "NFR-A2",
+  "measuredAt": "2026-12-09T14:42:59.744Z",
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "Windows_NT 10.0.26300 x64",
+    "cpu": "Intel(R) Core(TM) i7-14650HX",
+    "cores": 24,
+    "memoryGB": 31.61
+  },
+  "setup": "Một tiến trình node server.js, dữ liệu trong bộ nhớ, gọi qua HTTP localhost. 4 ca: SANG/CHIEU 110 shipper, TOI 60 shipper, 30 điểm dừng/shipper (GD-04, GD-05); dự phòng ca Tối 0,25.",
+  "thresholds": {
+    "batchMs": 300000,
+    "singleP95Ms": 300
+  },
+  "batch": {
+    "orders": 8400,
+    "chunkSize": 500,
+    "stages": [
+      {
+        "shiftId": "SANG-15",
+        "requests": 17,
+        "input": 8400,
+        "ASSIGNED": 3300,
+        "QUEUED": 5100,
+        "rejected": 0,
+        "ms": 87.38
+      },
+      {
+        "shiftId": "CHIEU-15",
+        "requests": 11,
+        "input": 5100,
+        "ASSIGNED": 3300,
+        "QUEUED": 0,
+        "rejected": 1800,
+        "ms": 39.33
+      },
+      {
+        "shiftId": "TOI-15",
+        "requests": 4,
+        "input": 1800,
+        "ASSIGNED": 1350,
+        "QUEUED": 0,
+        "rejected": 450,
+        "ms": 12.53
+      }
+    ],
+    "assignMs": 139.29,
+    "routePlanMs": 280.13,
+    "totalMs": 419.43,
+    "assigned": 7950,
+    "stillPending": 450,
+    "routes": {
+      "SANG-15": {
+        "routes": 3,
+        "stops": 3300
+      },
+      "CHIEU-15": {
+        "routes": 3,
+        "stops": 3300
+      },
+      "TOI-15": {
+        "routes": 3,
+        "stops": 1350
+      }
+    }
+  },
+  "single": {
+    "sequential": {
+      "n": 300,
+      "p50": 0.71,
+      "p95": 1.02,
+      "max": 5.89
+    },
+    "concurrent20": {
+      "n": 300,
+      "p50": 5.87,
+      "p95": 13.4,
+      "max": 14.28
+    }
+  },
+  "r1Violations": 0,
+  "pass": true,
+  "caveat": "Ước lượng trên prototype: không có độ trễ mạng, khóa dòng và ghi đĩa của PostgreSQL. Chỉ chứng minh thuật toán đặt chỗ và sắp tuyến không phải nút thắt."
+}

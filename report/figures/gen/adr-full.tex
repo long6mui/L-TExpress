@@ -1,0 +1,413 @@
+% Sinh tự động bởi tools/score-adr.mjs từ adr/*.md. Không sửa tay: sửa file .md rồi chạy lại.
+\begingroup\sloppy
+\section{ADR-001: Bảo đảm không vượt sức chứa ca}\label{app:adr001}
+\begin{itemize}
+\item \textbf{Trạng thái:} Đã chấp nhận
+\item \textbf{Ngày:} 2026-12-09
+\item \textbf{Người quyết định:} Nhóm 19 (kiến trúc sư giải pháp), Quản lý vận hành (SH-07) tham vấn
+\item \textbf{Phạm vi:} Biến thể A, có hệ quả A×B
+\item \textbf{Truy vết:} DRV-01, AST-01, AST-02, GOAL-01, OUT-02, PRI-01, CON-01 · R1, R4 · NFR-A1, NFR-A2, NFR-A3, NFR-AB1 · AC-02, AS-01, AS-05, DO-LEDGER · BP-01 (T-01.2, G-01.1, T-01.4) · S2, S5
+\end{itemize}
+\subsection*{Bối cảnh và vấn đề}
+Ngày cao điểm có 8.400 đơn mới (GD-02), và sức chứa tối đa là 140 shipper × 2 ca × 30 điểm dừng = 8.400 điểm dừng (CON-01, GD-05). Ở hiện trạng PL-0, hệ thống còn phải xếp thêm 1.500 điểm dừng giao lại mỗi ngày (AST-01, \texttt{assumptions.md} mục 3). Điều phối bằng Excel không biết ca nào đã đầy, nên ca Tối bị nhồi tới 128\% sức chứa mà không ai thấy (mục 3b).
+
+Sức chứa ca có thể bị chiếm từ bốn nguồn: lô đơn mới đầu ngày (AS-01), đơn giao lại do khách tự hẹn (AS-05), đơn đổi (AS-13 → AS-01) và đơn tràn được điều phối phân lại (AS-01 từ \texttt{PENDING\_\allowbreak{}REASSIGN}). Câu hỏi cần trả lời: \textbf{đặt phép kiểm sức chứa ở đâu và bằng cơ chế nào} để cả bốn nguồn, kể cả khi chạy đồng thời, không bao giờ làm \texttt{reserved > capacity}?
+
+\subsection*{Yếu tố quyết định}
+\begin{itemize}
+\item \textbf{Gate:} R1 / NFR-A1, tức 0 vi phạm sức chứa kể cả khi gán đồng thời. Cả ba phương án dưới đây đều qua gate.
+\item Đơn giao lại phát sinh \textbf{trong ngày} và được khách tự đặt chỗ, nên kế hoạch không thể chốt một lần lúc sáng (R2, NFR-B3).
+\item Chỗ dự phòng ca Tối cho đơn giao lại phải đổi được bằng cấu hình (PRI-02, NFR-B4, glossary mục 3.4).
+\item Đội IT nhỏ, chỉ vận hành một CSDL quan hệ (TN-02).
+\item Lô 8.400 đơn phải gán xong trong ≤ 5 phút; một lệnh gán đơn lẻ ≤ 300 ms p95 (NFR-A2).
+\end{itemize}
+\subsection*{Các phương án đã xét}
+Cả ba phương án đều thỏa R1, nên không phương án nào là bù nhìn. Chúng khác nhau ở độ linh hoạt, độ phức tạp và hiệu năng.
+
+\begin{enumerate}
+\item \textbf{PA1. Khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh.} Đóng nhận đơn cho một ca tại thời điểm cắt (ví dụ T−60 phút). Bộ tối ưu chạy trên cả lô, chọn đúng \texttt{capacity} đơn và chốt danh sách. Đơn đến sau thời điểm cắt, kể cả đơn giao lại khách vừa hẹn, chuyển sang lô của ca kế tiếp. R1 được bảo đảm vì mỗi ca chỉ có một tiến trình ghi.
+\item \textbf{PA2. Sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger).} Mỗi ca có một dòng DO-LEDGER. Mọi đường đặt chỗ (AS-01, AS-05) đi qua một lệnh cập nhật có điều kiện trong cùng giao dịch với việc đổi trạng thái đơn: \texttt{UPDATE ledger SET reservedRetry = reservedRetry + 1 WHERE shiftId = ? AND reservedNew + reservedRetry < capacity} (với đơn mới thì thêm điều kiện \texttt{reservedNew < capacity − retryReserve}). Nếu 0 dòng bị ảnh hưởng thì ca đã đầy, và đơn rẽ sang \texttt{PENDING\_\allowbreak{}REASSIGN}. Tối ưu tuyến (AS-12) chỉ sắp xếp các đơn đã đặt chỗ.
+\item \textbf{PA3. Bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng.} Mỗi ca là một khóa trong bộ nhớ đệm (kiểu Redis). Một script nguyên tử kiểm ngưỡng rồi tăng bộ đếm. CSDL được đồng bộ ngược bất đồng bộ. R1 được bảo đảm nhờ script nguyên tử phía máy chủ đệm, với điều kiện bật lưu bền (AOF) và có thủ tục dựng lại bộ đếm từ CSDL khi khởi động lại.
+\end{enumerate}
+\subsection*{Chấm điểm}
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{Y r r r r r r}
+\toprule
+\textbf{Phương án} & \textbf{TC-1 (30\%)} & \textbf{TC-2 (20\%)} & \textbf{TC-3 (20\%)} & \textbf{TC-4 (15\%)} & \textbf{TC-5 (15\%)} & \textbf{Tổng} \\
+\midrule
+PA1. Khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh & 3 & 3 & 4 & 4 & 3 & 3,35 \\
+PA2. Sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger) & 5 & 4 & 5 & 3 & 5 & \textbf{4,50} \\
+PA3. Bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng & 4 & 3 & 2 & 5 & 3 & 3,40 \\
+\bottomrule
+\end{tabularx}\par\smallskip
+\textbf{PA2} thắng, hơn phương án thứ hai 1,10 điểm (≥ 0,3, không hòa).
+
+\textbf{Độ nhạy (±10 điểm phần trăm cho từng trọng số, các trọng số khác co giãn theo tỷ lệ):} PA2 vẫn được chọn trong 10/10 trường hợp. Trường hợp sát nhất: TC-4 +10, PA2 dẫn 0,74 điểm.
+
+Lý do của từng điểm:
+
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{l Y Y Y}
+\toprule
+\textbf{TC} & \textbf{PA1} & \textbf{PA2} & \textbf{PA3} \\
+\midrule
+TC-1 & 3: đạt R1, nhưng đơn giao lại hẹn sau giờ cắt luôn bị đẩy sang ca sau, nên NFR-AB1 (≥ 90\% đúng khung) khó đạt; R4 có owner nhưng hàng chờ dài & 5: đạt R1 cho cả bốn nguồn đặt chỗ; tách \texttt{reservedNew}/\texttt{reservedRetry} thực hiện được chỗ dự phòng ca Tối (AST-02); đơn tràn có owner ngay (R4) & 4: đạt R1 và linh hoạt như PA2, nhưng sổ và trạng thái đơn nằm ở hai nơi, nên có cửa sổ lệch giữa ``đã đặt chỗ'' và ``đơn đã ASSIGNED'' \\
+TC-2 & 3: đổi giờ cắt bằng cấu hình được, nhưng không phản ứng được với tải phát sinh trong ngày & 4: sức chứa và tỷ lệ dự phòng là dữ liệu (AS-11), có hiệu lực từ lệnh đặt chỗ kế tiếp & 3: đổi ngưỡng phải cập nhật cả bộ đệm lẫn CSDL \\
+TC-3 & 4: chỉ cần lịch chạy lô và một bộ tối ưu & 5: một bảng, một câu lệnh có điều kiện, dùng CSDL sẵn có & 2: thêm một hạ tầng phải vận hành, lưu bền và đối soát \\
+TC-4 & 4: xử lý lô nhanh, không tranh chấp & 3: dòng sổ của một ca bị tranh chấp lúc đầu ca; ước tính 8.400 lệnh tuần tự × \textasciitilde{}5 ms ≈ 42 giây, vẫn trong ngưỡng 5 phút & 5: thông lượng cao nhất \\
+TC-5 & 3: biết đơn nào vào lô, nhưng khó giải thích vì sao một đơn bị đẩy sang ca sau & 5: đặt chỗ và sự kiện ghi cùng giao dịch (ADR-004), kiểm được bằng test gán song song & 3: phải đối soát bộ đệm với CSDL mới truy vết được \\
+\bottomrule
+\end{tabularx}\par\smallskip
+\subsection*{Quyết định}
+Chọn \textbf{PA2: Sổ đặt chỗ nguyên tử tại CSDL}, kèm ba quy tắc bổ sung:
+
+\begin{enumerate}
+\item \textbf{Một cửa duy nhất (PRI-01).} AS-01 và AS-05 \texttt{POST} là hai đường ghi duy nhất vào DO-LEDGER. AS-12 chỉ đọc danh sách đã đặt chỗ. Màn hình điều phối không tự kiểm sức chứa.
+\item \textbf{Chỗ dự phòng ca Tối.} Áp dụng đúng quy tắc ở glossary mục 3.4. \texttt{eveningRetryReserveRatio} mặc định là 0,25 và đổi được qua AS-11.
+\item \textbf{Thứ tự ưu tiên khi phân lại đơn tràn (T-01.4)}, theo thứ tự:
+\begin{enumerate}
+\item đơn quá hạn hoặc gần hạn trước (R4);
+\item đơn giao lại trước đơn mới, vì đơn giao lại đã tốn ngân sách (R2);
+\item đơn có \texttt{preferredSlot} trùng khung ca đang phân, trước đơn \texttt{ANY};
+\item còn lại theo thời điểm vào hàng chờ.
+\end{enumerate}
+\par Gán khác khung \texttt{preferredSlot} vẫn được phép, nhưng nhật ký ghi lý do (NFR-AB1).
+\end{enumerate}
+\subsubsection*{Hệ quả}
+\begin{itemize}
+\item \textbf{Tốt:} Đơn giao lại, đơn đổi và đơn tràn đều đặt chỗ qua cùng một phép kiểm. Đây là nơi A và B gặp nhau trong mã nguồn (AST-01).
+\item \textbf{Tốt:} Ca đầy không bao giờ làm mất đơn. Đơn ở \texttt{CREATED} hoặc \texttt{AWAITING\_\allowbreak{}RESCHEDULE} gặp ca đầy thì sang \texttt{PENDING\_\allowbreak{}REASSIGN}; đơn đã ở hàng chờ thì nhận \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL} và giữ nguyên chỗ (glossary mục 5.2).
+\item \textbf{Đánh đổi:} Tối ưu tuyến chỉ còn tính cục bộ trong từng ca, vì AS-12 chạy sau khi đặt chỗ. Kết quả kém hơn PA1 ở quãng đường. Đây là cái giá chấp nhận để đổi lấy linh hoạt trong ngày.
+\item \textbf{Đánh đổi:} Dòng sổ của ca đầu ngày là điểm tranh chấp. Giảm nhẹ bằng cách gán lô theo từng ca và theo cụm quận, để mỗi giao dịch chỉ khóa một dòng.
+\item \textbf{Rủi ro mang sang danh mục rủi ro:} khai báo sai số shipper làm sức chứa sai. Sổ chỉ đúng khi đầu vào đúng.
+\end{itemize}
+\subsubsection*{Cách xác nhận}
+\begin{itemize}
+\item Test gán song song vào ca còn 1 chỗ: đúng 1 lệnh thành công, \texttt{reserved} không vượt \texttt{capacity} (NFR-A1).
+\item Kịch bản S2 (đơn mới tràn, \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}, gán sang CHIEU) và S5 (đơn giao lại dùng phần dự phòng ca Tối).
+\item Đo thời gian gán lô 8.400 đơn sinh ngẫu nhiên trên prototype. Đây là ước lượng; giới hạn của phép đo ghi ở Chương 8.
+\end{itemize}
+\subsection*{Điều kiện xem xét lại}
+\begin{itemize}
+\item Thời gian gán lô vượt 3 phút, tức 60\% ngưỡng NFR-A2: cân nhắc chia sổ theo cụm quận hoặc chuyển sang PA3.
+\item Quy mô tăng quá 3 hub hoặc khoảng 30.000 đơn/ngày: tranh chấp dòng sổ đáng kể, cân nhắc PA3.
+\item Bài toán chuyển sang tối ưu tuyến toàn cục có cửa sổ thời gian (đang ngoài phạm vi): cân nhắc kết hợp PA1 cho đơn mới đầu ngày và PA2 cho đơn phát sinh trong ngày.
+\end{itemize}
+\subsection*{Liên kết}
+\begin{itemize}
+\item ADR-002 dùng chung DO-LEDGER khi khách hẹn lại (AS-05). ADR-004 ghi sự kiện đặt chỗ cùng giao dịch.
+\item \texttt{docs/\allowbreak{}glossary.md} mục 3.4 (quy tắc sổ), mục 5.1 (\#1, \#2, \#9, \#10), mục 5.2 (\texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}).
+\item \texttt{docs/\allowbreak{}assumptions.md} mục 3 và 3b.
+\end{itemize}
+\clearpage
+\section{ADR-002: Chính sách giao lại có ngân sách}\label{app:adr002}
+\begin{itemize}
+\item \textbf{Trạng thái:} Đã chấp nhận
+\item \textbf{Ngày:} 2026-12-09
+\item \textbf{Người quyết định:} Nhóm 19, Quản lý vận hành (SH-07) và CSKH (SH-06) tham vấn
+\item \textbf{Phạm vi:} Biến thể B, có hệ quả A×B
+\item \textbf{Truy vết:} DRV-02, AST-01, AST-02, GOAL-02, OUT-01, PRI-02, CON-02 · R2, R4 · NFR-B1, NFR-B2, NFR-B4, NFR-AB1 · AC-05, AC-06, AS-04, AS-05, AS-06, AS-07, AS-11, DO-POLICY, DO-BUDGET · BP-03 (T-03.1, G-03.3, G-03.1, T-03.2, E-03.1, T-03.3, G-03.4, T-03.4) · S3, S4, S5
+\end{itemize}
+\subsection*{Bối cảnh và vấn đề}
+Ở hiện trạng, 12\% đơn thất bại ở lần đầu (GD-06), trong đó 60\% do khách vắng (GD-07). Shipper quay lại theo thói quen, trung bình tới 3 lần, mà không báo trước. Vì vậy mỗi lần giao lại chỉ thành công 50\% (GD-08), và chi phí giao lại tối đa lên tới 54.000đ/đơn. Ngày cao điểm tốn 27,0 triệu cho 1.500 điểm dừng giao lại. Số điểm dừng này lại đúng bằng phần thiếu hụt sức chứa (AST-01): vấn đề B đang gây ra phần lớn vấn đề A.
+
+Câu hỏi cần trả lời: \textbf{khi một lần giao thất bại, hệ thống quyết định giao lại hay hoàn bằng quy tắc nào, ai chọn thời điểm giao lại, và quy tắc đó được thay đổi ra sao?}
+
+\subsection*{Yếu tố quyết định}
+\begin{itemize}
+\item \textbf{Gate:} R2 / NFR-B1, tức chi phí giao lại của mỗi đơn ≤ 36.000đ, trừ ngoại lệ có người duyệt. Cả ba phương án dưới đây đều qua gate với \texttt{costPerAttempt = 18.000đ}.
+\item Giảm tỷ lệ thất bại của lần giao lại mới làm giảm cả chi phí (B) lẫn điểm dừng bị chiếm (A).
+\item Khách vắng giờ hành chính muốn được giao buổi tối (AST-02, GD-22), nhưng ca Tối nhỏ nhất (GD-21).
+\item Quản lý muốn đổi ngân sách và thời hạn mà không sửa code (PRI-02, NFR-B4).
+\item Đơn chờ phải có người chịu trách nhiệm và hạn xử lý (R4).
+\end{itemize}
+\subsection*{Các phương án đã xét}
+\begin{enumerate}
+\item \textbf{PA1. Giới hạn cố định 2 lần giao lại.} Sau mỗi lần thất bại vì vắng hoặc sai địa chỉ, nếu \texttt{attemptCount ≤ 2} thì điều phối gán lại vào ca kế tiếp còn chỗ; nếu không thì hoàn. Qua gate vì 2 × 18.000 = 36.000đ.
+\item \textbf{PA2. Ngân sách chi phí theo đơn, điều phối xếp lần giao lại.} Mỗi đơn có DO-BUDGET. Hệ thống trừ \texttt{costPerAttempt} mỗi lần giao lại và chỉ cho giao lại khi \texttt{limit − spent ≥ costPerAttempt}. Điều phối chọn ca giao lại và thông báo cho khách qua SMS.
+\item \textbf{PA3. Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được.} Dùng ngân sách như PA2. Ngoài ra:
+\begin{itemize}
+\item hệ thống gửi liên kết để khách tự chọn ca, trang chỉ hiện ca còn chỗ cho đơn giao lại (AS-05, đi qua DO-LEDGER của ADR-001);
+\item quy tắc theo lý do thất bại (\texttt{RC-*}) nằm trong DO-POLICY.rules;
+\item khách không phản hồi 24h thì chuyển CSKH; cạn ngân sách thì chờ Quản lý quyết định ngoại lệ trong 4h.
+\end{itemize}
+\end{enumerate}
+\subsection*{Chấm điểm}
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{Y r r r r r r}
+\toprule
+\textbf{Phương án} & \textbf{TC-1 (30\%)} & \textbf{TC-2 (20\%)} & \textbf{TC-3 (20\%)} & \textbf{TC-4 (15\%)} & \textbf{TC-5 (15\%)} & \textbf{Tổng} \\
+\midrule
+PA1. Giới hạn cố định 2 lần giao lại & 2 & 2 & 5 & 4 & 3 & 3,05 \\
+PA2. Ngân sách chi phí theo đơn, điều phối xếp lần giao lại & 3 & 4 & 4 & 4 & 4 & 3,70 \\
+PA3. Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được & 5 & 5 & 2 & 3 & 4 & \textbf{3,95} \\
+\bottomrule
+\end{tabularx}\par\smallskip
+Chênh lệch giữa hai phương án đầu là 0,25 < 0,3 nên \textbf{coi là hòa}; theo quy tắc phân xử, quyết theo TC-1 rồi TC-3: \textbf{PA3} thắng.
+
+\textbf{Độ nhạy (±10 điểm phần trăm cho từng trọng số, các trọng số khác co giãn theo tỷ lệ):} PA3 vẫn được chọn trong 10/10 trường hợp. Trường hợp sát nhất: TC-3 +10, PA3 kém 0,03 điểm (vào vùng hòa, vẫn thắng nhờ TC-1).
+
+Lý do của từng điểm:
+
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{l Y Y Y}
+\toprule
+\textbf{TC} & \textbf{PA1} & \textbf{PA2} & \textbf{PA3} \\
+\midrule
+TC-1 & 2: đạt R2 nhưng chỉ nhờ chi phí/lần cố định; không có hạn chờ và người chịu trách nhiệm (R4); lần giao lại vẫn thành công 50\% & 3: đạt R2 đúng nghĩa ngân sách và có ngoại lệ có người duyệt; nhưng điều phối không biết khách có nhà khi nào, nên \emph{q} vẫn khoảng 50\% & 5: đạt R2 và R4 (hạn 24h/4h, người chịu trách nhiệm); khách chọn ca nên \emph{q} kỳ vọng 20\% (GD-15); trang hẹn chỉ hiện ca còn chỗ (NFR-AB1) \\
+TC-2 & 2: số lần nằm trong code; đổi chi phí/lần thì R2 có thể bị vi phạm mà không ai biết & 4: ngân sách và chi phí/lần là cấu hình & 5: ngân sách, thời hạn, tỷ lệ dự phòng và quy tắc theo lý do đều là cấu hình (AS-11) \\
+TC-3 & 5: một bộ đếm & 4: thêm DO-BUDGET và một luồng duyệt ngoại lệ & 2: thêm trang hẹn của khách, cổng tin nhắn, hai bộ hẹn giờ, luồng CSKH \\
+TC-4 & 4: không thêm tải & 4: như PA1, cộng một phép tính ngân sách & 3: cao điểm phát sinh hàng trăm tin nhắn và lượt đặt chỗ của khách cùng lúc trên sổ sức chứa \\
+TC-5 & 3: chỉ biết số lần & 4: mỗi lần trừ ngân sách là một sự kiện & 4: như PA2, nhưng tin nhắn đi qua bên thứ ba (AC-EXT-02) nên chỉ biết là đã gửi, không chắc khách đã nhận \\
+\bottomrule
+\end{tabularx}\par\smallskip
+\subsubsection*{Vì sao không chọn PA2 dù hai phương án hòa}
+Tổng điểm chênh 0,25, dưới ngưỡng 0,3, nên theo quy tắc ở Chương 4, TC-1 quyết định (5 so với 3). Mô hình ở \texttt{assumptions.md} mục 3–4 cho thấy khác biệt ở TC-1 có giá trị thật. Hai phương án cùng ngân sách 2 lần giao lại và cùng thông báo trước khung giờ (FADR 92\%). Chúng chỉ khác nhau ở việc ai chọn thời điểm giao lại:
+
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{Y r r r}
+\toprule
+\textbf{Chỉ số/ngày cao điểm} & \textbf{PA2 (\emph{q} = 50\%)} & \textbf{PA3 (\emph{q} = 20\%)} & \textbf{Chênh} \\
+\midrule
+Điểm dừng giao lại \emph{R} & 857 & 685 & 172 điểm dừng trả lại cho sổ sức chứa \\
+Chi phí giao lại & 15,4 triệu & 12,3 triệu & 3,1 triệu \\
+Đơn phải hoàn & 101 + 571 × 0,25 ≈ 244 & 124 & 120 đơn \\
+\bottomrule
+\end{tabularx}\par\smallskip
+PA2 chỉ hơn ở độ phức tạp (TC-3). Lợi thế đó không bù được 172 điểm dừng mỗi ngày ở đúng thời điểm sức chứa thiếu nhất. Kiểm tra độ nhạy cho kết quả tương tự: khi trọng số TC-3 tăng thêm 10 điểm phần trăm, PA2 vượt PA3 0,03 điểm nhưng vẫn trong vùng hòa, nên kết luận không đổi. Muốn PA2 thắng ra khỏi vùng hòa thì trọng số TC-3 phải lên khoảng 40\%, gấp đôi mức đã khóa, tức coi độ phức tạp nặng hơn mức đáp ứng yêu cầu. Nhóm không chấp nhận cách nhìn đó.
+
+\subsection*{Quyết định}
+Chọn \textbf{PA3: Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được}. Quy tắc mặc định trong DO-POLICY:
+
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{l Y l}
+\toprule
+\textbf{Lý do} & \textbf{Hành động} & \textbf{Dùng ngân sách} \\
+\midrule
+\texttt{RC-ABSENT} & Gửi liên kết hẹn lại nếu \texttt{limit − spent ≥ costPerAttempt}; nếu không thì chờ quyết định ngoại lệ & Có \\
+\texttt{RC-BAD-ADDRESS} & Như \texttt{RC-ABSENT}, nhưng CSKH xác minh địa chỉ trước & Có \\
+\texttt{RC-REFUSED} & Yêu cầu hoàn ngay (G-03.3) & Không \\
+\bottomrule
+\end{tabularx}\par\smallskip
+Tham số mặc định: \texttt{costPerAttempt} 18.000đ, \texttt{retryBudget} 36.000đ, \texttt{rescheduleTimeoutH} 24, \texttt{decisionTimeoutH} 4, \texttt{rescheduleHorizonDays} 2. Mỗi đơn được duyệt ngoại lệ tối đa một lần (+18.000đ), và quyết định ghi tên người duyệt.
+
+\subsubsection*{Hệ quả}
+\begin{itemize}
+\item \textbf{Tốt:} Lần giao lại được đặt chỗ qua AS-05 trên cùng DO-LEDGER với đơn mới. Vì vậy B không thể ``lén'' chiếm sức chứa của A (R1 vẫn tuyệt đối). Khung khách chọn được giữ lại trong \texttt{preferredSlot} khi ca đầy (AST-02).
+\item \textbf{Tốt:} Tiết kiệm ròng ước tính 9,6 triệu/ngày cao điểm so với hiện trạng. Chi phí giao lại giảm 14,7 triệu, chi phí tin nhắn tăng 5,0 triệu.
+\item \textbf{Đánh đổi:} Thêm phụ thuộc vào nhà cung cấp tin nhắn (AC-EXT-02) và vào việc khách có bấm liên kết hay không. Kỳ vọng \emph{q} = 20\% (GD-15) là giả định thiết kế, chưa được đo.
+\item \textbf{Đánh đổi:} CSKH có thêm việc gọi khách không phản hồi (T-03.3). Quản lý có thêm hàng chờ quyết định ngoại lệ với hạn 4h.
+\item \textbf{Đánh đổi:} Ngân sách chặt hơn làm số đơn hoàn tăng khi khách khó liên lạc. Với ngân sách 18.000đ, số đơn hoàn lên khoảng 215/ngày (\texttt{assumptions.md} mục 4). Đây là đầu vào cho danh mục rủi ro.
+\end{itemize}
+\subsubsection*{Cách xác nhận}
+\begin{itemize}
+\item S3: thất bại ở lần đi giao thứ 1, 2 và 3. Sau lần thứ 3, \texttt{retrySpent = 36.000}, đơn sang \texttt{AWAITING\_\allowbreak{}DECISION}; Quản lý không duyệt thì sang \texttt{RETURN\_\allowbreak{}REQUESTED}, sau đó nhập kho có biên nhận.
+\item S4: gọi AS-11 hạ ngân sách còn 18.000đ, chạy lại S3 và thấy đơn chờ quyết định sau lần thất bại thứ 2. Không sửa code (NFR-B4).
+\item S5: khách hẹn ca Tối đã hết chỗ thì kết quả là \texttt{QUEUED}, không bị từ chối.
+\end{itemize}
+\subsection*{Điều kiện xem xét lại}
+\begin{itemize}
+\item Chi phí tin nhắn tăng khoảng gấp 3 (≈ 15 triệu/ngày): lợi ích ròng bằng 0. Cân nhắc chỉ gửi tin cho đơn thất bại, hoặc quay về PA2.
+\item Thí điểm cho thấy dưới khoảng 40\% khách dùng liên kết hẹn, khiến \emph{q} gần như không giảm: PA3 mất lợi thế ở TC-1 và PA2 thắng nhờ đơn giản hơn.
+\item Số đơn hoàn/ngày vượt 124 trong 2 tuần liên tiếp: xem lại ngân sách hoặc quy tắc \texttt{RC-BAD-ADDRESS}.
+\end{itemize}
+\subsection*{Liên kết}
+\begin{itemize}
+\item ADR-001: lần giao lại đặt chỗ qua DO-LEDGER, dùng phần dự phòng ca Tối. ADR-003: thông báo khách đi qua sự kiện bất đồng bộ để đạt NFR-B3. ADR-004: mỗi lần trừ ngân sách và mỗi quyết định ngoại lệ là một sự kiện.
+\item \texttt{docs/\allowbreak{}glossary.md} mục 3.3 (DO-POLICY, DO-BUDGET), mục 5.1 (\#5–\#14), mục 6 (\texttt{RC-*}).
+\item \texttt{docs/\allowbreak{}assumptions.md} mục 3, 3b và 4.
+\end{itemize}
+\clearpage
+\section{ADR-003: Kiểu tích hợp giữa Điều phối, Tối ưu tuyến và Thông báo khách}\label{app:adr003}
+\begin{itemize}
+\item \textbf{Trạng thái:} Đã chấp nhận
+\item \textbf{Ngày:} 2026-12-09
+\item \textbf{Người quyết định:} Nhóm 19
+\item \textbf{Phạm vi:} Cắt ngang A×B
+\item \textbf{Truy vết:} PRI-01 · R2, R4 · NFR-B3, NFR-A2, NFR-AV, NFR-T1 · AC-01, AC-02, AC-03, AC-05, AC-06, AC-07, AC-EXT-02, TN-03 · BP-01 (T-01.3), BP-03 (T-03.2, M-03.1) · S3, S5
+\end{itemize}
+\subsection*{Bối cảnh và vấn đề}
+Một lệnh nghiệp vụ thường kéo theo việc ở thành phần khác:
+
+\begin{itemize}
+\item ghi giao thất bại (AS-04, AC-01) thì AC-05 đánh giá chính sách rồi AC-06 gửi liên kết hẹn cho khách qua nhà cung cấp tin nhắn bên ngoài (AC-EXT-02);
+\item gán đơn vào ca (AS-01, AC-02) thì AC-03 phải sắp lại điểm dừng của ca;
+\item mọi chuyển trạng thái đều phải cập nhật số liệu trên AC-07.
+\end{itemize}
+Câu hỏi cần trả lời: \textbf{các tác động dây chuyền này được truyền đồng bộ hay bất đồng bộ?} Đồng thời, một sự cố ở bên thứ ba (nhà cung cấp tin nhắn) có được phép làm hỏng thao tác của shipper hay không?
+
+Phạm vi quyết định chỉ gồm \textbf{tác động phụ giữa các thành phần}. Bản thân lệnh của người dùng (AS-01..AS-13) luôn là REST đồng bộ, vì người gọi cần biết kết quả ngay: \texttt{BOOKED} hay \texttt{QUEUED}, hoặc \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}. Phép đặt chỗ trên DO-LEDGER vẫn đồng bộ và nguyên tử theo ADR-001.
+
+\subsection*{Yếu tố quyết định}
+\begin{itemize}
+\item \textbf{Gate:} NFR-B3, tức liên kết hẹn lại đến khách ≤ 5 phút sau khi ghi thất bại. Cả ba phương án dưới đây đều qua gate khi nhà cung cấp tin nhắn hoạt động bình thường.
+\item Shipper phải ghi được kết quả kể cả khi nhà cung cấp tin nhắn chậm hoặc lỗi (NFR-AV, SH-04).
+\item Không được mất tin: một đơn thất bại mà khách không nhận được liên kết sẽ treo ở \texttt{AWAITING\_\allowbreak{}RESCHEDULE} tới khi hết hạn 24h, tốn một ngày sức chứa và có nguy cơ phải hoàn.
+\item Lúc đầu ca, hàng nghìn lệnh gán diễn ra trong vài phút (NFR-A2). Sắp tuyến không được làm chậm lệnh gán.
+\end{itemize}
+\subsection*{Các phương án đã xét}
+\begin{enumerate}
+\item \textbf{PA1. Gọi REST đồng bộ, có timeout và thử lại.} Bộ xử lý AS-04 gọi thẳng AC-05 rồi AC-06 trong cùng request, timeout 2 giây, thử lại 3 lần. AS-01 gọi AC-03 sắp lại tuyến sau mỗi lần gán.
+\item \textbf{PA2. Sự kiện bất đồng bộ qua outbox và hàng đợi.} Lệnh ghi trạng thái và sự kiện vào CSDL trong một giao dịch (ADR-004). Một tiến trình chuyển tiếp (relay) đọc các sự kiện chưa phát và đẩy lên hàng đợi (TN-03). AC-06, AC-03 và AC-07 đăng ký nhận loại sự kiện mình cần, và xử lý trùng an toàn (idempotent) theo \texttt{seq}.
+\item \textbf{PA3. Quét CSDL định kỳ (polling) mỗi phút.} Mỗi thành phần nhận định kỳ đọc bảng DO-EVENT từ \texttt{seq} cuối cùng mình đã xử lý. Không cần hạ tầng hàng đợi.
+\end{enumerate}
+\subsection*{Chấm điểm}
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{Y r r r r r r}
+\toprule
+\textbf{Phương án} & \textbf{TC-1 (30\%)} & \textbf{TC-2 (20\%)} & \textbf{TC-3 (20\%)} & \textbf{TC-4 (15\%)} & \textbf{TC-5 (15\%)} & \textbf{Tổng} \\
+\midrule
+PA1. Gọi REST đồng bộ, có timeout và thử lại & 3 & 3 & 5 & 2 & 3 & 3,25 \\
+PA2. Sự kiện bất đồng bộ qua outbox và hàng đợi & 5 & 5 & 2 & 5 & 4 & \textbf{4,25} \\
+PA3. Quét CSDL định kỳ (polling) mỗi phút & 4 & 3 & 4 & 3 & 4 & 3,65 \\
+\bottomrule
+\end{tabularx}\par\smallskip
+\textbf{PA2} thắng, hơn phương án thứ hai 0,60 điểm (≥ 0,3, không hòa).
+
+\textbf{Độ nhạy (±10 điểm phần trăm cho từng trọng số, các trọng số khác co giãn theo tỷ lệ):} PA2 vẫn được chọn trong 10/10 trường hợp. Trường hợp sát nhất: TC-3 +10, PA2 dẫn 0,27 điểm (vào vùng hòa, vẫn thắng nhờ TC-1).
+
+Lý do của từng điểm:
+
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{l Y Y Y}
+\toprule
+\textbf{TC} & \textbf{PA1} & \textbf{PA2} & \textbf{PA3} \\
+\midrule
+TC-1 & 3: đạt NFR-B3 khi mọi thứ chạy tốt; nhà cung cấp tin nhắn lỗi thì hoặc shipper không ghi được thất bại, hoặc ghi được mà mất tin & 5: tin chỉ được phát sau khi giao dịch thành công và không bao giờ mất; độ trễ tính bằng giây; nhà cung cấp lỗi không chặn shipper & 4: không mất tin; độ trễ ≤ 1 phút, vẫn trong ngưỡng \\
+TC-2 & 3: thêm một thành phần nhận thì phải sửa bên gọi & 5: thêm bên nhận chỉ cần đăng ký thêm loại sự kiện; hàng đợi giảm sốc tải đầu ca & 3: thêm bên nhận dễ, nhưng tải đọc CSDL tăng theo số bên nhận \\
+TC-3 & 5: kiểu quen thuộc nhất & 2: thêm broker, relay, xử lý trùng và hàng thư chết & 4: chỉ cần một bộ lập lịch \\
+TC-4 & 2: sắp tuyến sau mỗi lần gán làm lệnh gán chậm; lô 8.400 đơn có nguy cơ vượt 5 phút & 5: lệnh gán không chờ ai; sắp tuyến gom theo ca & 3: quét mỗi phút tạo tải đều nhưng có trễ \\
+TC-5 & 3: lời gọi lỗi chỉ nằm trong log ứng dụng & 4: mỗi tin gắn \texttt{seq} của sự kiện gốc; tin gửi bên thứ ba vẫn chỉ biết là đã gửi & 4: như PA2 \\
+\bottomrule
+\end{tabularx}\par\smallskip
+\subsection*{Quyết định}
+Chọn \textbf{PA2: Sự kiện bất đồng bộ qua outbox và hàng đợi}, với phạm vi như sau:
+
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{Y Y}
+\toprule
+\textbf{Đồng bộ (REST)} & \textbf{Bất đồng bộ (sự kiện)} \\
+\midrule
+Mọi lệnh AS-01..AS-13 từ người dùng & Gửi liên kết hẹn lại và nhắc hẹn (AC-06, T-03.2) \\
+Đặt chỗ DO-LEDGER (ADR-001) & Sắp lại điểm dừng sau khi gán (AC-03) \\
+Đánh giá chính sách ngay sau AS-04 (AC-05, cùng giao dịch, trạng thái \#6–\#8) & Cập nhật số liệu KPI (AC-07) \\
+ & Hẹn giờ 24h, 48h, 4h (E-03.1, EV-03.4) do bộ lập lịch phát sự kiện \\
+\bottomrule
+\end{tabularx}\par\smallskip
+Đánh giá chính sách (T-03.1) được đặt ở phía đồng bộ, vì kết quả của nó quyết định trạng thái kế tiếp của đơn. Đưa bước này sang bất đồng bộ sẽ tạo ra khoảng thời gian đơn ở \texttt{FAILED} mà không ai chịu trách nhiệm, vi phạm R4.
+
+\subsubsection*{Hệ quả}
+\begin{itemize}
+\item \textbf{Tốt:} Shipper ghi thất bại xong ngay, không phụ thuộc nhà cung cấp tin nhắn. Tin không bị mất, vì bảng outbox chính là DO-EVENT đã ghi cùng giao dịch.
+\item \textbf{Tốt:} Đầu ca, lệnh gán và sắp tuyến được tách khỏi nhau, nên lô 8.400 đơn chỉ bị giới hạn bởi tốc độ sổ sức chứa.
+\item \textbf{Đánh đổi:} Sự kiện được giao \emph{ít nhất một lần}, nên bên nhận phải xử lý trùng theo \texttt{seq}. Ví dụ, không được gửi hai tin hẹn cho cùng một lần thất bại.
+\item \textbf{Đánh đổi:} AC-07 nhất quán sau vài giây, không phải tức thời. Số liệu KPI ghi rõ thời điểm cập nhật.
+\item \textbf{Đánh đổi:} Đội IT phải vận hành thêm broker (TN-03). Prototype thay broker bằng mảng outbox trong bộ nhớ, nên chưa kiểm được hành vi khi broker lỗi.
+\end{itemize}
+\subsubsection*{Cách xác nhận}
+\begin{itemize}
+\item Trong nhật ký S3, thời điểm sự kiện gửi tin trừ thời điểm sự kiện thất bại phải ≤ 5 phút (NFR-B3).
+\item Test: khi giả lập nhà cung cấp tin nhắn lỗi, AS-04 vẫn thành công; tin nằm lại outbox và được phát khi nhà cung cấp hoạt động lại.
+\item Test: phát lại cùng một sự kiện hai lần thì hộp thư giả lập chỉ có một tin.
+\end{itemize}
+\subsection*{Điều kiện xem xét lại}
+\begin{itemize}
+\item Đội IT không đủ người vận hành broker: chuyển sang PA3. Chi phí chuyển thấp, vì PA3 đọc chính bảng outbox của PA2.
+\item Cần thông báo tức thời theo thời gian thực cho khách, ví dụ bản đồ vị trí shipper (hiện ngoài phạm vi): xem lại kênh đẩy.
+\item Nhà cung cấp tin nhắn có API theo lô với giá rẻ hơn: gom tin theo phút ngay trên bên nhận, không đổi kiến trúc.
+\end{itemize}
+\subsection*{Liên kết}
+\begin{itemize}
+\item ADR-004 là điều kiện cần: outbox chỉ đáng tin khi sự kiện được ghi cùng giao dịch với trạng thái. ADR-001 giữ đặt chỗ ở phía đồng bộ. ADR-002 dùng sự kiện để gửi liên kết hẹn.
+\item \texttt{docs/\allowbreak{}glossary.md} mục 3.1, mục 4 (TN-03), mục 5.1 (\#5–\#8, \#11, \#12, \#14).
+\end{itemize}
+\clearpage
+\section{ADR-004: Lưu trạng thái đơn kèm nhật ký sự kiện}\label{app:adr004}
+\begin{itemize}
+\item \textbf{Trạng thái:} Đã chấp nhận
+\item \textbf{Ngày:} 2026-12-09
+\item \textbf{Người quyết định:} Nhóm 19
+\item \textbf{Phạm vi:} CORE (nền cho A và B)
+\item \textbf{Truy vết:} DRV-03, GOAL-03, PRI-01 · R3, R4 · NFR-T1, NFR-S1 · AC-01, AS-09, DO-ORDER, DO-EVENT · BP-01..03 (mọi task đổi trạng thái) · S1–S5
+\end{itemize}
+\subsection*{Bối cảnh và vấn đề}
+Ở hiện trạng, không ai trả lời được câu hỏi ``vì sao đơn này chưa giao'' (DRV-03). Thông tin rải trong Excel, nhóm Zalo và trí nhớ của shipper. Kiến trúc đích có 10 trạng thái, 16 chuyển trạng thái, và 9 trường hợp lệnh bị từ chối (glossary mục 5). Mỗi chuyển trạng thái có thể đổi người chịu trách nhiệm và hạn xử lý (R4).
+
+Câu hỏi cần trả lời: \textbf{lưu trạng thái đơn và lịch sử của nó theo cách nào} để vừa kiểm được điều kiện trước khi đổi trạng thái (R1, R2, R3), vừa giải thích được mọi thay đổi?
+
+\subsection*{Yếu tố quyết định}
+\begin{itemize}
+\item \textbf{Gate:} NFR-T1, tức 100\% chuyển trạng thái, kể cả đổi người chịu trách nhiệm, sinh đúng 1 sự kiện; lệnh bị từ chối sinh 0 sự kiện. Cả ba phương án dưới đây đều qua gate.
+\item Phép đặt chỗ của ADR-001 cần đọc và ghi trạng thái hiện tại một cách nguyên tử.
+\item ADR-003 cần một outbox đáng tin cậy.
+\item Đội IT nhỏ (TC-3). Prototype phải kiểm được bằng test đếm sự kiện.
+\end{itemize}
+\subsection*{Các phương án đã xét}
+\begin{enumerate}
+\item \textbf{PA1. CRUD, bảng audit ghi bằng trigger CSDL.} Bảng \texttt{orders} lưu trạng thái hiện tại. Một trigger ghi mỗi lần cập nhật thành một dòng audit (giá trị cũ, giá trị mới). Vai trò người gọi được truyền qua biến phiên của CSDL. Qua gate vì trigger chạy trong cùng giao dịch, còn lệnh bị từ chối không chạm bảng.
+\item \textbf{PA2. Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao dịch.} Ứng dụng kiểm vai trò, trạng thái và điều kiện (guard) tại một điểm (bảng chuyển trạng thái). Sau đó, trong một giao dịch, nó cập nhật DO-ORDER và chèn đúng một DO-EVENT gồm \texttt{seq, type, fromStatus, toStatus, actorRole, at, data}. Nếu lệnh bị từ chối thì ném lỗi \texttt{ERR\_\allowbreak{}*} trước khi ghi.
+\item \textbf{PA3. Event sourcing thuần, trạng thái dựng lại từ sự kiện.} Chỉ lưu dãy sự kiện. Trạng thái hiện tại là một bản chiếu (projection) dựng lại từ sự kiện. Lệnh được kiểm trên trạng thái dựng lại, và ghi sự kiện có kiểm phiên bản để chống ghi đè.
+\end{enumerate}
+\subsection*{Chấm điểm}
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{Y r r r r r r}
+\toprule
+\textbf{Phương án} & \textbf{TC-1 (30\%)} & \textbf{TC-2 (20\%)} & \textbf{TC-3 (20\%)} & \textbf{TC-4 (15\%)} & \textbf{TC-5 (15\%)} & \textbf{Tổng} \\
+\midrule
+PA1. CRUD, bảng audit ghi bằng trigger CSDL & 3 & 3 & 5 & 4 & 3 & 3,55 \\
+PA2. Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao dịch & 5 & 4 & 4 & 4 & 5 & \textbf{4,45} \\
+PA3. Event sourcing thuần, trạng thái dựng lại từ sự kiện & 5 & 4 & 2 & 3 & 5 & 3,90 \\
+\bottomrule
+\end{tabularx}\par\smallskip
+\textbf{PA2} thắng, hơn phương án thứ hai 0,55 điểm (≥ 0,3, không hòa).
+
+\textbf{Độ nhạy (±10 điểm phần trăm cho từng trọng số, các trọng số khác co giãn theo tỷ lệ):} PA2 vẫn được chọn trong 10/10 trường hợp. Trường hợp sát nhất: TC-3 −10, PA2 dẫn 0,37 điểm.
+
+Lý do của từng điểm:
+
+\par\smallskip\noindent
+\begin{tabularx}{\linewidth}{l Y Y Y}
+\toprule
+\textbf{TC} & \textbf{PA1} & \textbf{PA2} & \textbf{PA3} \\
+\midrule
+TC-1 & 3: ghi được \emph{cái gì} đổi nhưng không ghi được \emph{lệnh nghiệp vụ nào} gây ra (ví dụ không phân biệt \#6 với \#13); kiểm điều kiện vẫn nằm rải trong code & 5: mỗi sự kiện mang tên lệnh, vai trò và lý do; bảng chuyển trạng thái là điểm kiểm duy nhất (PRI-01) & 5: như PA2 \\
+TC-2 & 3: thêm trạng thái phải sửa cả code lẫn trigger & 4: thêm một dòng vào bảng chuyển trạng thái & 4: như PA2, nhưng phải giữ tương thích phiên bản của sự kiện cũ \\
+TC-3 & 5: kiểu quen thuộc nhất & 4: thêm một bảng và một quy ước ghi & 2: cần bản chiếu, dựng lại, ảnh chụp trạng thái (snapshot), quản lý phiên bản sự kiện; khó đặt chỗ nguyên tử trên bản chiếu (ADR-001) \\
+TC-4 & 4: một lần ghi & 4: hai lần ghi trong một giao dịch & 3: đọc phải dựng lại hoặc chờ bản chiếu cập nhật \\
+TC-5 & 3: trigger khó kiểm trên prototype; dòng audit thiếu ngữ cảnh & 5: test đếm sự kiện trước/sau ngay trên \texttt{domain/\allowbreak{}} & 5: như PA2 \\
+\bottomrule
+\end{tabularx}\par\smallskip
+\subsection*{Quyết định}
+Chọn \textbf{PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao dịch}. Quy tắc:
+
+\begin{enumerate}
+\item Mọi lệnh đổi trạng thái đi qua một hàm duy nhất. Hàm này kiểm vai trò, trạng thái nguồn và điều kiện, rồi ghi trạng thái và sự kiện cùng lúc. Lệnh bị từ chối ném \texttt{ERR\_\allowbreak{}*} và không ghi gì (glossary mục 5.2).
+\item DO-EVENT chỉ được thêm, không được sửa hay xóa. \texttt{seq} tăng đơn điệu và là khóa để ADR-003 xử lý trùng.
+\item Đổi người chịu trách nhiệm (\#11) cũng là một sự kiện. AS-04 sinh hai sự kiện vì gồm hai chuyển trạng thái (\texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY → FAILED → …}).
+\item Dữ liệu cá nhân trong \texttt{data} của sự kiện chỉ lưu tham chiếu: mã OTP, mã ảnh. Không lưu số điện thoại hay ảnh (NFR-S1).
+\end{enumerate}
+\subsubsection*{Hệ quả}
+\begin{itemize}
+\item \textbf{Tốt:} AS-09 trả lời được ``ai, làm gì, lúc nào, trước/sau'', giải quyết DRV-03. Nhật ký cũng là outbox của ADR-003.
+\item \textbf{Tốt:} Trạng thái hiện tại vẫn là một dòng, nên phép đặt chỗ nguyên tử của ADR-001 ghép được vào cùng giao dịch.
+\item \textbf{Đánh đổi:} Có hai nguồn dữ liệu (trạng thái và nhật ký) có thể lệch nhau nếu ai đó sửa thẳng CSDL. Giảm nhẹ: chỉ cấp quyền ghi cho ứng dụng; một job đối soát hằng đêm so trạng thái cuối của nhật ký với DO-ORDER.
+\item \textbf{Đánh đổi:} Không ``tua lại'' được trạng thái tại một thời điểm bất kỳ như PA3. Nhóm chấp nhận, vì hiện không có yêu cầu nào cần.
+\item \textbf{Đánh đổi:} Nhật ký tăng khoảng 8.400 × 5 ≈ 42.000 dòng/ngày cao điểm. Cần chính sách lưu trữ, ví dụ chuyển sang kho lạnh sau 12 tháng.
+\end{itemize}
+\subsubsection*{Cách xác nhận}
+\begin{itemize}
+\item Test trong \texttt{domain/\allowbreak{}}: với mỗi lệnh thành công, số sự kiện tăng đúng 1 (riêng AS-04 tăng 2). Với mỗi lệnh bị từ chối, số sự kiện và trạng thái không đổi.
+\item S1: nhật ký của đơn gốc và đơn đổi liên kết hai chiều với nhau qua hai trường \texttt{parentOrderId} và \texttt{exchangeOrderId}.
+\end{itemize}
+\subsection*{Điều kiện xem xét lại}
+\begin{itemize}
+\item Có yêu cầu kiểm toán hoặc pháp lý cần dựng lại trạng thái tại thời điểm bất kỳ: chuyển sang PA3 cho riêng DO-ORDER.
+\item Job đối soát phát hiện lệch giữa trạng thái và nhật ký lặp lại: siết quyền, hoặc chuyển sang PA3.
+\end{itemize}
+\subsection*{Liên kết}
+\begin{itemize}
+\item Là nền cho ADR-001 (đặt chỗ cùng giao dịch) và ADR-003 (outbox).
+\item \texttt{docs/\allowbreak{}glossary.md} mục 5 (trạng thái, chuyển trạng thái, từ chối), mục 3.3 (DO-EVENT).
+\end{itemize}
+\clearpage
+\endgroup

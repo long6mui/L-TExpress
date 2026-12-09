@@ -1,0 +1,23 @@
+% Dựng một sơ đồ từ report/figures/gen/<tên>.tex thành một trang PDF vừa khít, để làm ảnh cho slide.
+% Gọi từ thư mục report/: lualatex -jobname=<tên> "\def\fig{<tên>}\input{../slides/diagram.tex}"
+% (tools/../slides/build-assets.mjs làm việc này và chuyển sang PNG bằng pdftoppm)
+\documentclass{article}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\input{figures/gen/styles.tex}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\newsavebox{\figbox}
+\sbox{\figbox}{\input{figures/gen/\fig.tex}}
+\pagewidth=\dimexpr\wd\figbox+24pt\relax
+\pageheight=\dimexpr\ht\figbox+\dp\figbox+24pt\relax
+\hoffset=-1in \voffset=-1in
+% Đưa thẳng hộp ra trang (bỏ qua output routine), lề 12pt mỗi phía
+\shipout\vbox{\kern12pt\hbox{\kern12pt\usebox{\figbox}}}
+\end{document}

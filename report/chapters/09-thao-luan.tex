@@ -1,0 +1,36 @@
+\chapter{Thảo luận: tương tác \AxB{} và giới hạn}\label{ch:thaoluan}
+
+\section{Vì sao A và B phải giải cùng nhau}\label{sec:vongab}
+Đọc riêng, biến thể A hỏi ``làm sao không xếp quá sức chứa'' và biến thể B hỏi ``làm sao giao lại mà không tốn quá''. Mô hình ở Mục~\ref{sec:ph1} cho thấy hai câu hỏi này là một vòng: ở hiện trạng, phần thiếu điểm dừng ngày cao điểm (1.500) \emph{đúng bằng} khối lượng giao lại (AST-01). Mỗi lần giao thất bại không chỉ tốn 18.000đ ở B mà còn chiếm một điểm dừng của A ở ca sau; ngược lại, ca đầy ở A đẩy đơn giao lại sang khung giờ khách không có nhà, làm tỷ lệ thất bại ở B tăng.
+
+Kiến trúc cắt vòng này ở đúng một chỗ: \textbf{đơn giao lại đi qua cùng sổ sức chứa với đơn mới}. Chuyển trạng thái \#9 (khách hẹn lại) đặt chỗ bằng chính \code{tryReserve} của ADR-001, nên giảm thất bại ở B (FADR từ 88\% lên 92\%, \(q\) từ 50\% xuống 20\%) trả lại 815 điểm dừng mỗi ngày cho A, còn sổ ở A giữ cho đơn giao lại không bao giờ được hứa một chỗ không tồn tại. Nếu hai biến thể được giải bằng hai hệ thống riêng, mỗi bên sẽ tối ưu đúng phần của mình và đẩy chi phí sang bên kia.
+
+\section{Chọn tỷ lệ dự phòng ca Tối}\label{sec:duphong}
+Điểm va chạm cụ thể nhất là ca Tối (AST-02): 70\% khách hẹn lại chọn Tối (GD-22) trong khi Tối là ca nhỏ nhất (GD-21). Tham số \code{eveningRetryReserveRatio} giữ một phần sức chứa Tối chỉ cho đơn giao lại. Bảng~\ref{tab:duphong} gộp số liệu mô hình (Bảng~\ref{tab:catoi}, ngày cao điểm khi sức chứa giảm 20\%) với hành vi đã kiểm trên prototype.
+
+\begin{table}[H]
+\centering
+\caption{So sánh ba mức dự phòng ca Tối (cao điểm, sức chứa Tối 1.440)}\label{tab:duphong}
+\begin{tabularx}{\textwidth}{l r r Y Y}
+\toprule
+\textbf{Tỷ lệ} & \textbf{Mới chờ} & \textbf{Giao lại chờ} & \textbf{Hệ quả} & \textbf{Kiểm trên prototype} \\
+\midrule
+0 & 0 & 300 & 90 lần thất bại thêm/ngày, khoảng 1,6 triệu đ; đơn gần tới hoàn hàng & S4c: DH-012 bị đẩy sang CHIEU-16, ghi lệch khung \\
+0,25 & 180 & 120 & Chia đều cái giá chờ; ca Tối không bỏ trống khi ít đơn giao lại & S5: DH-012 vào TOI-16 đúng khung, DH-004 vào hàng chờ \\
+\(r^{*} \approx 0{,}33\) & 300 & 0 & Không đơn giao lại nào lệch khung; 480 chỗ có thể bỏ trống ở ngày ít thất bại & Đổi qua AS-11, không cần sửa code \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ba điều rút ra. Thứ nhất, \textbf{dự phòng không tạo thêm chỗ}: ở cả ba mức, tổng số đơn phải chờ vẫn là 300; tham số chỉ quyết định \emph{ai} phải chờ. Vì vậy không thể dùng nó để ``giải'' biến thể A; phần thiếu vẫn phải hiển thị trên hàng chờ có chủ (R4) và được xử lý bằng shipper thời vụ (GD-18). Thứ hai, cái giá chờ không đối xứng: đơn mới chờ chỉ bị trễ, còn đơn giao lại bị đẩy sang ca ngày gặp lại đúng nguyên nhân thất bại. Điều này nghiêng về phía \(r^{*}\). Thứ ba, \(r^{*}\) được tính từ giả định chưa đo (GD-14, GD-15, GD-22); nếu thất bại ít hơn dự kiến, 480 chỗ giữ riêng sẽ bỏ trống đúng ở ca khan hiếm nhất.
+
+Nhóm chọn \textbf{0,25 làm mặc định} và coi đây là quyết định có thời hạn: đủ để không đơn giao lại nào bị đẩy ở ngày thường (ca Tối còn dư 107 chỗ), giới hạn rủi ro bỏ trống ở mức 360 chỗ, và được chỉnh lại sau thí điểm khi có số đo thật (Mục~\ref{sec:roadmap}). Quyết định này đúng tinh thần PRI-02: điều chưa chắc chắn được đưa ra thành tham số cấu hình, không chôn vào code.
+
+\section{Khi nào kiến trúc này sai}\label{sec:khinaosai}
+Một kiến trúc chỉ đáng tin khi nói được điều kiện làm nó sai. Bốn điều kiện sau, nếu xảy ra, buộc phải mở lại quyết định tương ứng:
+\begin{enumerate}
+\item \textbf{Dưới khoảng 40\% khách dùng liên kết hẹn lại.} \(q\) không giảm như GD-15 kỳ vọng; ADR-002 vốn đã thắng trong vùng hòa (Mục~\ref{sec:adr-donhay}) sẽ chuyển sang PA2 đơn giản hơn. Phần ngân sách, DO-BUDGET và hàng chờ có chủ vẫn giữ nguyên; chỉ bỏ trang hẹn và cổng tin nhắn.
+\item \textbf{Không giữ được shipper thời vụ thêm một ngày (GD-18).} Đơn tràn sau đợt cao điểm cần 12--13 ngày để hấp thụ, dài hơn khoảng cách giữa hai đợt. ``Tràn ca là tạm thời'' không còn đúng; R4 phải nâng thành cảnh báo tồn đọng nhiều ngày và RK-01 tăng mức tác động.
+\item \textbf{Quy mô vượt khoảng 30.000 đơn/ngày, hoặc shop yêu cầu cửa sổ giờ cứng.} Một dòng DO-LEDGER mỗi ca trở thành điểm tranh chấp (RK-08), và tối ưu tuyến cục bộ trong ca không còn đủ. Khi đó cần chia sổ theo cụm quận và chuyển sang bài toán định tuyến có cửa sổ thời gian (ADR-001, điều kiện xem xét lại).
+\item \textbf{Shipper mất kết nối kéo dài.} Mọi lệnh ghi POD và thất bại hiện đi qua server để giữ R1 và NFR-T1. Hoạt động ngoại tuyến (biến thể VI-C) cần hàng đợi lệnh trên máy và giải xung đột khi đồng bộ, nằm ngoài phạm vi bài này.
+\end{enumerate}

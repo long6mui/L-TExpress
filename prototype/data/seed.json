@@ -1,0 +1,29 @@
+{
+  "_note": "Dữ liệu thu nhỏ cho demo (assumptions.md mục 5). Quy tắc giống hệt bản thật, chỉ khác quy mô: mỗi ca-người demo = 1 điểm dừng thay vì 30 (GD-04), nên sức chứa SANG 5, CHIEU 5, TOI 4 (dự phòng 0,25 → 1 chỗ). Tên và số điện thoại là giả.",
+  "now": "2026-12-15T07:00",
+  "stopsPerCourier": 1,
+  "hub": { "name": "Hub L&T Express Đống Đa", "lat": 21.0122, "lng": 105.8240 },
+  "routeIds": { "DD": "TUY-DD", "HBT": "TUY-HBT" },
+  "shifts": [
+    { "id": "SANG-15", "date": "2026-12-15", "slot": "SANG", "courierCount": 5 },
+    { "id": "CHIEU-15", "date": "2026-12-15", "slot": "CHIEU", "courierCount": 5 },
+    { "id": "TOI-15", "date": "2026-12-15", "slot": "TOI", "courierCount": 4 },
+    { "id": "SANG-16", "date": "2026-12-16", "slot": "SANG", "courierCount": 5 },
+    { "id": "CHIEU-16", "date": "2026-12-16", "slot": "CHIEU", "courierCount": 5 },
+    { "id": "TOI-16", "date": "2026-12-16", "slot": "TOI", "courierCount": 4 }
+  ],
+  "orders": [
+    { "id": "DH-001", "shop": "Shop A", "customer": "Khách 01", "phone": "0900000001", "district": "DD", "address": "Ngõ 12 Láng Hạ, Đống Đa", "lat": 21.0160, "lng": 105.8140, "preferredSlot": "ANY" },
+    { "id": "DH-002", "shop": "Shop A", "customer": "Khách 02", "phone": "0900000002", "district": "DD", "address": "Phố Thái Hà, Đống Đa", "lat": 21.0125, "lng": 105.8200, "preferredSlot": "ANY" },
+    { "id": "DH-003", "shop": "Shop B", "customer": "Khách 03", "phone": "0900000003", "district": "HBT", "address": "Phố Bạch Mai, Hai Bà Trưng", "lat": 21.0050, "lng": 105.8500, "preferredSlot": "ANY" },
+    { "id": "DH-004", "shop": "Shop B", "customer": "Khách 04", "phone": "0900000004", "district": "HBT", "address": "Phố Minh Khai, Hai Bà Trưng", "lat": 20.9990, "lng": 105.8570, "preferredSlot": "ANY" },
+    { "id": "DH-005", "shop": "Shop C", "customer": "Khách 05", "phone": "0900000005", "district": "DD", "address": "Phố Tây Sơn, Đống Đa", "lat": 21.0080, "lng": 105.8230, "preferredSlot": "ANY" },
+    { "id": "DH-006", "shop": "Shop C", "customer": "Khách 06", "phone": "0900000006", "district": "HBT", "address": "Phố Lò Đúc, Hai Bà Trưng", "lat": 21.0150, "lng": 105.8580, "preferredSlot": "ANY" },
+    { "id": "DH-007", "shop": "Shop A", "customer": "Khách 07", "phone": "0900000007", "district": "DD", "address": "Phố Khâm Thiên, Đống Đa", "lat": 21.0190, "lng": 105.8350, "preferredSlot": "ANY" },
+    { "id": "DH-008", "shop": "Shop D", "customer": "Khách 08", "phone": "0900000008", "district": "DD", "address": "Phố Chùa Bộc, Đống Đa", "lat": 21.0070, "lng": 105.8270, "preferredSlot": "TOI" },
+    { "id": "DH-009", "shop": "Shop D", "customer": "Khách 09", "phone": "0900000009", "district": "HBT", "address": "Phố Huế, Hai Bà Trưng", "lat": 21.0110, "lng": 105.8510, "preferredSlot": "TOI" },
+    { "id": "DH-010", "shop": "Shop D", "customer": "Khách 10", "phone": "0900000010", "district": "HBT", "address": "Phố Trần Khát Chân, Hai Bà Trưng", "lat": 21.0090, "lng": 105.8600, "preferredSlot": "TOI" },
+    { "id": "DH-011", "shop": "Shop E", "customer": "Khách 11", "phone": "0900000011", "district": "DD", "address": "Phố Nguyễn Lương Bằng, Đống Đa", "lat": 21.0140, "lng": 105.8290, "preferredSlot": "ANY" },
+    { "id": "DH-012", "shop": "Shop E", "customer": "Khách 12", "phone": "0900000012", "district": "HBT", "address": "Phố Đại Cồ Việt, Hai Bà Trưng", "lat": 21.0070, "lng": 105.8470, "preferredSlot": "ANY" }
+  ]
+}

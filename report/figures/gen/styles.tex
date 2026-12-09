@@ -1,0 +1,46 @@
+% Sinh tự động bởi tools/gen-figures.mjs. Kiểu vẽ cho hình ArchiMate và BPMN.
+\definecolor{amMot}{HTML}{CCCCFF}
+\definecolor{amBus}{HTML}{FFFFB5}
+\definecolor{amApp}{HTML}{B5FFFF}
+\definecolor{amTec}{HTML}{C9E7B7}
+\definecolor{amPla}{HTML}{E0FFE0}
+\definecolor{amWp}{HTML}{FFE0E0}
+\newcommand{\mfArch}{\fontsize{14}{15.5}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}
+\newcommand{\mfType}{\fontsize{9}{10}\selectfont\itshape}
+\newcommand{\mfTask}{\fontsize{14}{15.5}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}
+\newcommand{\mfLabel}{\fontsize{13}{15}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}
+\newcommand{\mfLane}{\fontsize{11}{12}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}
+\newcommand{\mfPool}{\fontsize{14}{15}\selectfont\bfseries}
+\tikzset{
+  am box/.style={draw=black!70, line width=0.9pt},
+  am rel/.style={line width=1.1pt, black!80},
+  am Association/.style={am rel},
+  am Influence/.style={am rel, dash pattern=on 6pt off 4pt, -{Straight Barb[length=9pt,width=9pt]}},
+  am Realization/.style={am rel, dash pattern=on 3pt off 3pt, -{Triangle[open,length=11pt,width=11pt]}},
+  am Serving/.style={am rel, -{Straight Barb[length=9pt,width=10pt]}},
+  am Assignment/.style={am rel, {Circle[length=6pt]}-{Stealth[length=10pt,width=8pt]}},
+  am AccessW/.style={am rel, densely dotted, -{Straight Barb[length=7pt,width=7pt]}},
+  am AccessR/.style={am rel, densely dotted, {Straight Barb[length=7pt,width=7pt]}-},
+  am AccessRW/.style={am rel, densely dotted, {Straight Barb[length=7pt,width=7pt]}-{Straight Barb[length=7pt,width=7pt]}},
+  am Triggering/.style={am rel, -{Triangle[length=10pt,width=8pt]}},
+  am Flow/.style={am rel, dash pattern=on 6pt off 4pt, -{Triangle[length=10pt,width=8pt]}},
+  am Aggregation/.style={am rel, {Diamond[open,length=14pt,width=9pt]}-},
+  bp line/.style={line width=1.1pt},
+  bp seq/.style={bp line, -{Triangle[length=9pt,width=7pt]}},
+  bp msg/.style={line width=1pt, dash pattern=on 5pt off 4pt, {Circle[open,length=7pt]}-{Triangle[open,length=10pt,width=8pt]}},
+}
+% \modelfig{tên}{chiều cao tối đa}: ưu tiên ảnh xuất thủ công từ Archi/Camunda, theo thứ tự
+% figures/export/<tên>.pdf rồi ../models/export/<tên>.png; nếu chưa có thì dùng bản vector sinh từ mô hình.
+% Co theo chiều rộng dòng hoặc chiều cao tối đa, lấy giá trị nhỏ hơn.
+\newsavebox{\mfbox}
+\newcommand{\modelfig}[2]{%
+  \IfFileExists{figures/export/#1.pdf}%
+    {\sbox{\mfbox}{\includegraphics{figures/export/#1.pdf}}}%
+    {\IfFileExists{../models/export/#1.png}%
+      {\sbox{\mfbox}{\includegraphics{../models/export/#1.png}}}%
+      {\sbox{\mfbox}{\input{figures/gen/#1.tex}}}}%
+  \ifdim\fpeval{\the\ht\mfbox/\the\wd\mfbox}pt>\fpeval{\the\dimexpr#2\relax/\the\linewidth}pt
+    \resizebox{!}{#2}{\usebox{\mfbox}}%
+  \else
+    \resizebox{\linewidth}{!}{\usebox{\mfbox}}%
+  \fi}

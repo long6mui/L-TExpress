@@ -1,0 +1,512 @@
+// AC-01 Quản lý đơn (Order Hub): trạng thái đơn + nhật ký sự kiện (ADR-004), một cửa kiểm lệnh.
+// Bảng trạng thái và chuyển trạng thái lấy đúng glossary mục 5 và 5.1; quy tắc từ chối theo mục 5.2.
+//
+// Quy tắc giao dịch của mọi lệnh: KIỂM hết (vai trò, tồn tại, trạng thái, dữ liệu, sức chứa) rồi mới GHI.
+// Phần ghi không ném lỗi, nên lệnh hoặc thành công trọn vẹn (đổi trạng thái + đúng 1 sự kiện mỗi chuyển),
+// hoặc bị từ chối mà không đổi gì và sinh 0 sự kiện (NFR-T1). Đây là bản thu nhỏ của "một giao dịch CSDL".
+import { fail } from './errors.js';
+import { createLedger, hasRoom, tryReserve, kindOf, freeFor, applyCapacity, reserved } from './capacityLedger.js';
+import { evaluate, limitOf, ruleFor, validatePolicyPatch } from './retryPolicy.js';
+import { planRoutes } from './routePlanner.js';
+import { SLOT_KEYS, isTime, addHours, dateOf, daysBetween, shiftWindow } from './time.js';
+
+/** 10 trạng thái (glossary mục 5). */
+export const STATUSES = [
+  'CREATED', 'PENDING_REASSIGN', 'ASSIGNED', 'OUT_FOR_DELIVERY', 'DELIVERED',
+  'FAILED', 'AWAITING_RESCHEDULE', 'AWAITING_DECISION', 'RETURN_REQUESTED', 'RETURNED',
+];
+export const TERMINAL = new Set(['DELIVERED', 'RETURNED']);
+
+/** 16 chuyển trạng thái (glossary mục 5.1). `by` là lệnh hoặc bước BPMN gây ra chuyển. */
+export const TRANSITIONS = {
+  1: { from: ['CREATED', 'PENDING_REASSIGN'], to: 'ASSIGNED', by: 'AS-01', type: 'SHIFT_ASSIGNED' },
+  2: { from: ['CREATED'], to: 'PENDING_REASSIGN', by: 'AS-01', type: 'SHIFT_OVERFLOW_QUEUED' },
+  3: { from: ['ASSIGNED'], to: 'OUT_FOR_DELIVERY', by: 'AS-02', type: 'ATTEMPT_STARTED' },
+  4: { from: ['OUT_FOR_DELIVERY'], to: 'DELIVERED', by: 'AS-03', type: 'POD_RECORDED' },
+  5: { from: ['OUT_FOR_DELIVERY'], to: 'FAILED', by: 'AS-04', type: 'DELIVERY_FAILED' },
+  6: { from: ['FAILED'], to: 'AWAITING_RESCHEDULE', by: 'T-03.1', type: 'RESCHEDULE_LINK_REQUESTED' },
+  7: { from: ['FAILED'], to: 'AWAITING_DECISION', by: 'T-03.1', type: 'BUDGET_DECISION_REQUIRED' },
+  8: { from: ['FAILED'], to: 'RETURN_REQUESTED', by: 'AS-07', type: 'RETURN_REQUESTED' },
+  9: { from: ['AWAITING_RESCHEDULE'], to: 'ASSIGNED', by: 'AS-05', type: 'RESCHEDULE_BOOKED' },
+  10: { from: ['AWAITING_RESCHEDULE'], to: 'PENDING_REASSIGN', by: 'AS-05', type: 'RESCHEDULE_QUEUED' },
+  11: { from: ['AWAITING_RESCHEDULE'], to: 'AWAITING_RESCHEDULE', by: 'timer', type: 'OWNER_ESCALATED' },
+  12: { from: ['AWAITING_RESCHEDULE'], to: 'RETURN_REQUESTED', by: 'AS-07', type: 'RETURN_REQUESTED' },
+  13: { from: ['AWAITING_DECISION'], to: 'AWAITING_RESCHEDULE', by: 'AS-06', type: 'BUDGET_EXCEPTION_APPROVED' },
+  14: { from: ['AWAITING_DECISION'], to: 'RETURN_REQUESTED', by: 'AS-07', type: 'RETURN_REQUESTED' },
+  15: { from: ['RETURN_REQUESTED'], to: 'RETURNED', by: 'AS-08', type: 'RETURN_RECEIVED' },
+  16: { from: ['ASSIGNED'], to: 'PENDING_REASSIGN', by: 'timer', type: 'SHIFT_ENDED_REQUEUED' },
+};
+
+/** Vai trò người dùng (header X-Role) và vai trò được gọi từng Application Service (glossary mục 3.2). */
+export const ROLES = ['dispatcher', 'courier', 'customer', 'care', 'manager', 'hub'];
+export const AS_ROLES = {
+  'AS-01': ['dispatcher'],
+  'AS-02': ['courier'],
+  'AS-03': ['courier'],
+  'AS-04': ['courier'],
+  'AS-05': ['customer', 'care'],
+  'AS-06': ['manager'],
+  'AS-07': ['manager', 'system'],
+  'AS-08': ['hub'],
+  'AS-09': [...ROLES, 'system'],
+  'AS-10': ['manager'],
+  'AS-11': ['manager'],
+  'AS-12': ['dispatcher'],
+  'AS-13': ['dispatcher'],
+};
+export const SYSTEM = Object.freeze({ role: 'system', actor: 'system' });
+
+// ---------------------------------------------------------------- khởi tạo
+
+export function createState(seed, basePolicy) {
+  const policy = structuredClone(basePolicy);
+  delete policy._note;
+  const s = {
+    now: seed.now,
+    policy,
+    policyVersion: 1,
+    policyLog: [],
+    stopsPerCourier: seed.stopsPerCourier ?? 30,
+    hub: seed.hub,
+    routeIds: seed.routeIds ?? {},
+    shifts: {},
+    shiftOrder: [],
+    ledgers: {},
+    orders: {},
+    budgets: {},
+    attempts: [],
+    pods: {},
+    collects: {},
+    receipts: {},
+    routes: {},
+    routeStale: {},
+    events: [],
+    eventIndex: {},
+    outbox: { cursor: 0 },
+    notifier: { down: false, processed: {} },
+    mailbox: [],
+    nextOrderNo: 1,
+  };
+  for (const sh of seed.shifts) {
+    const w = shiftWindow(sh.date, sh.slot);
+    s.shifts[sh.id] = { id: sh.id, date: sh.date, slot: sh.slot, courierCount: sh.courierCount, start: w.start, end: w.end };
+    s.ledgers[sh.id] = createLedger(sh, sh.courierCount * s.stopsPerCourier, policy.eveningRetryReserveRatio);
+  }
+  s.shiftOrder = Object.values(s.shifts).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id)).map((x) => x.id);
+  for (const o of seed.orders) addOrder(s, o);
+  return s;
+}
+
+function addOrder(s, o, extra = {}) {
+  const order = {
+    id: o.id,
+    orderType: 'DELIVERY',
+    parentOrderId: null,
+    exchangeOrderId: null,
+    status: 'CREATED',
+    shiftId: null,
+    preferredSlot: o.preferredSlot ?? 'ANY',
+    owner: 'dispatcher',
+    deadline: null,
+    attemptCount: 0,
+    retrySpent: 0,
+    lastReasonCode: null,
+    shop: o.shop,
+    customer: o.customer,
+    phone: o.phone,
+    district: o.district,
+    address: o.address,
+    lat: o.lat,
+    lng: o.lng,
+    ...extra,
+  };
+  s.orders[order.id] = order;
+  s.budgets[order.id] = { orderId: order.id, spent: 0, exceptionApprovedBy: null };
+  s.eventIndex[order.id] = [];
+  const n = Number(/^DH-(\d+)$/.exec(order.id)?.[1] ?? 0);
+  if (n >= s.nextOrderNo) s.nextOrderNo = n + 1;
+  return order;
+}
+
+// ---------------------------------------------------------------- tiện ích nội bộ
+
+function requireRole(ctx, as) {
+  if (!AS_ROLES[as].includes(ctx?.role)) fail('ERR_ROLE', `Vai trò "${ctx?.role ?? '(trống)'}" không được gọi ${as} (cho phép: ${AS_ROLES[as].join(', ')})`);
+}
+function getOrder(s, id) {
+  return s.orders[id] ?? fail('ERR_NOT_FOUND', `Không có đơn ${id}`);
+}
+function getShift(s, id) {
+  return s.shifts[id] ?? fail('ERR_SHIFT_UNKNOWN', `Không có ca ${id}`);
+}
+function requireStatus(o, allowed, as) {
+  if (!allowed.includes(o.status)) fail('ERR_STATE', `${as} không áp dụng cho đơn ${o.id} ở trạng thái ${o.status} (cần ${allowed.join(' hoặc ')})`);
+}
+const text = (v) => (typeof v === 'string' ? v.trim() : '');
+
+function emit(s, orderId, { transition = null, type, from, to, ctx, data = {} }, alsoIndex = []) {
+  const ev = {
+    seq: s.events.length + 1,
+    orderId,
+    type,
+    fromStatus: from,
+    toStatus: to,
+    actorRole: ctx.role,
+    actorId: ctx.actor ?? null,
+    at: s.now,
+    transition,
+    data,
+  };
+  s.events.push(ev);
+  for (const id of [orderId, ...alsoIndex]) (s.eventIndex[id] ??= []).push(ev.seq);
+  return ev;
+}
+
+/** Áp một chuyển trạng thái của bảng 5.1: đổi trạng thái + đúng 1 sự kiện. */
+function move(s, o, n, ctx, patch, data) {
+  const t = TRANSITIONS[n];
+  if (!t.from.includes(o.status)) throw new Error(`Lỗi lập trình: #${n} không đi từ ${o.status}`);
+  const from = o.status;
+  Object.assign(o, patch, { status: t.to });
+  return emit(s, o.id, { transition: n, type: t.type, from, to: t.to, ctx, data });
+}
+
+const currentAttempt = (s, orderId) => {
+  for (let i = s.attempts.length - 1; i >= 0; i--) if (s.attempts[i].orderId === orderId) return s.attempts[i];
+  return null;
+};
+
+/** Đầu ca gần nhất thuộc khung `slot` (ANY = khung bất kỳ) sau thời điểm `after`; tính theo lịch, không phụ thuộc dữ liệu ca. */
+export function nextSlotStart(slot, after) {
+  const keys = slot === 'ANY' ? SLOT_KEYS : [slot];
+  let d = dateOf(after);
+  for (let i = 0; i < 8; i++) {
+    const starts = keys.map((k) => shiftWindow(d, k).start).filter((t) => t > after).sort();
+    if (starts.length) return starts[0];
+    d = addHours(`${d}T00:00`, 24).slice(0, 10);
+  }
+  throw new Error('Không tìm được ca kế tiếp');
+}
+
+/** Các ca khách được hẹn: chưa bắt đầu và nằm trong hạn hẹn rescheduleHorizonDays. */
+function isBookable(s, shift) {
+  const d = daysBetween(dateOf(s.now), shift.date);
+  return shift.start > s.now && d >= 0 && d <= s.policy.rescheduleHorizonDays;
+}
+
+// ---------------------------------------------------------------- AS-01 Gán đơn vào ca
+
+export function assignToShift(s, ctx, shiftId, orderId) {
+  requireRole(ctx, 'AS-01');
+  const shift = getShift(s, shiftId);
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['CREATED', 'PENDING_REASSIGN'], 'AS-01');
+  if (s.now >= shift.end) fail('ERR_BAD_REQUEST', `Ca ${shift.id} đã kết thúc lúc ${shift.end}`);
+  const L = s.ledgers[shift.id];
+  const kind = kindOf(o);
+  if (!hasRoom(L, kind)) {
+    // Đơn đã ở hàng chờ: từ chối, giữ nguyên owner/deadline/preferredSlot (glossary 5.2)
+    if (o.status === 'PENDING_REASSIGN') fail('ERR_CAPACITY_FULL', `Ca ${shift.id} hết chỗ cho đơn ${kind === 'new' ? 'mới' : 'giao lại'}; đơn ${o.id} ở nguyên hàng chờ`);
+    // #2 tràn ca: vào hàng chờ có chủ và hạn = đầu ca kế theo lịch, GD-13 (R1, R4)
+    const ev = move(s, o, 2, ctx, { owner: 'dispatcher', deadline: nextSlotStart('ANY', shift.start), shiftId: null }, { shiftId: shift.id, kind, reason: 'CAPACITY_FULL' });
+    return { result: 'QUEUED', reason: 'CAPACITY_FULL', order: o, events: [ev] };
+  }
+  tryReserve(L, kind); // chắc chắn true vì hasRoom vừa đúng và không có lệnh nào chen giữa (một luồng)
+  const pref = o.preferredSlot;
+  const data = { shiftId: shift.id, kind, preferredSlot: pref };
+  if (kind === 'retry' && pref) data.slotMatch = pref === 'ANY' || pref === shift.slot; // NFR-AB1: gán khác khung khách muốn được ghi lại
+  const ev = move(s, o, 1, ctx, { shiftId: shift.id, preferredSlot: null, owner: 'courier', deadline: null }, data);
+  return { result: 'ASSIGNED', order: o, events: [ev] };
+}
+
+/** Gán lô: mỗi đơn là một lệnh AS-01 độc lập (một giao dịch); đơn lỗi không làm hỏng đơn khác. */
+export function assignBatch(s, ctx, shiftId, orderIds) {
+  requireRole(ctx, 'AS-01');
+  getShift(s, shiftId);
+  if (!Array.isArray(orderIds) || !orderIds.length) fail('ERR_BAD_REQUEST', 'orderIds phải là mảng khác rỗng');
+  const results = [];
+  const summary = { ASSIGNED: 0, QUEUED: 0, rejected: 0 };
+  for (const id of orderIds) {
+    try {
+      const r = assignToShift(s, ctx, shiftId, id);
+      summary[r.result] += 1;
+      results.push({ orderId: id, result: r.result, status: r.order.status });
+    } catch (e) {
+      if (!e.code) throw e;
+      summary.rejected += 1;
+      results.push({ orderId: id, error: { code: e.code, message: e.message } });
+    }
+  }
+  return { shiftId, summary, results };
+}
+
+// ---------------------------------------------------------------- AS-02, AS-03, AS-04 (shipper)
+
+export function startAttempt(s, ctx, orderId, body = {}) {
+  requireRole(ctx, 'AS-02');
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['ASSIGNED'], 'AS-02');
+  const sh = s.shifts[o.shiftId];
+  if (!(s.now >= sh.start && s.now < sh.end)) fail('ERR_STATE', `Ca ${sh.id} không đang chạy (${sh.start} – ${sh.end}, bây giờ ${s.now})`);
+  const no = o.attemptCount + 1;
+  const cost = no >= 2 ? s.policy.costPerAttempt : 0; // lần đầu nằm trong giá cước; từ lần 2 trừ ngân sách giao lại
+  const courierId = text(body.courierId) || ctx.actor || 'courier';
+  const b = s.budgets[o.id];
+  b.spent += cost;
+  s.attempts.push({ orderId: o.id, no, courierId, shiftId: sh.id, cost, result: null, reasonCode: null, at: s.now });
+  const ev = move(s, o, 3, ctx, { attemptCount: no, retrySpent: b.spent, owner: 'courier' }, { no, cost, shiftId: sh.id, courierId });
+  return { order: o, events: [ev] };
+}
+
+export function recordPod(s, ctx, orderId, body = {}) {
+  requireRole(ctx, 'AS-03');
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['OUT_FOR_DELIVERY'], 'AS-03');
+  const otpCode = text(body.otpCode);
+  const photoRef = text(body.photoRef);
+  const collectId = text(body.collectId);
+  if (!otpCode && !photoRef) fail('ERR_POD_REQUIRED', `Đơn ${o.id}: cần OTP hoặc ảnh kiện tại cửa (GD-16)`);
+  if (o.orderType === 'EXCHANGE' && !collectId) fail('ERR_COLLECT_REQUIRED', `Đơn đổi ${o.id}: POD phải có mã kiện thu hồi (collectId)`);
+  if (collectId && o.orderType !== 'EXCHANGE') fail('ERR_BAD_REQUEST', 'collectId chỉ dùng cho đơn đổi');
+  if (collectId && s.collects[collectId]) fail('ERR_BAD_REQUEST', `Mã kiện thu hồi ${collectId} đã được dùng`);
+
+  s.pods[o.id] = { orderId: o.id, otpCode: otpCode || null, photoRef: photoRef || null, collectId: collectId || null, at: s.now };
+  const att = currentAttempt(s, o.id);
+  att.result = 'DELIVERED';
+  if (collectId) {
+    s.collects[collectId] = { id: collectId, exchangeOrderId: o.id, originalOrderId: o.parentOrderId, status: 'COLLECTED', receiptNo: null, collectedAt: s.now };
+  }
+  const ev = move(s, o, 4, ctx, { owner: null, deadline: null }, { no: att.no, pod: otpCode ? 'OTP' : 'PHOTO', ...(collectId ? { collectId } : {}) });
+  return { order: o, pod: s.pods[o.id], collect: collectId ? s.collects[collectId] : null, events: [ev] };
+}
+
+export function recordFailure(s, ctx, orderId, body = {}) {
+  requireRole(ctx, 'AS-04');
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['OUT_FOR_DELIVERY'], 'AS-04');
+  const reasonCode = text(body.reasonCode);
+  if (!ruleFor(s.policy, reasonCode)) fail('ERR_BAD_REQUEST', `Thiếu hoặc sai mã lý do (${s.policy.rules.map((r) => r.reasonCode).join(', ')})`);
+  const budget = s.budgets[o.id];
+  const d = evaluate({ policy: s.policy, budget, reasonCode }); // T-03.1, đọc chính sách tại thời điểm đánh giá (NFR-B4)
+
+  const att = currentAttempt(s, o.id);
+  att.result = 'FAILED';
+  att.reasonCode = reasonCode;
+  const e5 = move(s, o, 5, ctx, { owner: 'system', deadline: null, shiftId: null, lastReasonCode: reasonCode }, { no: att.no, reasonCode, shiftId: att.shiftId });
+  let e2;
+  if (d.transition === 6) {
+    e2 = move(s, o, 6, SYSTEM, { owner: d.owner, deadline: addHours(s.now, s.policy.rescheduleTimeoutH) }, { reasonCode, owner: d.owner, limit: d.limit, spent: budget.spent, left: d.left });
+  } else if (d.transition === 7) {
+    e2 = move(s, o, 7, SYSTEM, { owner: 'manager', deadline: addHours(s.now, s.policy.decisionTimeoutH) }, { reasonCode, limit: d.limit, spent: budget.spent, left: d.left });
+  } else {
+    e2 = toReturnRequested(s, o, 8, SYSTEM, { reasonCode });
+  }
+  return { decision: d.decision, order: o, events: [e5, e2] };
+}
+
+/** Mọi đường tới RETURN_REQUESTED đều qua AS-07 (#8, #12, #14). */
+function toReturnRequested(s, o, n, ctx, data) {
+  return move(s, o, n, ctx, { owner: 'hub', deadline: null }, { via: 'AS-07', ...data });
+}
+
+// ---------------------------------------------------------------- AS-05 Hẹn lại lịch giao (khách, CSKH)
+
+export function rescheduleOptions(s, ctx, orderId) {
+  requireRole(ctx, 'AS-05');
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['AWAITING_RESCHEDULE'], 'AS-05');
+  const kind = kindOf(o);
+  const shifts = s.shiftOrder
+    .map((id) => s.shifts[id])
+    .filter((sh) => isBookable(s, sh) && hasRoom(s.ledgers[sh.id], kind))
+    .map((sh) => ({ id: sh.id, date: sh.date, slot: sh.slot, start: sh.start, end: sh.end, free: freeFor(s.ledgers[sh.id], kind) }));
+  const slots = SLOT_KEYS.map((slot) => ({ slot, available: shifts.some((x) => x.slot === slot) }));
+  return { orderId: o.id, owner: o.owner, deadline: o.deadline, horizonDays: s.policy.rescheduleHorizonDays, shifts, slots };
+}
+
+export function reschedule(s, ctx, orderId, body = {}) {
+  requireRole(ctx, 'AS-05');
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['AWAITING_RESCHEDULE'], 'AS-05');
+  const kind = kindOf(o);
+  let target = null;
+  let slot;
+  if (body.shiftId !== undefined) {
+    target = getShift(s, body.shiftId);
+    if (!isBookable(s, target)) fail('ERR_BAD_REQUEST', `Ca ${target.id} đã bắt đầu hoặc ngoài hạn hẹn ${s.policy.rescheduleHorizonDays} ngày`);
+    slot = target.slot;
+  } else if (body.preferredSlot !== undefined) {
+    slot = body.preferredSlot;
+    if (![...SLOT_KEYS, 'ANY'].includes(slot)) fail('ERR_BAD_REQUEST', `preferredSlot phải là ${SLOT_KEYS.join('/')}/ANY`);
+    target = s.shiftOrder.map((id) => s.shifts[id]).find((sh) => isBookable(s, sh) && (slot === 'ANY' || sh.slot === slot) && hasRoom(s.ledgers[sh.id], kind)) ?? null;
+  } else {
+    fail('ERR_BAD_REQUEST', 'Cần shiftId hoặc preferredSlot');
+  }
+  const via = body.shiftId !== undefined ? 'shift' : 'slot';
+  if (target && tryReserve(s.ledgers[target.id], kind)) {
+    // #9 BOOKED: cập nhật có điều kiện thành công lúc ghi
+    const ev = move(s, o, 9, ctx, { shiftId: target.id, preferredSlot: null, owner: 'courier', deadline: null }, { result: 'BOOKED', shiftId: target.id, kind, via, preferredSlot: slot, slotMatch: true });
+    return { result: 'BOOKED', order: o, events: [ev] };
+  }
+  // #10 QUEUED: ca vừa bị lấp (tranh chấp) hoặc khung khách muốn không còn ca trống. Không phải lỗi: đơn vào hàng chờ có chủ.
+  const deadline = nextSlotStart(slot, s.now);
+  const ev = move(s, o, 10, ctx, { shiftId: null, preferredSlot: slot, owner: 'dispatcher', deadline }, { result: 'QUEUED', reason: 'CAPACITY_FULL', via, requestedShiftId: body.shiftId ?? null, preferredSlot: slot });
+  return { result: 'QUEUED', reason: 'CAPACITY_FULL', order: o, events: [ev] };
+}
+
+// ---------------------------------------------------------------- AS-06, AS-07 (quản lý)
+
+export function approveException(s, ctx, orderId) {
+  requireRole(ctx, 'AS-06');
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['AWAITING_DECISION'], 'AS-06');
+  const b = s.budgets[o.id];
+  if (b.exceptionApprovedBy) fail('ERR_EXCEPTION_USED', `Đơn ${o.id} đã dùng lượt ngoại lệ (duyệt bởi ${b.exceptionApprovedBy})`);
+  b.exceptionApprovedBy = ctx.actor || ctx.role;
+  const owner = ruleFor(s.policy, o.lastReasonCode)?.owner ?? 'customer';
+  const ev = move(s, o, 13, ctx, { owner, deadline: addHours(s.now, s.policy.rescheduleTimeoutH) }, { approvedBy: b.exceptionApprovedBy, limit: limitOf(b, s.policy), spent: b.spent });
+  return { order: o, budget: budgetView(s, o.id), events: [ev] };
+}
+
+export function requestReturn(s, ctx, orderId, body = {}) {
+  requireRole(ctx, 'AS-07');
+  const o = getOrder(s, orderId);
+  requireStatus(o, ['AWAITING_DECISION'], 'AS-07');
+  const ev = toReturnRequested(s, o, 14, ctx, { decision: 'REJECTED', ...(text(body.note) ? { note: text(body.note) } : {}) });
+  return { order: o, events: [ev] };
+}
+
+// ---------------------------------------------------------------- AS-08 Xác nhận nhập kho
+
+export function confirmReceipt(s, ctx, body = {}) {
+  requireRole(ctx, 'AS-08');
+  const receiptNo = text(body.receiptNo);
+  if (body.kind === 'RETURN') {
+    const o = getOrder(s, body.orderId);
+    requireStatus(o, ['RETURN_REQUESTED'], 'AS-08 RETURN');
+    if (!receiptNo) fail('ERR_RECEIPT_REQUIRED', `Đơn ${o.id}: cần số biên nhận kho`);
+    if (s.receipts[receiptNo]) fail('ERR_BAD_REQUEST', `Biên nhận ${receiptNo} đã tồn tại`);
+    s.receipts[receiptNo] = { receiptNo, kind: 'RETURN', refId: o.id, hubClerk: ctx.actor || ctx.role, at: s.now };
+    const ev = move(s, o, 15, ctx, { owner: null, deadline: null }, { receiptNo });
+    return { order: o, receipt: s.receipts[receiptNo], events: [ev] };
+  }
+  if (body.kind === 'COLLECT') {
+    const c = s.collects[body.collectId] ?? fail('ERR_NOT_FOUND', `Không có kiện thu hồi ${body.collectId}`);
+    if (c.status !== 'COLLECTED') fail('ERR_STATE', `Kiện ${c.id} đang ở ${c.status}`);
+    if (!receiptNo) fail('ERR_RECEIPT_REQUIRED', `Kiện ${c.id}: cần số biên nhận kho`);
+    if (s.receipts[receiptNo]) fail('ERR_BAD_REQUEST', `Biên nhận ${receiptNo} đã tồn tại`);
+    s.receipts[receiptNo] = { receiptNo, kind: 'COLLECT', refId: c.id, hubClerk: ctx.actor || ctx.role, at: s.now };
+    c.status = 'RECEIVED_AT_HUB';
+    c.receiptNo = receiptNo;
+    // Không đổi trạng thái đơn: ghi một sự kiện truy vết (đơn đổi giữ DELIVERED)
+    const o = s.orders[c.exchangeOrderId];
+    const ev = emit(s, o.id, { type: 'COLLECT_RECEIVED', from: o.status, to: o.status, ctx, data: { collectId: c.id, receiptNo, originalOrderId: c.originalOrderId } }, c.originalOrderId ? [c.originalOrderId] : []);
+    return { collect: c, receipt: s.receipts[receiptNo], events: [ev] };
+  }
+  fail('ERR_BAD_REQUEST', 'kind phải là RETURN hoặc COLLECT');
+}
+
+// ---------------------------------------------------------------- AS-09, AS-12, AS-13, AS-11
+
+export function orderEvents(s, ctx, orderId) {
+  requireRole(ctx, 'AS-09');
+  const o = getOrder(s, orderId);
+  return { orderId: o.id, events: (s.eventIndex[o.id] ?? []).map((seq) => s.events[seq - 1]) };
+}
+
+export function planRoute(s, ctx, shiftId) {
+  requireRole(ctx, 'AS-12');
+  const shift = getShift(s, shiftId);
+  const orders = Object.values(s.orders).filter((o) => o.shiftId === shift.id && o.status === 'ASSIGNED');
+  const routes = planRoutes({ shiftId: shift.id, orders, hub: s.hub, routeIds: s.routeIds });
+  s.routes[shift.id] = { plannedAt: s.now, stops: orders.length, routes };
+  s.routeStale[shift.id] = false;
+  return s.routes[shift.id];
+}
+
+export function createExchange(s, ctx, orderId) {
+  requireRole(ctx, 'AS-13');
+  const o = getOrder(s, orderId);
+  if (o.exchangeOrderId) fail('ERR_EXCHANGE_EXISTS', `Đơn ${o.id} đã có đơn đổi ${o.exchangeOrderId}`);
+  if (o.orderType !== 'DELIVERY' || o.status !== 'DELIVERED') fail('ERR_STATE', `Chỉ đổi được đơn DELIVERY đã DELIVERED (đơn ${o.id}: ${o.orderType}, ${o.status})`);
+  const id = `DH-${String(s.nextOrderNo).padStart(3, '0')}`;
+  const x = addOrder(s, o, { id, orderType: 'EXCHANGE', parentOrderId: o.id, preferredSlot: 'ANY' });
+  o.exchangeOrderId = id;
+  const ev = emit(s, o.id, { type: 'EXCHANGE_CREATED', from: o.status, to: o.status, ctx, data: { exchangeOrderId: id } }, [id]);
+  return { order: o, exchangeOrder: x, events: [ev] };
+}
+
+/** AS-11: đổi DO-POLICY và số shipper từng ca. Không cho hạ sức chứa dưới số chỗ đã đặt (R1). */
+export function updatePolicy(s, ctx, body = {}) {
+  requireRole(ctx, 'AS-11');
+  const patch = body.policy !== undefined ? validatePolicyPatch(body.policy) : {};
+  const couriers = body.shifts ?? {};
+  if (couriers === null || typeof couriers !== 'object' || Array.isArray(couriers)) fail('ERR_BAD_REQUEST', 'shifts phải là object { shiftId: courierCount }');
+  for (const [id, n] of Object.entries(couriers)) {
+    getShift(s, id);
+    if (!Number.isInteger(n) || n < 0) fail('ERR_BAD_REQUEST', `courierCount của ${id} phải là số nguyên ≥ 0`);
+  }
+  const policy = { ...s.policy, ...patch };
+  const plan = s.shiftOrder.map((id) => ({ id, capacity: (couriers[id] ?? s.shifts[id].courierCount) * s.stopsPerCourier }));
+  for (const p of plan) {
+    const L = s.ledgers[p.id];
+    if (p.capacity < reserved(L)) fail('ERR_BAD_REQUEST', `Ca ${p.id} đã đặt ${reserved(L)} chỗ, không hạ sức chứa xuống ${p.capacity} được (R1)`);
+  }
+  s.policy = policy;
+  for (const [id, n] of Object.entries(couriers)) s.shifts[id].courierCount = n;
+  for (const p of plan) applyCapacity(s.ledgers[p.id], p.capacity, policy.eveningRetryReserveRatio);
+  s.policyVersion += 1;
+  s.policyLog.push({ version: s.policyVersion, at: s.now, by: ctx.actor || ctx.role, policy: patch, shifts: couriers });
+  return { policyVersion: s.policyVersion, policy: s.policy, ledgers: s.shiftOrder.map((id) => s.ledgers[id]) };
+}
+
+// ---------------------------------------------------------------- Đồng hồ giả lập và bộ hẹn giờ (#11, #12, #14, #16)
+
+/** Thời điểm bộ hẹn giờ của đơn sẽ chạy: hạn xử lý (#11, #12, #14) hoặc giờ hết ca của đơn chưa nhận hàng (#16). */
+function dueAt(s, o) {
+  if (o.status === 'AWAITING_RESCHEDULE' || o.status === 'AWAITING_DECISION') return o.deadline;
+  if (o.status === 'ASSIGNED') return s.shifts[o.shiftId].end;
+  return null;
+}
+
+function fireTimer(s, o) {
+  if (o.status === 'ASSIGNED') {
+    // #16 hết ca mà shipper chưa nhận hàng: không phải lần giao, nên attemptCount và ngân sách giữ nguyên.
+    // Đơn về hàng chờ của điều phối, ưu tiên cùng khung giờ; chỗ đã đặt ở ca vừa đóng giữ nguyên trong sổ.
+    const sh = s.shifts[o.shiftId];
+    return move(s, o, 16, SYSTEM, { owner: 'dispatcher', deadline: nextSlotStart(sh.slot, sh.end), shiftId: null, preferredSlot: sh.slot },
+      { shiftId: sh.id, kind: kindOf(o), reason: 'SHIFT_ENDED' });
+  }
+  if (o.status === 'AWAITING_DECISION') return toReturnRequested(s, o, 14, SYSTEM, { decision: 'TIMEOUT', timeoutH: s.policy.decisionTimeoutH });
+  if (o.owner === 'customer') return move(s, o, 11, SYSTEM, { owner: 'care', deadline: addHours(s.now, s.policy.rescheduleTimeoutH) }, { from: 'customer', to: 'care' });
+  return toReturnRequested(s, o, 12, SYSTEM, { reason: 'NO_CONTACT' });
+}
+
+/** Tua đồng hồ tới `to`, chạy lần lượt mọi hạn xử lý đến hạn theo thứ tự thời gian. */
+export function advanceClock(s, to) {
+  if (!isTime(to)) fail('ERR_BAD_REQUEST', 'Thời điểm phải có dạng YYYY-MM-DDTHH:mm');
+  if (to < s.now) fail('ERR_BAD_REQUEST', `Không lùi đồng hồ (${s.now} → ${to})`);
+  const fired = [];
+  for (;;) {
+    let due = null;
+    let at = null;
+    for (const o of Object.values(s.orders)) {
+      const t = dueAt(s, o);
+      if (t && t <= to && (!due || t < at || (t === at && o.id < due.id))) { due = o; at = t; }
+    }
+    if (!due) break;
+    if (at > s.now) s.now = at;
+    fired.push(fireTimer(s, due));
+  }
+  s.now = to;
+  return { now: s.now, fired };
+}
+
+// ---------------------------------------------------------------- Góc nhìn dữ liệu
+
+export function budgetView(s, orderId) {
+  const b = s.budgets[orderId];
+  return { ...b, limit: limitOf(b, s.policy) };
+}
+
+export const shiftView = (s, id) => ({ ...s.shifts[id], ledger: { ...s.ledgers[id], reserved: reserved(s.ledgers[id]) } });

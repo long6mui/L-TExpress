@@ -1,0 +1,57 @@
+# Ma trận truy vết R1–R4
+
+> Đề yêu cầu tối thiểu 3 yêu cầu truy vết xuyên các mô hình; nhóm làm 4.
+> Mỗi ô ghi **mã trong glossary**. Ô ☐ là phần đã lên kế hoạch nhưng hiện vật chưa tồn tại; đổi thành ☑ khi hiện vật đã có và đã kiểm.
+> Đọc theo hai chiều: từ trái sang phải (mục tiêu → bằng chứng), và từ phải sang trái (test fail → mục tiêu nào bị ảnh hưởng).
+
+## 1. Chiều xuôi: mục tiêu → bằng chứng
+
+| | R1 · Không vượt sức chứa ca | R2 · Giao lại trong ngân sách | R3 · Kết thúc phải có bằng chứng | R4 · Đơn tồn đọng có chủ và hạn |
+|---|---|---|---|---|
+| Phạm vi | A | B | CORE | A×B |
+| Driver / Goal | DRV-01 → GOAL-01 ☑ | DRV-02 → GOAL-02 ☑ | DRV-03 → GOAL-03 ☑ | AST-01, AST-02 → GOAL-01, GOAL-03 ☑ |
+| Stakeholder | SH-03, SH-04 ☑ | SH-07, SH-02 ☑ | SH-02, SH-04, SH-05 ☑ | SH-03, SH-06, SH-07 ☑ |
+| FR | FR-03, FR-07, FR-13 ☑ | FR-07, FR-08, FR-11 ☑ | FR-05, FR-09, FR-14 ☑ | FR-03, FR-07, FR-10, FR-11 ☑ |
+| NFR | NFR-A1, NFR-A2 ☑ | NFR-B1, NFR-B4 ☑ | NFR-T1, NFR-S1 ☑ | NFR-A3, NFR-AB1 ☑ |
+| Business process / task | BP-01: T-01.2, G-01.1, T-01.5 ☑ | BP-02: T-02.1; BP-03: T-03.1, G-03.3, G-03.1, T-03.4, G-03.2, T-03.5 ☑ | BP-01: T-01.6; BP-02: T-02.2, T-02.4, G-02.3, T-02.5; BP-03: T-03.6 ☑ | BP-01: T-01.3, T-01.4; BP-03: E-03.1, T-03.3, G-03.4, T-03.4, T-03.5 ☑ |
+| Business service | BS-01 ☑ | BS-02 ☑ | BS-03 ☑ | BS-01, BS-02 ☑ |
+| Application service | AS-01, AS-12 ☑ | AS-02, AS-04, AS-05, AS-06, AS-07, AS-11 ☑ | AS-03, AS-08, AS-09, AS-13 ☑ | AS-01, AS-05, AS-07, AS-10 ☑ |
+| Application component | AC-02, AC-03 ☑ | AC-05 ☑ | AC-01 ☑ | AC-02, AC-07 ☑ |
+| Data object | DO-LEDGER (reservedNew, reservedRetry, retryReserve), DO-ROUTE ☑ | DO-BUDGET, DO-POLICY ☑ | DO-POD, DO-COLLECT, DO-RECEIPT, DO-EVENT ☑ | DO-ORDER (owner, deadline, preferredSlot), DO-POLICY (eveningRetryReserveRatio) ☑ |
+| Trạng thái liên quan | ASSIGNED, PENDING_REASSIGN ☑ | AWAITING_RESCHEDULE, AWAITING_DECISION, RETURN_REQUESTED ☑ | DELIVERED, RETURNED ☑ | PENDING_REASSIGN, AWAITING_RESCHEDULE, AWAITING_DECISION ☑ |
+| ADR | ADR-001 ☑ | ADR-002 ☑ | ADR-004 ☑ | ADR-001, ADR-002, ADR-003 ☑ |
+| Endpoint | `POST /api/shifts/:shiftId/assignments`, `…/route-plan`, `GET /api/orders/:orderId/reschedule` ☑ | `POST /api/orders/:orderId/failures`, `…/reschedule`, `…/budget-exceptions`, `…/return`, `POST /api/admin/policy` ☑ | `POST /api/orders/:orderId/pod`, `…/exchanges`, `POST /api/receipts`, `GET …/events` ☑ | `GET /api/kpi` (đơn tràn theo khung, quá hạn, chờ quyết định, hẹn đúng khung) ☑ |
+| Module code | `domain/capacityLedger.js` (`tryReserve`), `domain/routePlanner.js` ☑ | `domain/retryPolicy.js` (`evaluate`), `config/policy.json`, `domain/notificationGateway.js` ☑ | `domain/orderStateMachine.js` (`recordPod`, `confirmReceipt`, `createExchange`) ☑ | `domain/orderStateMachine.js` (owner, deadline, `advanceClock`), `domain/kpi.js` ☑ |
+| Kịch bản / test | S2, S4a, S4c, S5; `domain.test.js` mục R1 (gán đồng thời, 2.000 dãy ngẫu nhiên); `api.test.js` gán song song qua HTTP; `bench.test.js` NFR-A2 ☑ | S3, S4b; `domain.test.js` mục R2 (ngân sách, ngoại lệ, NFR-B4); outbox ADR-003 ☑ | S1; `domain.test.js` mục R3 và NFR-T1; `api.test.js` NFR-S1 ☑ | S2, S3, S5; `domain.test.js` mục R4 (bộ hẹn giờ #11, #12, #14, hết ca #16; QUEUED #10) ☑ |
+| Rủi ro | RK-01, RK-02, RK-08 ☑ | RK-03, RK-04, RK-05 ☑ | RK-06, RK-07 ☑ | RK-02, RK-04 ☑ |
+| Màn hình demo | Tab Điều phối: thanh sức chứa ca (mới / giao lại / dự phòng), tuyến đã sắp ☑ | Tab Shipper, Khách hẹn lại, Quản lý (duyệt ngoại lệ, chính sách) ☑ | Tab Shipper (POD, mã kiện thu hồi), Thủ kho ☑ | Tab Điều phối (hàng chờ), CSKH, Quản lý (KPI) ☑ |
+
+## 2. Chiều ngược: phép thử phản biện
+
+Dùng khi tập bảo vệ. Mỗi câu hỏi phải trả lời được bằng cách chỉ vào đúng các ô ở bảng trên.
+
+| Câu hỏi | Lần ngược từ | Câu trả lời phải chỉ ra |
+|---|---|---|
+| "Test S2 fail thì mục tiêu nào bị ảnh hưởng?" | S2 | R1, R4 → GOAL-01 → SH-03, SH-04 |
+| "Vì sao cần DO-BUDGET riêng mà không dùng `attemptCount`?" | DO-BUDGET | R2 → ADR-002: chi phí mỗi lần có thể khác nhau; NFR-B4 đổi chi phí không cần sửa code |
+| "Bỏ ADR-001 thì yêu cầu nào không còn được bảo đảm?" | ADR-001 | R1, R4 → NFR-A1 |
+| "Giao lại có đi qua sổ sức chứa không?" | AS-05 | R2 → chuyển trạng thái #9 → đặt chỗ như #1 → R1. Đây là điểm A×B |
+| "Đơn đổi có chiếm sức chứa không?" | AS-13 | Đơn `EXCHANGE` bắt đầu ở `CREATED` → BP-01 → AS-01 → R1 |
+| "AS-12 sắp xếp lại tuyến có thể làm vượt ca không?" | AS-12 | Không: AS-12 chỉ đọc các đơn đã `ASSIGNED`, không chạm DO-LEDGER |
+| "Quản lý đang cân nhắc thì kho có nhận hoàn được không?" | AS-08 | Không: đơn ở `AWAITING_DECISION`; `RETURN_REQUESTED` chỉ được tạo qua AS-07 |
+| "Khách hẹn Tối mà Tối vừa hết chỗ thì sao?" | AS-05 | Chuyển trạng thái #10 → `PENDING_REASSIGN` với `preferredSlot = TOI`, có owner và deadline → R4; không vi phạm R1 |
+| "Tăng dự phòng ca Tối có tạo thêm chỗ không?" | DO-POLICY | Không: tổng số đơn phải chờ không đổi, chỉ đổi ai phải chờ (assumptions mục 3b) → Chương 9 |
+
+## 3. Nhật ký cập nhật
+
+| Ngày | Pha | Thay đổi |
+|---|---|---|
+| 2026-12-09 | P0 | Tạo khung: điền stakeholder và NFR từ `requirements.md`; các cột mô hình, ADR, code để ☐ |
+| 2026-12-09 | P0.5 | Thêm hàng FR, Business service, Trạng thái. Bổ sung AS-07, AS-12, AS-13, DO-COLLECT, `AWAITING_DECISION`; endpoint nhập kho đổi thành `POST /api/receipts`; thêm 3 câu phản biện |
+| 2026-12-09 | P0.5b | Va chạm ca Tối: AST-02, NFR-AB1, `preferredSlot`, chỗ dự phòng ca Tối, S5; AS-05 có GET/POST; ca đầy khi hẹn lại chuyển `QUEUED` thay vì từ chối |
+| 2026-12-09 | P1 | Khung LaTeX `report/` và Chương 1–4 (10 trang). Thêm TC-1..5 vào glossary mục 8; thêm 2 chỉ số dẫn xuất KPI (54.000đ, 128%) vào `assumptions.md` mục 3. R1–R4 nằm ở Bảng 3.5, kịch bản S1–S5 ở Bảng 4.2 của báo cáo |
+| 2026-12-09 | P2 | Sinh `models/lastmile.archimate` (99 phần tử, 153 quan hệ, 6 view V1–V6) và 3 file `models/bpmn/BPMN-0{1,2,3}-*.bpmn` bằng `tools/gen-models.mjs`; `tools/check-models.mjs` kiểm 0 lỗi. Glossary thêm BL-01..06 (mục 2.4), pool/làn, SYS, EV-*, M-* (mục 2.5), GAP-01..06, WP-01..04 (mục 7.1). Tóm tắt báo cáo viết lại bằng ngôn ngữ đời thường |
+| 2026-12-09 | P2.1 | Mọi rẽ nhánh qua exclusive gateway: thêm G-02.3 (sau T-02.2), G-03.3 (sau T-03.1), G-03.4 (sau T-03.3); EV-02.4 đổi tên; `check-models.mjs` cấm task có hơn 1 luồng ra. V4, V5 xoay thành cột dọc để vừa trang A4. Đổi tên tổ chức thành Long Thành Express (L&T Express), mã ACT-LT |
+| 2026-12-09 | P3 | `adr/ADR-001..004` theo MADR, điểm và độ nhạy ±10 điểm phần trăm tính bằng `tools/score-adr.mjs`; báo cáo Chương 5–7 và Phụ lục C; hình vẽ vector từ mô hình bằng `tools/gen-figures.mjs`. Các hàng Driver/Goal đến ADR ở mục 1 chuyển ☑ |
+| 2026-12-09 | P4 | `prototype/`: domain (13 AS, 10 trạng thái, 15 chuyển, 9 mã lỗi + 2 mã kỹ thuật), `server.js`, giao diện 7 tab, kịch bản S1, S2, S3, S4a–c, S5 dạng dữ liệu dùng chung cho UI và test; `node --test` 47/47. Hàng Endpoint, Module, Kịch bản/test, Màn hình chuyển ☑. Glossary ghi thêm `ERR_NOT_FOUND`, `ERR_BAD_REQUEST`, thân AS-01 (lô) và AS-11, tên loại sự kiện, endpoint demo. Báo cáo: dời mục Phân tích khoảng cách sang Chương 10 cạnh view V6; Chương 1–7 còn 26 trang |
+| 2026-12-09 | P5 | Báo cáo Chương 8–11 và Phụ lục A–E; RK-01..08 thêm vào glossary mục 7 (Bảng rủi ro ở Chương 10), hàng Rủi ro chuyển ☑. Ảnh demo bằng `tools/shoot-demo.mjs`; slide bảo vệ, `docs/defense-QA.md`, kiểm toán nhất quán `tools/check-consistency.mjs` |

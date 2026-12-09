@@ -1,0 +1,23 @@
+% Sinh tự động bởi tools/score-adr.mjs. Không sửa tay.
+\begin{tabularx}{\textwidth}{l Y r r r r r r}
+\toprule
+& \textbf{Phương án} & \textbf{TC-1} & \textbf{TC-2} & \textbf{TC-3} & \textbf{TC-4} & \textbf{TC-5} & \textbf{Tổng} \\
+& \textit{Trọng số} & 30\% & 20\% & 20\% & 15\% & 15\% & \\
+\midrule
+ADR-001 & PA1. Khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh & 3 & 3 & 4 & 4 & 3 & 3,35 \\
+ & \textbf{PA2. Sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger)} & 5 & 4 & 5 & 3 & 5 & \textbf{4,50} \\
+ & PA3. Bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng & 4 & 3 & 2 & 5 & 3 & 3,40 \\
+\midrule
+ADR-002 & PA1. Giới hạn cố định 2 lần giao lại & 2 & 2 & 5 & 4 & 3 & 3,05 \\
+ & PA2. Ngân sách chi phí theo đơn, điều phối xếp lần giao lại & 3 & 4 & 4 & 4 & 4 & 3,70 \\
+ & \textbf{PA3. Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được} & 5 & 5 & 2 & 3 & 4 & \textbf{3,95} \\
+\midrule
+ADR-003 & PA1. Gọi REST đồng bộ, có timeout và thử lại & 3 & 3 & 5 & 2 & 3 & 3,25 \\
+ & \textbf{PA2. Sự kiện bất đồng bộ qua outbox và hàng đợi} & 5 & 5 & 2 & 5 & 4 & \textbf{4,25} \\
+ & PA3. Quét CSDL định kỳ (polling) mỗi phút & 4 & 3 & 4 & 3 & 4 & 3,65 \\
+\midrule
+ADR-004 & PA1. CRUD, bảng audit ghi bằng trigger CSDL & 3 & 3 & 5 & 4 & 3 & 3,55 \\
+ & \textbf{PA2. Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao dịch} & 5 & 4 & 4 & 4 & 5 & \textbf{4,45} \\
+ & PA3. Event sourcing thuần, trạng thái dựng lại từ sự kiện & 5 & 4 & 2 & 3 & 5 & 3,90 \\
+\bottomrule
+\end{tabularx}

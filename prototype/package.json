@@ -1,0 +1,14 @@
+{
+  "name": "lt-express-lastmile-prototype",
+  "version": "1.0.0",
+  "description": "Prototype mock REST API + giao diện web cho BTL IT4350, chủ đề VI Last-mile, biến thể A + B (L&T Express)",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

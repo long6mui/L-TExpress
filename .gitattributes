@@ -1,0 +1,6 @@
+# Giữ xuống dòng LF trong repo (Dockerfile, script Node, LaTeX); file nhị phân để nguyên
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.pdf binary
+*.png binary
+*.pptx binary

@@ -1,0 +1,106 @@
+% SINH TỰ ĐỘNG bởi tools/gen-appendix.mjs từ docs/glossary.md mục 3.2 và 5.2. Không sửa tay.
+\subsection*{3.2 Application Service ↔ API (khớp 1–1)}
+{\small\setstretch{1.05}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.082\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.082\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.546\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.152\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.138\dimexpr\linewidth-10\tabcolsep\relax}@{}}
+\toprule
+\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Endpoint} & \textbf{Vai trò được gọi} & \textbf{Component} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Endpoint} & \textbf{Vai trò được gọi} & \textbf{Component} \\
+\midrule
+\endhead
+AS-01 & Gán đơn vào ca & \texttt{POST /\allowbreak{}api/\allowbreak{}shifts/\allowbreak{}:shiftId/\allowbreak{}assignments} & dispatcher & AC-02 \\
+AS-02 & Bắt đầu lần giao & \texttt{POST /\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}attempts} & courier & AC-01 \\
+AS-03 & Ghi POD & \texttt{POST /\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}pod} & courier & AC-01 \\
+AS-04 & Ghi giao thất bại & \texttt{POST /\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}failures} & courier & AC-01, AC-05 \\
+AS-05 & Hẹn lại lịch giao & \texttt{GET} (xem ca còn chỗ) và \texttt{POST} (đặt ca) \texttt{/\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}reschedule} & customer, care & AC-05, AC-02 \\
+AS-06 & Duyệt ngoại lệ ngân sách & \texttt{POST /\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}budget-exceptions} & manager & AC-05 \\
+AS-07 & Yêu cầu hoàn hàng & \texttt{POST /\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}return} & manager, system & AC-01 \\
+AS-08 & Xác nhận nhập kho (hàng hoàn hoặc kiện thu hồi) & \texttt{POST /\allowbreak{}api/\allowbreak{}receipts} & hub & AC-01 \\
+AS-09 & Tra cứu nhật ký đơn & \texttt{GET /\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}events} & mọi vai trò & AC-01 \\
+AS-10 & Báo cáo KPI & \texttt{GET /\allowbreak{}api/\allowbreak{}kpi} & manager & AC-07 \\
+AS-11 & Cấu hình chính sách vận hành & \texttt{POST /\allowbreak{}api/\allowbreak{}admin/\allowbreak{}policy} & manager & AC-05, AC-02 \\
+AS-12 & Phân cụm và sắp xếp điểm dừng theo ca & \texttt{POST /\allowbreak{}api/\allowbreak{}shifts/\allowbreak{}:shiftId/\allowbreak{}route-plan} & dispatcher & AC-03 \\
+AS-13 & Tạo đơn đổi & \texttt{POST /\allowbreak{}api/\allowbreak{}orders/\allowbreak{}:orderId/\allowbreak{}exchanges} & dispatcher & AC-01 \\
+\bottomrule
+\end{longtable}}
+Ghi chú về ba dịch vụ đặc biệt:
+
+\begin{itemize}
+\item \textbf{AS-01} nhận \texttt{\{ orderId \}} (một đơn) hoặc \texttt{\{ orderIds: [...] \}} (gán lô). Gán lô chỉ là nhiều lệnh AS-01 độc lập trong một request: mỗi đơn là một giao dịch riêng, đơn bị từ chối không làm hỏng đơn khác; kết quả trả về theo từng đơn.
+\item \textbf{AS-08} nhận thân \texttt{\{ kind: "RETURN", orderId \}} hoặc \texttt{\{ kind: "COLLECT", collectId \}}. Cả hai đều cần \texttt{receiptNo}.
+\item \textbf{AS-11} nhận \texttt{\{ policy: \{ … \}, shifts: \{ "<shiftId>": courierCount \} \}}. Sức chứa ca = \texttt{courierCount × 30} điểm dừng (GD-04). Không được hạ sức chứa xuống dưới số chỗ đã đặt (R1); khi đổi tỷ lệ dự phòng thì \texttt{retryReserve} của mọi ca Tối được tính lại.
+\item \textbf{AS-05} là một tài nguyên với hai động từ, vẫn giữ quy tắc 1 AS ↔ 1 endpoint:
+\begin{itemize}
+\item \texttt{GET} trả \textbf{chỉ các ca còn chỗ cho đơn giao lại} trong hạn hẹn (\texttt{rescheduleHorizonDays}), tính theo DO-LEDGER (xem quy tắc chỗ dự phòng ở mục 3.4);
+\item \texttt{POST} nhận \texttt{\{ shiftId \}} hoặc \texttt{\{ preferredSlot \}}. Kết quả là \texttt{BOOKED} (sang \texttt{ASSIGNED}) hoặc \texttt{QUEUED} (sang \texttt{PENDING\_\allowbreak{}REASSIGN}), xem \#9 và \#10 ở mục 5.1.
+\end{itemize}
+\item \textbf{AS-12} chỉ sắp xếp các đơn đã \texttt{ASSIGNED} vào ca. Nó \textbf{không đổi trạng thái đơn} và không chạm sổ sức chứa, nên không thể làm vi phạm R1. Kết quả ghi vào DO-ROUTE.
+\item \textbf{AS-13} tạo một đơn mới loại \texttt{EXCHANGE}. Đơn đổi đi qua BP-01 như mọi đơn, nghĩa là \textbf{cũng tiêu thụ sức chứa ca} (điểm A×B).
+\end{itemize}
+Prototype có thêm bảy \textbf{endpoint công cụ demo}, không phải Application Service và không có trên mô hình: \texttt{GET /\allowbreak{}api/\allowbreak{}state} (xem toàn bộ trạng thái), \texttt{GET /\allowbreak{}api/\allowbreak{}mailbox} (hộp thư giả lập), \texttt{POST /\allowbreak{}api/\allowbreak{}demo/\allowbreak{}reset} (về \texttt{data/\allowbreak{}seed.json}), \texttt{POST /\allowbreak{}api/\allowbreak{}demo/\allowbreak{}clock} (tua đồng hồ giả lập; bộ hẹn giờ \#11, \#12, \#14, \#16 chạy theo thứ tự hạn), \texttt{POST /\allowbreak{}api/\allowbreak{}demo/\allowbreak{}notifier} (giả lập nhà cung cấp tin nhắn lỗi, ADR-003), \texttt{GET /\allowbreak{}api/\allowbreak{}stream} (luồng Server-Sent Events: sau mỗi lệnh POST thành công phát số phiên bản dữ liệu để laptop và điện thoại cùng tải lại; kèm số thiết bị đang mở; thêm \texttt{?since=<số phiên bản>} thì trả JSON các thay đổi sau phiên bản đó, để màn hình hỏi định kỳ khi proxy hay đường hầm giữ luồng lại) và \texttt{GET /\allowbreak{}api/\allowbreak{}demo/\allowbreak{}hosts} (địa chỉ mạng LAN và địa chỉ công khai, lấy từ \texttt{PUBLIC\_\allowbreak{}URL} hoặc \texttt{RENDER\_\allowbreak{}EXTERNAL\_\allowbreak{}URL} của Render, để sinh mã QR cho điện thoại). Luồng đồng bộ chỉ báo ``có thay đổi'', dữ liệu vẫn đọc qua \texttt{GET /\allowbreak{}api/\allowbreak{}state}, nên không thêm đường ghi nào ngoài 13 AS. Vai trò gửi qua header \texttt{X-Role} (\texttt{dispatcher}, \texttt{courier}, \texttt{customer}, \texttt{care}, \texttt{manager}, \texttt{hub}), người thao tác qua \texttt{X-Actor}.
+
+\subsection*{5.2 Quy tắc từ chối (lệnh không thành công: không đổi dữ liệu, 0 sự kiện)}
+{\small\setstretch{1.05}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.318\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.350\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.332\dimexpr\linewidth-6\tabcolsep\relax}@{}}
+\toprule
+\textbf{Trường hợp} & \textbf{Mã lỗi} & \textbf{Trạng thái giữ nguyên} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Trường hợp} & \textbf{Mã lỗi} & \textbf{Trạng thái giữ nguyên} \\
+\midrule
+\endhead
+Vai trò không được gọi lệnh & \texttt{ERR\_\allowbreak{}ROLE} & mọi trạng thái \\
+Trạng thái không cho phép lệnh & \texttt{ERR\_\allowbreak{}STATE} & mọi trạng thái \\
+Điều phối gán đơn đang \texttt{PENDING\_\allowbreak{}REASSIGN} vào ca đã hết chỗ cho loại đơn đó & \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL} & PENDING\_REASSIGN; owner, deadline, preferredSlot không đổi \\
+Ca không tồn tại & \texttt{ERR\_\allowbreak{}SHIFT\_\allowbreak{}UNKNOWN} & – \\
+POD trống & \texttt{ERR\_\allowbreak{}POD\_\allowbreak{}REQUIRED} & OUT\_FOR\_DELIVERY \\
+POD của đơn đổi thiếu \texttt{collectId} & \texttt{ERR\_\allowbreak{}COLLECT\_\allowbreak{}REQUIRED} & OUT\_FOR\_DELIVERY \\
+Đơn đã dùng hết lượt ngoại lệ & \texttt{ERR\_\allowbreak{}EXCEPTION\_\allowbreak{}USED} & AWAITING\_DECISION \\
+Đơn gốc đã có đơn đổi, hoặc không phải \texttt{DELIVERY} đã \texttt{DELIVERED} & \texttt{ERR\_\allowbreak{}EXCHANGE\_\allowbreak{}EXISTS} / \texttt{ERR\_\allowbreak{}STATE} & DELIVERED \\
+Thiếu số biên nhận kho & \texttt{ERR\_\allowbreak{}RECEIPT\_\allowbreak{}REQUIRED} & RETURN\_REQUESTED / COLLECTED \\
+\bottomrule
+\end{longtable}}
+Ngoài 9 mã nghiệp vụ trên, tầng API có \textbf{hai mã kỹ thuật} (lỗi giao tiếp, không phải quy tắc nghiệp vụ, không có trong BPMN), cũng theo quy tắc không đổi dữ liệu và 0 sự kiện:
+
+{\small\setstretch{1.05}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.553\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.340\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.107\dimexpr\linewidth-6\tabcolsep\relax}@{}}
+\toprule
+\textbf{Trường hợp} & \textbf{Mã lỗi} & \textbf{HTTP} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Trường hợp} & \textbf{Mã lỗi} & \textbf{HTTP} \\
+\midrule
+\endhead
+Đơn, kiện thu hồi hoặc endpoint không tồn tại & \texttt{ERR\_\allowbreak{}NOT\_\allowbreak{}FOUND} & 404 \\
+Thân request không phải JSON object, thiếu hoặc sai tham số (mã \texttt{RC-*} lạ, \texttt{preferredSlot} lạ, chính sách sai kiểu, ca đã kết thúc hoặc ngoài hạn hẹn, trùng số biên nhận) & \texttt{ERR\_\allowbreak{}BAD\_\allowbreak{}REQUEST} & 400 \\
+\bottomrule
+\end{longtable}}
+Mã HTTP của 9 mã nghiệp vụ: \texttt{ERR\_\allowbreak{}ROLE} 403; \texttt{ERR\_\allowbreak{}SHIFT\_\allowbreak{}UNKNOWN} 404; \texttt{ERR\_\allowbreak{}STATE}, \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}, \texttt{ERR\_\allowbreak{}EXCEPTION\_\allowbreak{}USED}, \texttt{ERR\_\allowbreak{}EXCHANGE\_\allowbreak{}EXISTS} 409; \texttt{ERR\_\allowbreak{}POD\_\allowbreak{}REQUIRED}, \texttt{ERR\_\allowbreak{}COLLECT\_\allowbreak{}REQUIRED}, \texttt{ERR\_\allowbreak{}RECEIPT\_\allowbreak{}REQUIRED} 422.
+
+Nguyên tắc chung: \textbf{ca đầy không bao giờ làm đơn ``rơi'' khỏi hệ thống.} Tùy vị trí của đơn mà hệ quả khác nhau:
+
+{\small\setstretch{1.05}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.451\dimexpr\linewidth-4\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.549\dimexpr\linewidth-4\tabcolsep\relax}@{}}
+\toprule
+\textbf{Đơn đang ở} & \textbf{Gặp ca đầy thì} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Đơn đang ở} & \textbf{Gặp ca đầy thì} \\
+\midrule
+\endhead
+\texttt{CREATED} (AS-01) & Chuyển \texttt{PENDING\_\allowbreak{}REASSIGN} (\#2) \\
+\texttt{AWAITING\_\allowbreak{}RESCHEDULE} (AS-05) & Chuyển \texttt{PENDING\_\allowbreak{}REASSIGN} kèm \texttt{preferredSlot} (\#10), trả \texttt{QUEUED /\allowbreak{} CAPACITY\_\allowbreak{}FULL} \\
+\texttt{PENDING\_\allowbreak{}REASSIGN} (AS-01) & \textbf{Đã ở hàng chờ}, nên lệnh bị từ chối \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL} và đơn ở nguyên chỗ, không rơi vào \texttt{ERR\_\allowbreak{}STATE} \\
+\bottomrule
+\end{longtable}}
+Hết ca cũng không làm đơn rơi: đơn còn \texttt{ASSIGNED} khi ca đóng tự về hàng chờ (\#16).
+
+\texttt{ERR\_\allowbreak{}*} luôn có nghĩa ``không đổi dữ liệu''. Vì vậy ở \#10 kết quả trả về là \texttt{QUEUED} với lý do \texttt{CAPACITY\_\allowbreak{}FULL}, không phải \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}: lệnh của khách \emph{thành công} theo nghĩa đơn đã được xếp hàng có chủ.
+
+Khi phân lại, điều phối xem \texttt{preferredSlot} để ưu tiên. Gán khác khung khách muốn vẫn được phép (khi khách để \texttt{ANY}, hoặc khi buộc phải làm), nhưng nhật ký ghi lại lựa chọn đó. Lý do: giao ngoài khung khách có nhà làm tăng khả năng thất bại lần nữa và tốn ngân sách (R2).
+

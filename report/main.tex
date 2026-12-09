@@ -1,0 +1,107 @@
+% !TEX program = lualatex
+% Báo cáo BTL IT4350 · Chủ đề VI Last-mile Logistics · Biến thể A + B
+% Biên dịch: lualatex main.tex (chạy 2 lần để cập nhật mục lục và tham chiếu)
+% Mọi mã (R, FR, NFR, AS, DO, GD...) lấy từ ../docs/glossary.md — không tự đặt mã mới ở đây.
+\documentclass[a4paper,12pt]{extreport}
+
+\usepackage[a4paper,left=25mm,right=20mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{fontspec}
+% Ligatures=TeX (`` '' -- ---) chỉ cho chữ thường; chữ đơn cách giữ nguyên "--test" trong lệnh.
+\IfFontExistsTF{Times New Roman}{\setmainfont[Ligatures=TeX]{Times New Roman}}{\setmainfont[Ligatures=TeX]{TeX Gyre Termes}}
+\IfFontExistsTF{Arial}{\setsansfont[Ligatures=TeX]{Arial}}{\setsansfont[Ligatures=TeX]{TeX Gyre Heros}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.9]{Consolas}}{\setmonofont{Latin Modern Mono}}
+\usepackage[english]{babel}
+% Tiếng Việt nạp từ babel-vi.ini. Tiếng Việt ngắt dòng ở khoảng trắng giữa các âm tiết, nên không dùng mẫu
+% ngắt từ (nohyphenation): bỏ được cảnh báo "No hyphenation patterns" trên MiKTeX, kết quả giống TeX Live/Overleaf.
+\babelprovide[import,main,hyphenrules=nohyphenation]{vietnamese}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage[justification=centering,font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{setspace}
+\usepackage{etoolbox}
+\usepackage{hyperref}
+\usepackage[nottoc]{tocbibind}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+% Quy ước: mọi hình đặt dọc trong khổ A4 (không dùng gói rotating, không có trang xoay ngang)
+
+% Hình ArchiMate/BPMN: vẽ vector từ models/ bằng tools/gen-figures.mjs (\modelfig, xem figures/gen/styles.tex)
+\input{figures/gen/styles.tex}
+
+\hypersetup{colorlinks=true,urlcolor=black,linkcolor=black,citecolor=black,unicode=true}
+
+\setlength{\parindent}{15pt}
+\setlength{\parskip}{4pt}
+\onehalfspacing
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\setlist{nosep,leftmargin=1.5em}
+
+% Khoảng cách quanh hình/bảng gọn để giữ quỹ trang
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+% Bảng: chữ nhỏ, giãn dòng đơn để giữ quỹ trang
+\AtBeginEnvironment{tabularx}{\small\setstretch{1.05}}
+\AtBeginEnvironment{tabular}{\small\setstretch{1.05}}
+\renewcommand{\arraystretch}{1.15}
+
+% Tiêu đề chương gọn: không để khoảng trắng lớn của extreport
+\titleformat{\chapter}[hang]{\Large\bfseries}{\chaptertitlename~\thechapter.}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{-6pt}{10pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+
+% Mục lục: số trang phụ lục dạng C-14 rộng hơn số thường
+\makeatletter\renewcommand{\@pnumwidth}{2.4em}\makeatother
+
+% Macro dùng chung
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\AxB}{A×B}% ký tự Unicode: dùng được trong tiêu đề mục và bookmark PDF
+\newcommand{\hequa}[1]{\par\smallskip{\sloppy\noindent\textbf{Hệ quả thiết kế.}~#1\par}}
+
+% Thông tin học phần và nhóm (sửa tại đây)
+\newcommand{\maHP}{IT4350}
+\newcommand{\tenHP}{KIẾN TRÚC CÁC HỆ THỐNG THÔNG TIN VÀ ỨNG DỤNG}
+\newcommand{\maLop}{172907}
+\newcommand{\giangVien}{Nguyễn Bình Minh}
+\newcommand{\tenNhom}{Nhóm 19}
+
+\begin{document}
+
+%================ PHẦN ĐẦU (số La Mã) ================
+\pagenumbering{roman}
+\input{chapters/00-frontmatter}
+
+%================ NỘI DUNG CHÍNH (số Ả Rập) ================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\include{chapters/01-gioi-thieu}
+\include{chapters/02-co-so-ly-thuyet}
+\include{chapters/03-boi-canh-yeu-cau}
+\include{chapters/04-tieu-chi-danh-gia}
+\include{chapters/05-kien-truc}
+\include{chapters/06-bpmn}
+\include{chapters/07-adr}
+\include{chapters/08-kiem-chung}
+\include{chapters/09-thao-luan}
+\include{chapters/10-roadmap-rui-ro}
+\include{chapters/11-ket-luan}
+
+\include{chapters/90-tai-lieu}
+\include{chapters/99-phu-luc}
+
+\end{document}
