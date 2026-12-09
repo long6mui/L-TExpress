@@ -115,7 +115,7 @@ Repository có sẵn `Dockerfile` (image `node:22-alpine`, chạy `node prototyp
 1. Đăng nhập [render.com](https://render.com) bằng tài khoản GitHub.
 2. Bấm nút **Deploy to Render** ở đầu trang, hoặc chọn **New → Blueprint** rồi chọn repository này.
 3. Bấm **Apply**. Render dựng image và cấp địa chỉ `https://lt-express.onrender.com` (nếu tên đã có người dùng, Render thêm hậu tố).
-4. Mở địa chỉ đó. Không cần đặt biến môi trường: server đọc `RENDER_EXTERNAL_URL` do Render cấp để in mã QR đúng địa chỉ công khai. Mỗi lần push lên nhánh `main`, Render tự deploy lại.
+4. Mở địa chỉ đó. Không cần đặt biến môi trường: server đọc `RENDER_EXTERNAL_URL` do Render cấp để in mã QR đúng địa chỉ công khai. Sau khi push code mới lên `main`, vào trang dịch vụ trên Render bấm **Manual Deploy → Deploy latest commit** (muốn tự deploy theo từng push thì nối tài khoản GitHub với Render trong phần Settings của dịch vụ).
 
 Chạy thử image trên máy: `docker build -t lt-express . && docker run -p 3000:3000 lt-express`.
 
