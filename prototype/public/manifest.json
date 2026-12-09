@@ -1,0 +1,17 @@
+{
+  "name": "L&T Express · Ứng dụng giao hàng",
+  "short_name": "L&T Express",
+  "description": "Giao diện điện thoại của prototype L&T Express: app Shipper, trang hẹn của khách, Thủ kho, CSKH.",
+  "lang": "vi",
+  "start_url": "/?mode=mobile",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#dc1e28",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "logo-lt-mark.png", "sizes": "128x128", "type": "image/png" }
+  ]
+}

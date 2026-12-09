@@ -1,0 +1,11 @@
+# Blueprint Render: New → Blueprint, chọn repository này, bấm Apply.
+# Render tự cấp PORT và RENDER_EXTERNAL_URL; server dùng RENDER_EXTERNAL_URL cho mã QR nên không cần đặt PUBLIC_URL.
+# Tên dịch vụ quyết định địa chỉ: https://lt-express.onrender.com (Render thêm hậu tố nếu tên đã có người dùng).
+services:
+  - type: web
+    name: lt-express
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: free
+    healthCheckPath: /api/state

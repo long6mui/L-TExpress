@@ -1,0 +1,14 @@
+{
+  "_note": "DO-POLICY (glossary mục 3.3). Đổi qua AS-11 POST /api/admin/policy, không cần sửa code (PRI-02, NFR-B4).",
+  "costPerAttempt": 18000,
+  "retryBudget": 36000,
+  "rescheduleTimeoutH": 24,
+  "decisionTimeoutH": 4,
+  "rescheduleHorizonDays": 2,
+  "eveningRetryReserveRatio": 0.25,
+  "rules": [
+    { "reasonCode": "RC-ABSENT", "label": "Khách vắng nhà", "action": "RESCHEDULE", "owner": "customer" },
+    { "reasonCode": "RC-BAD-ADDRESS", "label": "Sai hoặc thiếu địa chỉ", "action": "RESCHEDULE", "owner": "care" },
+    { "reasonCode": "RC-REFUSED", "label": "Khách từ chối nhận", "action": "RETURN" }
+  ]
+}

@@ -1,0 +1,114 @@
+\chapter{Kiểm chứng và prototype}\label{ch:kiemchung}
+
+Chương này trả lời câu hỏi: kiến trúc ở Chương~\ref{ch:kientruc}--\ref{ch:adr} có \emph{thực sự} giữ được R1--R4 khi chạy không? Prototype không phải bản thu nhỏ của sản phẩm; nó là phép thử chấp nhận cho các quyết định kiến trúc. Mỗi kịch bản S1--S5 ở Bảng~\ref{tab:kichban} được viết thành dữ liệu và chạy tự động; giao diện chỉ là cách trình diễn cùng các bước đó.
+
+\section{Kiến trúc prototype}\label{sec:proto-kientruc}
+Prototype là một ứng dụng Node.js không dùng thư viện ngoài, gồm ba lớp ánh xạ trực tiếp sang tầng Application của ArchiMate (Bảng~\ref{tab:proto-map}). \textbf{Lớp miền} (\code{domain/}) chứa toàn bộ quy tắc nghiệp vụ và là nơi duy nhất đổi trạng thái đơn. \textbf{Lớp giao tiếp} (\code{server.js}) ánh xạ 1--1 mười ba Application Service sang REST, nhận vai trò qua header \code{X-Role} và trả lỗi nghiệp vụ theo mã HTTP ở glossary. \textbf{Giao diện} (\code{public/}) có sáu tab theo vai trò (Điều phối, Shipper, Khách nhận, CSKH, Thủ kho, Quản lý) và một ngăn kéo Kịch bản mẫu.
+
+\begin{table}[H]
+\centering
+\caption{Ánh xạ module prototype sang AC và AS (cột AS ghi số của AS-xx)}\label{tab:proto-map}
+\begin{tabularx}{\textwidth}{l l l Y}
+\toprule
+\textbf{Module} & \textbf{AC} & \textbf{AS} & \textbf{Quy tắc kiến trúc thể hiện} \\
+\midrule
+\code{orderStateMachine.js} & AC-01 & 02, 03, 07, 08, 09, 13 & 16 chuyển; trạng thái và sự kiện cùng một bước (ADR-004) \\
+\code{capacityLedger.js} & AC-02 & 01, 05 & \code{tryReserve}: không vượt sức chứa, chỗ dự phòng (ADR-001) \\
+\code{routePlanner.js} & AC-03 & 12 & Chỉ đọc đơn đã \code{ASSIGNED}, không chạm DO-LEDGER \\
+\code{retryPolicy.js} & AC-05 & 04, 06, 11 & Quyết định giao lại theo DO-BUDGET (ADR-002) \\
+\code{notificationGateway.js} & AC-06 & & Relay outbox theo \code{seq}, chống trùng (ADR-003) \\
+\code{kpi.js}, \code{public/} & AC-07, AC-04 & 10 & KPI; sáu tab vai trò, không chứa quy tắc nghiệp vụ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Dữ liệu demo được \textbf{thu nhỏ nhưng giữ nguyên quy tắc}: mỗi shipper trong demo tương ứng 1 điểm dừng thay vì 30 (GD-04), nên sức chứa các ca là Sáng 5, Chiều 5, Tối 4; tỷ lệ dự phòng 0,25 cho đúng 1 chỗ giữ riêng ở ca Tối. Hai ngày 15 và 16/12/2026, hai tuyến TUY-DD và TUY-HBT, mười hai đơn DH-001 đến DH-012, chính sách mặc định 18.000đ mỗi lần giao lại và ngân sách 36.000đ (GD-09, GD-10). Đồng hồ là đồng hồ giả lập để tua tới đầu ca và kích hoạt các bộ hẹn giờ \#11, \#12, \#14 và hết ca \#16 theo thứ tự hạn.
+
+\section{Kịch bản và kiểm thử tự động}\label{sec:proto-test}
+Mỗi kịch bản là một danh sách lời gọi HTTP kèm kết quả mong đợi, lưu trong file \code{scenarios.js} của giao diện. \textbf{Cùng một file} được nút ``Kịch bản mẫu'' trên giao diện và \code{test/api.test.js} dùng, nên điều người xem thấy trên màn hình chính là điều đã được kiểm tự động. Bảy kịch bản gồm 100 bước, trong đó 8 bước cố ý gửi lệnh sai để kiểm rằng hệ thống từ chối đúng mã lỗi (Bảng~\ref{tab:ketqua}).
+
+\begin{table}[H]
+\centering
+\caption{Kết quả chạy kịch bản trên prototype}\label{tab:ketqua}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+\textbf{KB} & \textbf{Kiểm} & \textbf{Quan sát được (đạt)} \\
+\midrule
+S1 & R3, T1 & POD trống \(\to\) \code{ERR_POD_REQUIRED}; đơn đổi DH-013 chiếm chỗ ca Chiều; thiếu mã kiện \(\to\) \code{ERR_COLLECT_REQUIRED}; kiện KTH-001 chỉ về kho khi có biên nhận \\
+S2 & R1, R4 & SANG-15 đủ 5/5; DH-006 vào hàng chờ, chủ điều phối, hạn 13:00; gán lại \(\to\) \code{ERR_CAPACITY_FULL}; gán CHIEU-15 thành công \\
+S3 & R2, R4 & Chi phí 0 \(\to\) 18.000 \(\to\) 36.000đ; thất bại lần 3 \(\to\) \code{AWAITING_DECISION}, hạn 22:00; SMS lỗi thì tin nằm chờ outbox, phát lại không trùng; hoàn kho có biên nhận \\
+S4a & R1, B4 & Đổi SANG-15 từ 5 xuống 4 shipper qua AS-11: chỉ 4 đơn vào ca, đơn thứ 5 tràn có chủ \\
+S4b & R2, B4 & Ngân sách 18.000đ: cạn sớm hơn một lần; ngoại lệ duyệt được đúng một lần (\code{ERR_EXCEPTION_USED}) \\
+S4c & R1, AB1 & Dự phòng 0: DH-004 lấy chỗ cuối TOI-16, đơn hẹn lại DH-012 bị đẩy sang CHIEU-16, ghi lệch khung \\
+S5 & R1, R4, AB1 & Dự phòng 0,25: DH-012 chọn Tối đúng lúc vừa hết \(\to\) \code{QUEUED}, \code{preferredSlot} = TOI; được xếp vào TOI-16 nhờ chỗ giữ riêng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ngoài kịch bản, bộ kiểm thử có \textbf{64 phép thử trong 14 nhóm}, chạy bằng \code{node --test} và đạt 64/64; 15 phép thử trong số đó kiểm công cụ demo nhiều thiết bị (luồng đồng bộ laptop--điện thoại, mã QR), không chạm vào 13 dịch vụ. Những phép thử đáng chú ý nhất là những phép thử nhắm vào chỗ kiến trúc dễ vỡ: hai điều phối viên gán đồng thời vào chỗ cuối cùng (đúng một lệnh thắng, cả ở lớp miền lẫn qua HTTP với 6 lệnh song song); 2.000 dãy lệnh ngẫu nhiên giữ bất biến \code{reserved} \(\le\) \code{capacity}; mọi chuyển trạng thái sinh đúng một sự kiện và lệnh bị từ chối sinh 0 sự kiện (NFR-T1); số điện thoại bị che với app shipper khi đơn đã kết thúc (NFR-S1); và đối chiếu tự động 10 trạng thái, 16 chuyển, 9 mã lỗi, 13 dịch vụ với glossary.
+
+Ba màn hình dưới đây được chụp tự động từ chính các bước kịch bản (\code{tools/shoot-demo.mjs}), công tắc ``Chi tiết kỹ thuật'' tắt để giữ đúng góc nhìn của người dùng nghiệp vụ.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth,trim=20 350 480 375,clip]{figures/demo-dieuphoi.png}
+\caption{Tab Điều phối (S2, S5): ca Sáng kín chỗ và đã sắp hai tuyến; ca Tối giữ riêng 1 chỗ cho khách hẹn lại (sọc cam)}\label{fig:demo-dieuphoi}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth,trim=30 0 40 375,clip]{figures/demo-khach.png}
+\caption{Tab Khách nhận (S3, S5): SMS gửi ngay khi ghi thất bại; trang hẹn chỉ hiện ca còn chỗ cho đơn giao lại}\label{fig:demo-khach}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth,trim=30 355 30 375,clip]{figures/demo-quanly.png}
+\caption{Tab Quản lý (S3, S4): đơn dùng hết ngân sách chờ quyết định có hạn; KPI cập nhật theo thời gian thực}\label{fig:demo-quanly}
+\end{figure}
+
+\section{Hiệu năng gán lô (NFR-A2)}\label{sec:nfra2}
+NFR-A2 được đo bằng \code{test/bench.test.js} trên dữ liệu sinh ở quy mô thật của ngày cao điểm: 8.400 đơn, ca Sáng và Chiều 110 shipper, ca Tối 60 shipper, 30 điểm dừng mỗi shipper, gửi theo lô 500 đơn qua HTTP. Kết quả ghi trong \code{bench/nfr-a2.json} (Bảng~\ref{tab:nfra2}).
+
+\begin{table}[H]
+\centering
+\caption{Kết quả đo NFR-A2 (Node 24, Intel Core i7-14650HX)}\label{tab:nfra2}
+\begin{tabularx}{\textwidth}{Y r r}
+\toprule
+\textbf{Phép đo} & \textbf{Kết quả} & \textbf{Ngưỡng} \\
+\midrule
+Gán lô 8.400 đơn vào ba ca (7.950 vào ca, 450 ở lại hàng chờ có chủ) & 150 ms & \\
+Sắp tuyến ba ca (9 tuyến, 7.950 điểm dừng) & 289 ms & \\
+Tổng gán lô và sắp tuyến & 439 ms & 300.000 ms \\
+Lệnh gán đơn lẻ, tuần tự: p50 / p95 & 0,8 / 1,2 ms & p95 \(\le\) 300 ms \\
+Lệnh gán đơn lẻ, 20 lệnh song song: p50 / p95 & 6,6 / 16,0 ms & p95 \(\le\) 300 ms \\
+Số lần \code{reserved > capacity} & 0 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Con số này cần đọc đúng: đây là \textbf{cận dưới} đo trong bộ nhớ của một tiến trình, chưa có độ trễ mạng, khóa dòng và ghi đĩa của PostgreSQL. Nó chỉ chứng minh thuật toán đặt chỗ và sắp tuyến không phải nút thắt. Với ước tính ở ADR-001 (khoảng 5\,ms mỗi lệnh khi có khóa dòng, 42 giây cho 8.400 lệnh tuần tự), khoảng dư so với ngưỡng 5 phút vẫn còn khoảng 7 lần; điểm cần đo lại ở thí điểm là tranh chấp khóa dòng DO-LEDGER đầu ca (RK-08).
+
+\section{Ma trận truy vết rút gọn}\label{sec:truyvet}
+Bảng~\ref{tab:truyvet} đọc theo hai chiều: từ trái sang phải là ``mục tiêu được bảo đảm bằng gì'', từ phải sang trái là ``một phép thử hỏng thì mục tiêu nào bị ảnh hưởng''. Bản đầy đủ (thêm stakeholder, business service, data object, trạng thái, endpoint) nằm ở \code{docs/traceability.md}.
+
+\begin{table}[H]
+\centering
+\caption{Truy vết R1--R4 từ mục tiêu tới bằng chứng chạy được}\label{tab:truyvet}
+\begin{tabularx}{\textwidth}{l Y Y Y Y}
+\toprule
+& \textbf{R1 (A)} & \textbf{R2 (B)} & \textbf{R3 (CORE)} & \textbf{R4 (\AxB)} \\
+\midrule
+Goal & GOAL-01 & GOAL-02 & GOAL-03 & GOAL-01, GOAL-03 \\
+FR & FR-03, FR-07, FR-13 & FR-07, FR-08, FR-11 & FR-05, FR-09, FR-14 & FR-03, FR-10, FR-11 \\
+NFR & NFR-A1, NFR-A2 & NFR-B1, NFR-B4 & NFR-T1, NFR-S1 & NFR-A3, NFR-AB1 \\
+BPMN & T-01.2, G-01.1 & T-03.1, G-03.1, T-03.4 & T-01.6, T-02.4, T-03.6 & T-01.4, T-03.3 \\
+App & AC-02, AS-01, AS-12 & AC-05, AS-04, AS-06 & AC-01, AS-03, AS-08 & AC-07, AS-05, AS-10 \\
+ADR & ADR-001 & ADR-002 & ADR-004 & ADR-001, ADR-002, ADR-003 \\
+Kiểm & S2, S4a, S4c, S5 & S3, S4b & S1 & S2, S3, S5 \\
+Rủi ro & RK-01, RK-02, RK-08 & RK-03, RK-04, RK-05 & RK-06, RK-07 & RK-02, RK-04 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\hequa{Không có yêu cầu nào dừng lại ở mô hình. Cả bốn yêu cầu đều đi được tới một phép thử tự động và một màn hình demo, và ngược lại, mỗi kịch bản truy được về ít nhất một mục tiêu. Đây là bằng chứng cho tính nhất quán giữa ArchiMate, BPMN, ADR và code mà đề bài yêu cầu.}

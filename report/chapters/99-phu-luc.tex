@@ -1,0 +1,26 @@
+\appendix
+% Phụ lục đánh số trang riêng theo chữ cái: A-1, A-2, …, B-1, …
+\pretocmd{\chapter}{\clearpage\setcounter{page}{1}}{}{}
+\renewcommand{\thepage}{\thechapter-\arabic{page}}
+% Phụ lục là bản in bảng tra cứu nhiều mã dài: cho phép giãn khoảng trắng thay vì tràn lề
+\sloppy\hbadness=10000
+% Phụ lục A, B, D, E sinh từ docs/ và prototype/ bằng tools/gen-appendix.mjs; Phụ lục C bằng tools/score-adr.mjs
+
+\chapter{Từ điển kiến trúc và bảng giả định}\label{app:tudien}
+Bản in của \code{docs/glossary.md}, nguồn duy nhất của mọi mã dùng trong báo cáo, mô hình, ADR và prototype. Hai phần không in lại ở đây: Application Service và quy tắc từ chối (Phụ lục~\ref{app:api}), bảng 16 chuyển trạng thái (Bảng~\ref{tab:chuyentrangthai}). Cuối phụ lục là bảng giả định GD-01 đến GD-24 từ \code{docs/assumptions.md}.
+\input{figures/gen/app-a.tex}
+
+\chapter{Yêu cầu chức năng và phi chức năng đầy đủ}\label{app:frnfr}
+Bản in của \code{docs/requirements.md}. Bảng~\ref{tab:r1r4} và~\ref{tab:nfr} trong phần chính là bản rút gọn của phụ lục này.
+\input{figures/gen/app-b.tex}
+
+\chapter{Toàn văn các ADR}\label{app:adr}
+Phụ lục này là bản in của bốn file \code{adr/ADR-00x-*.md}, sinh bằng \code{tools/score-adr.mjs}. Bảng điểm trong mỗi ADR do cùng script đó tính, theo trọng số đã khóa ở Bảng~\ref{tab:tc}.
+\input{figures/gen/adr-full.tex}
+
+\chapter{Đặc tả API của prototype}\label{app:api}
+Mỗi Application Service ứng với đúng một endpoint REST của \code{prototype/server.js}. Vai trò gửi qua header \code{X-Role}, người thao tác qua \code{X-Actor}; lỗi trả về dạng \code{{ error: { code, message } }}.
+\input{figures/gen/app-d.tex}
+
+\chapter{Hướng dẫn chạy demo và kiểm định}\label{app:demo}
+\input{figures/gen/app-e.tex}

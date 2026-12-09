@@ -1,0 +1,60 @@
+% SINH TỰ ĐỘNG bởi tools/gen-appendix.mjs từ README.md và prototype/public/scenarios.js. Không sửa tay.
+\section*{Cài đặt và chạy}
+Chỉ cần Node.js 18 trở lên; prototype không có thư viện ngoài nên không cần \texttt{npm install}.
+\begin{quote}\small\raggedright
+\texttt{cd prototype}\\
+\texttt{node server.js        \# http://localhost:3000 (đổi cổng: PORT=3001)}\\
+\texttt{node --test           \# 64 phép thử: miền, API, benchmark NFR-A2, đồng bộ, mã QR}
+\end{quote}
+\begin{itemize}
+\item Giao diện mở vào tab Điều phối, có 6 tab vai trò: Điều phối, Shipper, Khách nhận, CSKH, Thủ kho, Quản lý. Mỗi tab có badge đếm việc cần xử lý. Sau thao tác làm đơn chuyển sang vai trò khác, toast có nút chuyển nhanh tới màn hình đó.
+\item Nút ``$\blacktriangleright$ Kịch bản mẫu'' mở ngăn kéo bên phải để chạy S1–S5 từng bước hoặc tự động. Mỗi bước là một lời gọi API thật kèm kết quả mong đợi, lấy từ \texttt{public/\allowbreak{}scenarios.js}, cùng file mà \texttt{test/\allowbreak{}api.test.js} dùng. Màn hình bên trái tự chuyển sang tab của bước đó và làm nổi bật đơn hoặc ca vừa đổi.
+\item Mặc định giao diện chỉ dùng tiếng Việt nghiệp vụ. Công tắc ``Chi tiết kỹ thuật'' hiện thêm mã AS-xx, mã chuyển trạng thái \#1..\#16, endpoint và JSON phản hồi; dùng khi bảo vệ.
+\item Đồng hồ giả lập bắt đầu 07:00 ngày 15/12/2026. Nút ``+1 giờ'' và ``Sang ca kế tiếp'' tua đồng hồ; bộ hẹn giờ R4 (\#11, \#12, \#14) và hết ca (\#16: đơn chưa nhận hàng về hàng chờ phân lại) chạy khi đến hạn. App Shipper có nút ``Bắt đầu ca ngay'' khi ca đang chọn chưa tới giờ. Công tắc ``Cổng SMS'' giả lập nhà cung cấp tin nhắn mất kết nối để xem outbox (ADR-003). ``Đặt lại dữ liệu'' quay về \texttt{data/\allowbreak{}seed.json}.
+\item Dữ liệu demo thu nhỏ: 1 điểm dừng/shipper nên ca Sáng/Chiều chứa 5 đơn, ca Tối 4 đơn (1 chỗ dự phòng). Benchmark dùng quy mô thật: 8.400 đơn, 30 điểm dừng/shipper; kết quả ghi ở \texttt{prototype/\allowbreak{}bench/\allowbreak{}nfr-a2.json}.
+\end{itemize}
+\section*{Demo trên điện thoại}
+Laptop chạy server và mở giao diện đầy đủ; điện thoại mở giao diện gọn, khóa vào một vai trò. Mọi màn hình nghe luồng \texttt{GET /\allowbreak{}api/\allowbreak{}stream} (Server-Sent Events): sau mỗi lệnh thành công, các màn hình khác tự tải lại trong khoảng một giây, ô đang gõ dở không bị mất. Nếu luồng mở mà 5 giây không có dữ liệu (proxy hay đường hầm giữ lại luồng SSE), màn hình tự chuyển sang hỏi \texttt{GET /\allowbreak{}api/\allowbreak{}stream?since=…} mỗi 1,5 giây.
+
+\begin{enumerate}
+\item Cách gọn nhất là dùng bản trên cloud (mục Triển khai lên cloud bên dưới): laptop và điện thoại chỉ cần có Internet. Chạy trên máy thì laptop và điện thoại vào cùng một mạng Wi-Fi, hoặc laptop bắt hotspot của điện thoại; chạy \texttt{node server.js}, dòng ``Điện thoại cùng mạng'' in ra địa chỉ LAN. Windows hỏi tường lửa lần đầu: cho phép ở mạng Private.
+\item Trên laptop bấm ``Kết nối ĐT'' ở thanh tab: hộp thoại hiện số điện thoại đang trực tuyến và hai mã QR (app Shipper, trang hẹn của khách; có thể ghim một đơn đang chờ hẹn). Mã QR sinh ngay trong trình duyệt bằng \texttt{public/\allowbreak{}qr.js}, không cần Internet.
+\item Quét bằng camera điện thoại. Có thể mở tay: \texttt{<địa chỉ>/\allowbreak{}?mode=mobile\&role=courier} (hoặc \texttt{customer}, \texttt{hub}, \texttt{care}). Mở \texttt{/\allowbreak{}} trên màn hình hẹp hơn 768px sẽ hiện cổng chọn vai trò. Nút ``Vai trò'' trên laptop mở cùng giao diện đó trong tab mới.
+\item Giao diện điện thoại ẩn đồng hồ, cổng SMS, nút đặt lại và 6 tab: chỉ laptop điều khiển mô phỏng. App Shipper có bộ lọc tuyến (Cả ca, từng quận), ngăn ``Cần giao'' và ngăn ``Đã xử lý \& Hàng cầm về kho''; khi có đơn mới, lộ trình mới hoặc ca bắt đầu thì hiện banner và rung nhẹ.
+\item Chọn vai trò không cần đăng nhập: xác thực thật nằm ngoài phạm vi prototype.
+\end{enumerate}
+Khi mạng chặn kết nối giữa các máy mà không dùng cloud, mở đường hầm tạm thời từ laptop:
+
+\begin{quote}\small\raggedright
+\texttt{npx cloudflared tunnel --url http://localhost:3000}\\
+\texttt{\# chép địa chỉ https://....trycloudflare.com vừa in ra, chạy lại server (bash):}\\
+\texttt{PUBLIC\_URL=https://....trycloudflare.com node server.js}\\
+\texttt{\# PowerShell: \$env:PUBLIC\_URL="https://....trycloudflare.com"; node server.js}
+\end{quote}
+Thêm vào màn hình chính dạng ứng dụng (PWA) cần https (cloud hoặc đường hầm); qua http trong mạng LAN chỉ tạo được lối tắt.
+
+\section*{Chuỗi kiểm định toàn bộ hồ sơ}
+Chạy từ thư mục gốc của hồ sơ, theo thứ tự; mỗi lệnh thoát mã khác 0 nếu có lỗi.
+\begin{quote}\small\raggedright
+\texttt{node tools/gen-models.mjs \&\& node tools/check-models.mjs}\\
+\texttt{node tools/score-adr.mjs \&\& node tools/gen-figures.mjs}\\
+\texttt{node tools/gen-appendix.mjs}\\
+\texttt{cd prototype \&\& node --test \&\& cd ..}\\
+\texttt{cd report \&\& lualatex main.tex \&\& lualatex main.tex \&\& cd ..}\\
+\texttt{node tools/check-consistency.mjs}\\
+\texttt{node tools/shoot-demo.mjs          \# chụp lại ảnh Chương 8 (Edge headless)}
+\end{quote}
+\section*{Kịch bản demo S1--S5}
+Mở nút ``Kịch bản mẫu'' trên giao diện để chạy từng bước hoặc chạy hết. Bảy kịch bản có 100 bước; cột Bước ghi tổng số bước và (trong ngoặc) số bước cố ý gửi lệnh sai để kiểm mã lỗi.
+{\small\setstretch{1.05}
+\begin{longtable}{@{}l l >{\raggedright\arraybackslash}p{0.42\linewidth} l >{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule \textbf{KB} & \textbf{Phạm vi} & \textbf{Nội dung} & \textbf{Bước} & \textbf{Dịch vụ dùng} \\ \midrule \endhead
+S1 & CORE & Giao thành công có POD, đổi hàng có thu hồi & 17 (4) & AS-01, AS-02, AS-03, AS-08, AS-09, AS-12, AS-13 \\
+S2 & A & Ca đầy: tràn ca có chủ, không gán vượt & 6 (1) & AS-01, AS-10 \\
+S3 & B, A×B & Khách vắng 3 lần: cạn ngân sách, chờ quyết định, hoàn kho & 24 (1) & AS-01, AS-02, AS-04, AS-05, AS-07, AS-08, AS-09, AS-10 \\
+S4a & A & Thay đổi giả định: giảm sức chứa ca Sáng 20\% & 4 (0) & AS-01, AS-10, AS-11 \\
+S4b & B & Thay đổi giả định: hạ ngân sách giao lại còn 18.000đ & 17 (1) & AS-01, AS-02, AS-04, AS-05, AS-06, AS-10, AS-11 \\
+S4c & A×B & Thay đổi giả định: tỷ lệ dự phòng ca Tối = 0 & 17 (1) & AS-01, AS-02, AS-04, AS-05, AS-10, AS-11 \\
+S5 & A×B & Va chạm ca Tối: hẹn lại khi Tối vừa hết chỗ & 15 (0) & AS-01, AS-02, AS-04, AS-05, AS-10 \\
+\bottomrule
+\end{longtable}}

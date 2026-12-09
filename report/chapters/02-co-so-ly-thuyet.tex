@@ -1,0 +1,41 @@
+\chapter{Cơ sở lý thuyết và phương pháp}\label{ch:lythuyet}
+
+\section{TOGAF ADM}
+TOGAF~\cite{togaf} mô tả phát triển kiến trúc doanh nghiệp theo chu trình ADM, với quản lý yêu cầu ở trung tâm. Nhóm không áp dụng toàn bộ chu trình mà dùng mỗi pha ở mức vừa đủ để trả lời một câu hỏi thiết kế (Bảng~\ref{tab:togaf}).
+
+\begin{table}[H]
+\centering
+\caption{Các pha TOGAF ADM được dùng và chương tương ứng}\label{tab:togaf}
+\begin{tabularx}{\textwidth}{l Y l}
+\toprule
+\textbf{Pha} & \textbf{Câu hỏi nhóm trả lời} & \textbf{Chương} \\
+\midrule
+Preliminary, A (Vision) & Ai quan tâm điều gì, mục tiêu đo được, tiêu chí đánh giá & \ref{ch:boicanh}, \ref{ch:tieuchi} \\
+Requirements Mgmt. & R1--R4, FR, NFR và ma trận truy vết & \ref{ch:boicanh}, \ref{ch:kiemchung} \\
+B, C, D & Kiến trúc hiện trạng PL-0 và đích theo bốn lớp & \ref{ch:kientruc}, \ref{ch:bpmn} \\
+E (Opportunities \& Solutions) & Chọn phương án cho từng điểm quyết định (ADR) & \ref{ch:adr} \\
+F (Migration Planning) & Gap, plateau PL-0 \(\to\) PL-3, work package, điều kiện qua mốc & \ref{ch:roadmap} \\
+G, H (Governance, Change) & Prototype kiểm chứng tuân thủ; thử nghiệm đổi giả định & \ref{ch:kiemchung}, \ref{ch:thaoluan} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{ArchiMate 3.2 và BPMN 2.0}
+ArchiMate~\cite{archimate,lankhorst} chia kiến trúc thành các lớp Business, Application, Technology, cùng hai phần mở rộng Motivation và Implementation \& Migration. Mô hình của nhóm (file \code{lastmile.archimate}) có sáu view: Motivation; Business hiện trạng; Business đích; Application Cooperation kèm Data Object; Technology; Implementation \& Migration. Các quan hệ chính là \emph{realization} (yêu cầu hiện thực mục tiêu, dịch vụ hiện thực quy trình), \emph{serving} (thành phần ứng dụng phục vụ vai trò), \emph{access} (dịch vụ đọc/ghi dữ liệu) và \emph{triggering} (giữa các bước quy trình).
+
+BPMN~\cite{bpmn} mô tả quy trình ở mức có thể thực thi. Nhóm dùng pool và lane theo vai trò; user task, service task, business rule task (đánh giá chính sách giao lại) và send task (gửi liên kết hẹn); exclusive gateway cho mọi điểm rẽ nhánh có điều kiện; event-based gateway kèm timer 24 giờ cho tình huống chờ khách phản hồi. Ba quy trình BP-01, BP-02, BP-03 khớp 1--1 với ba file \code{.bpmn}, và tên task trong BPMN dùng y hệt tên trong báo cáo.
+
+\section{Architecture Decision Record}
+ADR~\cite{nygard} ghi lại một quyết định kiến trúc cùng bối cảnh, các phương án đã cân nhắc và hệ quả. Nhóm dùng mẫu MADR~\cite{madr} và bổ sung hai điểm để tránh chọn theo cảm tính: một \emph{điều kiện loại} (gate) dựa trên ràng buộc cứng, và bộ \emph{tiêu chí có trọng số} được khóa ở Chương~\ref{ch:tieuchi} trước khi nêu bất kỳ phương án nào. Tiêu chí được đặt theo thuộc tính chất lượng~\cite{bass,iso25010}.
+
+\section{Khái niệm giao hàng chặng cuối}
+\begin{description}[leftmargin=1em]
+  \item[Ca và sức chứa ca.] Ca là khung giờ giao: Sáng 8--12, Chiều 13--17, Tối 18--21. Sức chứa ca = số shipper trong ca \(\times\) 30 điểm dừng (CON-01). Đơn vị năng lực là \emph{điểm dừng}, không phải đơn: một lần giao lại cũng tốn một điểm dừng.
+  \item[FADR.] Tỷ lệ giao thành công ngay lần đầu (First-Attempt Delivery Rate), chỉ số gốc của chi phí giao lại.
+  \item[Giao lại, hoàn, đổi.] Giao lại là đi giao lần nữa sau khi thất bại; hoàn là đưa kiện về kho khi không thể giao; đổi là giao kiện mới và đồng thời thu hồi kiện cũ.
+  \item[POD.] Bằng chứng giao hàng: OTP 4 số hoặc ảnh kiện tại cửa, không chụp mặt người nhận.
+  \item[VRP.] Bài toán định tuyến xe~\cite{toth}, NP-khó và nằm ngoài phạm vi; nhóm chỉ phân cụm theo quận rồi sắp điểm dừng theo láng giềng gần nhất (AS-12).
+\end{description}
+
+\section{Phương pháp làm việc của nhóm}
+Nhiều hiện vật (báo cáo, Archi, BPMN, ADR, prototype, slide) chỉ thuyết phục khi chúng dùng cùng một bộ tên. Nhóm giữ một \textbf{từ điển kiến trúc duy nhất} là \code{docs/glossary.md} (tóm tắt ở Phụ lục~\ref{app:tudien}), và một phần tử chỉ được dùng ở hiện vật nào đó sau khi đã có trong từ điển. Mọi phần tử có mã theo tiền tố: R, FR-, NFR- cho yêu cầu; AS- cho dịch vụ ứng dụng, khớp 1--1 với một endpoint API; DO- cho đối tượng dữ liệu; GD- cho giả định. Mỗi phần tử còn có nhãn phạm vi: \textbf{[A]}, \textbf{[B]}, \textbf{[\AxB]} cho điểm hai biến thể gặp nhau, và \textbf{[CORE]} cho lõi chung của Chủ đề VI. Nhãn CORE dùng thay chữ ``C'' để không nhầm với biến thể VI-C.

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>L&amp;T Express · Điều phối giao hàng nội thành</title>
+  <link rel="icon" type="image/png" href="logo-lt-mark.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#dc1e28">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="L&amp;T Express">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="logo-lt-white.png" alt="L&amp;T Express">
+      <div class="brand-sub">Hệ thống Điều phối Giao hàng Nội thành</div>
+    </div>
+
+    <div class="sim" aria-label="Điều khiển mô phỏng">
+      <div class="sim-clock" id="simClock" title="Giờ hệ thống (mô phỏng)">
+        <div class="sim-time" id="clockTime">--:--</div>
+        <div class="sim-date" id="clockDate"></div>
+      </div>
+      <div class="sim-shift" id="clockShift"></div>
+      <div class="sim-btns">
+        <button class="btn ghost sm" data-act="clockAdd" data-h="1">+1 giờ</button>
+        <button class="btn ghost sm" data-act="clockNextShift" id="btnNextShift">Sang ca kế tiếp</button>
+      </div>
+      <button class="sms-switch" id="smsSwitch" data-act="toggleNotifier" role="switch" aria-checked="true">
+        <span class="sw"><span class="knob"></span></span>
+        <span class="sms-text">Cổng SMS: <b id="smsState">Bình thường</b></span>
+      </button>
+      <button class="btn ghost sm danger-text" data-act="reset">Đặt lại dữ liệu</button>
+    </div>
+
+    <div class="top-right">
+      <label class="tech-toggle" title="Hiện mã dịch vụ, endpoint và dữ liệu JSON (dùng khi bảo vệ)">
+        <input type="checkbox" id="techToggle"> <span>Chi tiết kỹ thuật</span>
+      </label>
+      <button class="btn primary sm" data-act="toggleDrawer" id="btnDrawer">▶ Kịch bản mẫu</button>
+    </div>
+  </header>
+
+  <header class="mbar" id="mbar" hidden></header>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="mbanner" id="mbanner" hidden></div>
+
+  <div class="workspace">
+    <main id="main" class="main"></main>
+    <aside id="drawer" class="drawer" hidden></aside>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button class="modal-x" data-act="closeModal" aria-label="Đóng">✕</button>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+  <div class="toasts" id="toasts"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

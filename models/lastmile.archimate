@@ -1,0 +1,1357 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="L&amp;T Express Last-mile – Biến thể A + B" id="id-model-lt" version="5.0.0">
+  <folder name="Strategy" id="id-folder-strategy" type="strategy"/>
+  <folder name="Business" id="id-folder-business" type="business">
+    <element xsi:type="archimate:BusinessActor" name="ACT-SHOP Người gửi (shop)" id="id-ACT-SHOP">
+      <property key="code" value="ACT-SHOP"/>
+    </element>
+    <element xsi:type="archimate:BusinessActor" name="ACT-KH Khách nhận" id="id-ACT-KH">
+      <property key="code" value="ACT-KH"/>
+    </element>
+    <element xsi:type="archimate:BusinessActor" name="ACT-LT Đơn vị giao hàng L&amp;T Express" id="id-ACT-LT">
+      <property key="code" value="ACT-LT"/>
+    </element>
+    <element xsi:type="archimate:BusinessRole" name="ROLE-DP Điều phối viên" id="id-ROLE-DP">
+      <property key="code" value="ROLE-DP"/>
+    </element>
+    <element xsi:type="archimate:BusinessRole" name="ROLE-SP Shipper" id="id-ROLE-SP">
+      <property key="code" value="ROLE-SP"/>
+    </element>
+    <element xsi:type="archimate:BusinessRole" name="ROLE-KHO Thủ kho hub" id="id-ROLE-KHO">
+      <property key="code" value="ROLE-KHO"/>
+    </element>
+    <element xsi:type="archimate:BusinessRole" name="ROLE-CSKH Chăm sóc khách hàng" id="id-ROLE-CSKH">
+      <property key="code" value="ROLE-CSKH"/>
+    </element>
+    <element xsi:type="archimate:BusinessRole" name="ROLE-QL Quản lý vận hành" id="id-ROLE-QL">
+      <property key="code" value="ROLE-QL"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="BP-01 Lập kế hoạch ca và phân tuyến" id="id-BP-01">
+      <property key="code" value="BP-01"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="BP-02 Giao hàng và ghi POD" id="id-BP-02">
+      <property key="code" value="BP-02"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="BP-03 Xử lý giao thất bại" id="id-BP-03">
+      <property key="code" value="BP-03"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="BL-01 Chia đơn theo khu vực bằng Excel" id="id-BL-01">
+      <property key="code" value="BL-01"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="BL-02 Giao và báo kết quả qua Zalo" id="id-BL-02">
+      <property key="code" value="BL-02"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="BL-03 Ghi sổ tay hàng hoàn" id="id-BL-03">
+      <property key="code" value="BL-03"/>
+    </element>
+    <element xsi:type="archimate:BusinessService" name="BS-01 Giao hàng theo ca" id="id-BS-01">
+      <property key="code" value="BS-01"/>
+    </element>
+    <element xsi:type="archimate:BusinessService" name="BS-02 Hẹn lại lịch giao" id="id-BS-02">
+      <property key="code" value="BS-02"/>
+    </element>
+    <element xsi:type="archimate:BusinessService" name="BS-03 Hoàn và đổi hàng" id="id-BS-03">
+      <property key="code" value="BS-03"/>
+    </element>
+    <element xsi:type="archimate:BusinessService" name="BS-04 Tra cứu trạng thái đơn" id="id-BS-04">
+      <property key="code" value="BS-04"/>
+    </element>
+    <element xsi:type="archimate:Representation" name="BL-06 Sổ tay hàng hoàn" id="id-BL-06">
+      <property key="code" value="BL-06"/>
+    </element>
+  </folder>
+  <folder name="Application" id="id-folder-application" type="application">
+    <element xsi:type="archimate:ApplicationComponent" name="AC-01 Quản lý đơn (Order Hub)" id="id-AC-01">
+      <property key="code" value="AC-01"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-02 Lập kế hoạch ca (Shift Planner)" id="id-AC-02">
+      <property key="code" value="AC-02"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-03 Tối ưu tuyến (Route Optimizer)" id="id-AC-03">
+      <property key="code" value="AC-03"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-04 Ứng dụng shipper (Courier App)" id="id-AC-04">
+      <property key="code" value="AC-04"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-05 Bộ chính sách giao lại (Retry Policy Engine)" id="id-AC-05">
+      <property key="code" value="AC-05"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-06 Cổng thông báo khách (Notification Gateway)" id="id-AC-06">
+      <property key="code" value="AC-06"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-07 Bảng điều hành KPI (Ops Dashboard)" id="id-AC-07">
+      <property key="code" value="AC-07"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-EXT-01 Hệ thống bán hàng của shop" id="id-AC-EXT-01">
+      <property key="code" value="AC-EXT-01"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="AC-EXT-02 Nhà cung cấp SMS / Zalo OA" id="id-AC-EXT-02">
+      <property key="code" value="AC-EXT-02"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="BL-04 Bảng tính Excel chia đơn" id="id-BL-04">
+      <property key="code" value="BL-04"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="BL-05 Nhóm Zalo shipper" id="id-BL-05">
+      <property key="code" value="BL-05"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-01 Gán đơn vào ca" id="id-AS-01">
+      <property key="code" value="AS-01"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-02 Bắt đầu lần giao" id="id-AS-02">
+      <property key="code" value="AS-02"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-03 Ghi POD" id="id-AS-03">
+      <property key="code" value="AS-03"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-04 Ghi giao thất bại" id="id-AS-04">
+      <property key="code" value="AS-04"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-05 Hẹn lại lịch giao" id="id-AS-05">
+      <property key="code" value="AS-05"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-06 Duyệt ngoại lệ ngân sách" id="id-AS-06">
+      <property key="code" value="AS-06"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-07 Yêu cầu hoàn hàng" id="id-AS-07">
+      <property key="code" value="AS-07"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-08 Xác nhận nhập kho (hàng hoàn hoặc kiện thu hồi)" id="id-AS-08">
+      <property key="code" value="AS-08"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-09 Tra cứu nhật ký đơn" id="id-AS-09">
+      <property key="code" value="AS-09"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-10 Báo cáo KPI" id="id-AS-10">
+      <property key="code" value="AS-10"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-11 Cấu hình chính sách vận hành" id="id-AS-11">
+      <property key="code" value="AS-11"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-12 Phân cụm và sắp xếp điểm dừng theo ca" id="id-AS-12">
+      <property key="code" value="AS-12"/>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="AS-13 Tạo đơn đổi" id="id-AS-13">
+      <property key="code" value="AS-13"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-ORDER Đơn giao" id="id-DO-ORDER">
+      <property key="code" value="DO-ORDER"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-SHIFT Ca giao" id="id-DO-SHIFT">
+      <property key="code" value="DO-SHIFT"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-LEDGER Sổ sức chứa ca" id="id-DO-LEDGER">
+      <property key="code" value="DO-LEDGER"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-ROUTE Tuyến" id="id-DO-ROUTE">
+      <property key="code" value="DO-ROUTE"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-ATTEMPT Lần giao" id="id-DO-ATTEMPT">
+      <property key="code" value="DO-ATTEMPT"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-POD Bằng chứng giao (POD)" id="id-DO-POD">
+      <property key="code" value="DO-POD"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-COLLECT Kiện thu hồi" id="id-DO-COLLECT">
+      <property key="code" value="DO-COLLECT"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-BUDGET Ngân sách giao lại" id="id-DO-BUDGET">
+      <property key="code" value="DO-BUDGET"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-POLICY Chính sách giao lại" id="id-DO-POLICY">
+      <property key="code" value="DO-POLICY"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-EVENT Sự kiện đơn" id="id-DO-EVENT">
+      <property key="code" value="DO-EVENT"/>
+    </element>
+    <element xsi:type="archimate:DataObject" name="DO-RECEIPT Biên nhận kho" id="id-DO-RECEIPT">
+      <property key="code" value="DO-RECEIPT"/>
+    </element>
+  </folder>
+  <folder name="Technology &amp; Physical" id="id-folder-technology" type="technology">
+    <element xsi:type="archimate:Node" name="TN-01 Cụm máy chủ ứng dụng (container)" id="id-TN-01">
+      <property key="code" value="TN-01"/>
+    </element>
+    <element xsi:type="archimate:Node" name="TN-05 Dịch vụ SMS / Zalo OA" id="id-TN-05">
+      <property key="code" value="TN-05"/>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="TN-02 CSDL quan hệ (PostgreSQL)" id="id-TN-02">
+      <property key="code" value="TN-02"/>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="TN-03 Hàng đợi sự kiện (message broker)" id="id-TN-03">
+      <property key="code" value="TN-03"/>
+    </element>
+    <element xsi:type="archimate:Device" name="TN-04 Điện thoại Android của shipper" id="id-TN-04">
+      <property key="code" value="TN-04"/>
+    </element>
+  </folder>
+  <folder name="Motivation" id="id-folder-motivation" type="motivation">
+    <element xsi:type="archimate:Stakeholder" name="SH-01 Khách nhận" id="id-SH-01">
+      <property key="code" value="SH-01"/>
+    </element>
+    <element xsi:type="archimate:Stakeholder" name="SH-02 Người gửi (shop)" id="id-SH-02">
+      <property key="code" value="SH-02"/>
+    </element>
+    <element xsi:type="archimate:Stakeholder" name="SH-03 Điều phối viên" id="id-SH-03">
+      <property key="code" value="SH-03"/>
+    </element>
+    <element xsi:type="archimate:Stakeholder" name="SH-04 Shipper" id="id-SH-04">
+      <property key="code" value="SH-04"/>
+    </element>
+    <element xsi:type="archimate:Stakeholder" name="SH-05 Thủ kho hub" id="id-SH-05">
+      <property key="code" value="SH-05"/>
+    </element>
+    <element xsi:type="archimate:Stakeholder" name="SH-06 Chăm sóc khách hàng" id="id-SH-06">
+      <property key="code" value="SH-06"/>
+    </element>
+    <element xsi:type="archimate:Stakeholder" name="SH-07 Quản lý vận hành" id="id-SH-07">
+      <property key="code" value="SH-07"/>
+    </element>
+    <element xsi:type="archimate:Stakeholder" name="SH-08 Ban giám đốc L&amp;T Express" id="id-SH-08">
+      <property key="code" value="SH-08"/>
+    </element>
+    <element xsi:type="archimate:Driver" name="DRV-01 Đơn tăng 40% ở 3 quận đông dân vào cao điểm" id="id-DRV-01">
+      <property key="code" value="DRV-01"/>
+    </element>
+    <element xsi:type="archimate:Driver" name="DRV-02 Chi phí giao lại chiếm phần lớn chi phí vượt kế hoạch" id="id-DRV-02">
+      <property key="code" value="DRV-02"/>
+    </element>
+    <element xsi:type="archimate:Driver" name="DRV-03 Không giải thích được vì sao một đơn chưa giao" id="id-DRV-03">
+      <property key="code" value="DRV-03"/>
+    </element>
+    <element xsi:type="archimate:Assessment" name="AST-01 Thiếu hụt điểm dừng ở cao điểm xấp xỉ bằng khối lượng giao lại" id="id-AST-01">
+      <property key="code" value="AST-01"/>
+    </element>
+    <element xsi:type="archimate:Assessment" name="AST-02 Khách vắng giờ hành chính nên khi hẹn lại dồn vào Ca Tối, ca có sức chứa nhỏ nhất" id="id-AST-02">
+      <property key="code" value="AST-02"/>
+    </element>
+    <element xsi:type="archimate:Goal" name="GOAL-01 Không giao vượt năng lực ca" id="id-GOAL-01">
+      <property key="code" value="GOAL-01"/>
+    </element>
+    <element xsi:type="archimate:Goal" name="GOAL-02 Giữ chi phí giao lại trong ngân sách" id="id-GOAL-02">
+      <property key="code" value="GOAL-02"/>
+    </element>
+    <element xsi:type="archimate:Goal" name="GOAL-03 Mỗi đơn có trạng thái, người chịu trách nhiệm và bằng chứng" id="id-GOAL-03">
+      <property key="code" value="GOAL-03"/>
+    </element>
+    <element xsi:type="archimate:Outcome" name="OUT-01 Tỷ lệ giao thành công lần đầu (FADR) đạt ≥ 90%" id="id-OUT-01">
+      <property key="code" value="OUT-01"/>
+    </element>
+    <element xsi:type="archimate:Outcome" name="OUT-02 0 ca bị gán vượt sức chứa" id="id-OUT-02">
+      <property key="code" value="OUT-02"/>
+    </element>
+    <element xsi:type="archimate:Principle" name="PRI-01 Ràng buộc được kiểm tại một điểm duy nhất, không ở từng màn hình" id="id-PRI-01">
+      <property key="code" value="PRI-01"/>
+    </element>
+    <element xsi:type="archimate:Principle" name="PRI-02 Chính sách vận hành là cấu hình, không phải code" id="id-PRI-02">
+      <property key="code" value="PRI-02"/>
+    </element>
+    <element xsi:type="archimate:Constraint" name="CON-01 Sức chứa ca = số shipper trong ca × 30 điểm dừng" id="id-CON-01">
+      <property key="code" value="CON-01"/>
+    </element>
+    <element xsi:type="archimate:Constraint" name="CON-02 Ngân sách giao lại ≤ 36.000đ/đơn" id="id-CON-02">
+      <property key="code" value="CON-02"/>
+    </element>
+    <element xsi:type="archimate:Requirement" name="R1 Không vượt sức chứa ca" id="id-R1">
+      <property key="code" value="R1"/>
+    </element>
+    <element xsi:type="archimate:Requirement" name="R2 Giao lại chỉ khi còn ngân sách" id="id-R2">
+      <property key="code" value="R2"/>
+    </element>
+    <element xsi:type="archimate:Requirement" name="R3 Kết thúc đơn phải có bằng chứng" id="id-R3">
+      <property key="code" value="R3"/>
+    </element>
+    <element xsi:type="archimate:Requirement" name="R4 Đơn tồn đọng có chủ và hạn xử lý" id="id-R4">
+      <property key="code" value="R4"/>
+    </element>
+  </folder>
+  <folder name="Implementation &amp; Migration" id="id-folder-implementation_migration" type="implementation_migration">
+    <element xsi:type="archimate:Plateau" name="PL-0 Baseline: điều phối bằng Excel và Zalo" id="id-PL-0">
+      <property key="code" value="PL-0"/>
+    </element>
+    <element xsi:type="archimate:Plateau" name="PL-1 Transition 1: mã đơn thống nhất, nhật ký sự kiện, POD" id="id-PL-1">
+      <property key="code" value="PL-1"/>
+    </element>
+    <element xsi:type="archimate:Plateau" name="PL-2 Transition 2: sổ sức chứa và phân tuyến theo ca" id="id-PL-2">
+      <property key="code" value="PL-2"/>
+    </element>
+    <element xsi:type="archimate:Plateau" name="PL-3 Target: chính sách giao lại có ngân sách, hẹn lại với khách, đổi hàng có thu hồi" id="id-PL-3">
+      <property key="code" value="PL-3"/>
+    </element>
+    <element xsi:type="archimate:Gap" name="GAP-01 Chưa có mã đơn thống nhất và nhật ký sự kiện" id="id-GAP-01">
+      <property key="code" value="GAP-01"/>
+    </element>
+    <element xsi:type="archimate:Gap" name="GAP-02 Chưa có bằng chứng giao hàng số" id="id-GAP-02">
+      <property key="code" value="GAP-02"/>
+    </element>
+    <element xsi:type="archimate:Gap" name="GAP-03 Chưa có sổ sức chứa ca" id="id-GAP-03">
+      <property key="code" value="GAP-03"/>
+    </element>
+    <element xsi:type="archimate:Gap" name="GAP-04 Chưa phân tuyến theo ca" id="id-GAP-04">
+      <property key="code" value="GAP-04"/>
+    </element>
+    <element xsi:type="archimate:Gap" name="GAP-05 Chưa có giao lại theo ngân sách và hẹn lại với khách" id="id-GAP-05">
+      <property key="code" value="GAP-05"/>
+    </element>
+    <element xsi:type="archimate:Gap" name="GAP-06 Chưa có đổi hàng có thu hồi và bảng KPI" id="id-GAP-06">
+      <property key="code" value="GAP-06"/>
+    </element>
+    <element xsi:type="archimate:WorkPackage" name="WP-01 Triển khai Quản lý đơn, nhật ký sự kiện và POD" id="id-WP-01">
+      <property key="code" value="WP-01"/>
+    </element>
+    <element xsi:type="archimate:WorkPackage" name="WP-02 Triển khai sổ sức chứa ca và phân tuyến theo ca" id="id-WP-02">
+      <property key="code" value="WP-02"/>
+    </element>
+    <element xsi:type="archimate:WorkPackage" name="WP-03 Triển khai chính sách giao lại và hẹn lại với khách" id="id-WP-03">
+      <property key="code" value="WP-03"/>
+    </element>
+    <element xsi:type="archimate:WorkPackage" name="WP-04 Triển khai đổi hàng có thu hồi và bảng KPI" id="id-WP-04">
+      <property key="code" value="WP-04"/>
+    </element>
+  </folder>
+  <folder name="Other" id="id-folder-other" type="other"/>
+  <folder name="Relations" id="id-folder-relations" type="relations">
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-001" source="id-SH-03" target="id-DRV-01"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-002" source="id-SH-04" target="id-DRV-01"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-003" source="id-SH-01" target="id-DRV-02"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-004" source="id-SH-07" target="id-DRV-02"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-005" source="id-SH-08" target="id-DRV-02"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-006" source="id-SH-02" target="id-DRV-03"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-007" source="id-SH-05" target="id-DRV-03"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-008" source="id-SH-06" target="id-DRV-03"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-009" source="id-DRV-01" target="id-AST-01"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-010" source="id-DRV-02" target="id-AST-01"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-011" source="id-DRV-01" target="id-AST-02"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-012" source="id-DRV-02" target="id-AST-02"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-013" source="id-AST-01" target="id-GOAL-01"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-014" source="id-AST-01" target="id-GOAL-02"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-015" source="id-AST-02" target="id-GOAL-01"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-016" source="id-AST-02" target="id-GOAL-02"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-017" source="id-DRV-03" target="id-GOAL-03"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-018" source="id-OUT-02" target="id-GOAL-01"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-019" source="id-OUT-01" target="id-GOAL-02"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-020" source="id-R1" target="id-OUT-02"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-021" source="id-R2" target="id-OUT-01"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-022" source="id-R3" target="id-GOAL-03"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-023" source="id-R4" target="id-GOAL-03"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-024" source="id-PRI-01" target="id-R1"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-025" source="id-CON-01" target="id-R1"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-026" source="id-PRI-02" target="id-R2"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="id-rel-027" source="id-CON-02" target="id-R2"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-028" source="id-ACT-LT" target="id-ROLE-DP"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-029" source="id-ACT-LT" target="id-ROLE-SP"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-030" source="id-ACT-LT" target="id-ROLE-KHO"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-031" source="id-ROLE-DP" target="id-BL-01"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-032" source="id-ROLE-SP" target="id-BL-02"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-033" source="id-ROLE-KHO" target="id-BL-03"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-034" source="id-BL-01" target="id-BL-02"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-035" source="id-BL-02" target="id-BL-03"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-036" source="id-BL-04" target="id-BL-01"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-037" source="id-BL-05" target="id-BL-02"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-038" source="id-BL-03" target="id-BL-06"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-039" source="id-DRV-01" target="id-BL-01"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-040" source="id-DRV-02" target="id-BL-02"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-041" source="id-DRV-03" target="id-BL-03"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-042" source="id-ACT-LT" target="id-ROLE-CSKH"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-043" source="id-ACT-LT" target="id-ROLE-QL"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-044" source="id-ROLE-DP" target="id-BP-01"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-045" source="id-ROLE-SP" target="id-BP-02"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-046" source="id-ROLE-KHO" target="id-BP-02"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-047" source="id-ROLE-KHO" target="id-BP-03"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-048" source="id-ROLE-CSKH" target="id-BP-03"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-rel-049" source="id-ROLE-QL" target="id-BP-03"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-050" source="id-BP-01" target="id-BP-02"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-051" source="id-BP-02" target="id-BP-03"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-052" source="id-BP-03" target="id-BP-01"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-053" source="id-BP-01" target="id-BS-01"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-054" source="id-BP-02" target="id-BS-01"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-055" source="id-BP-02" target="id-BS-04"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-056" source="id-BP-02" target="id-BS-03"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-057" source="id-BP-03" target="id-BS-03"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-058" source="id-BP-03" target="id-BS-02"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-059" source="id-BS-01" target="id-ACT-SHOP"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-060" source="id-BS-01" target="id-ACT-KH"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-061" source="id-BS-02" target="id-ACT-KH"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-062" source="id-BS-03" target="id-ACT-SHOP"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-063" source="id-BS-04" target="id-ACT-SHOP"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-064" source="id-BS-04" target="id-ACT-KH"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-rel-065" source="id-AC-EXT-01" target="id-AC-01"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-rel-066" source="id-AC-05" target="id-AC-06"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-067" source="id-AC-EXT-02" target="id-AC-06"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-068" source="id-AC-02" target="id-AS-01"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-069" source="id-AC-01" target="id-AS-02"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-070" source="id-AC-01" target="id-AS-03"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-071" source="id-AC-01" target="id-AS-04"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-072" source="id-AC-05" target="id-AS-04"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-073" source="id-AC-05" target="id-AS-05"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-074" source="id-AC-02" target="id-AS-05"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-075" source="id-AC-05" target="id-AS-06"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-076" source="id-AC-01" target="id-AS-07"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-077" source="id-AC-01" target="id-AS-08"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-078" source="id-AC-01" target="id-AS-09"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-079" source="id-AC-07" target="id-AS-10"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-080" source="id-AC-05" target="id-AS-11"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-081" source="id-AC-02" target="id-AS-11"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-082" source="id-AC-03" target="id-AS-12"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-rel-083" source="id-AC-01" target="id-AS-13"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-084" source="id-AS-02" target="id-AC-04"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-085" source="id-AS-03" target="id-AC-04"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-086" source="id-AS-04" target="id-AC-04"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-087" source="id-AS-01" target="id-DO-LEDGER" accessType="3"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-088" source="id-AS-01" target="id-DO-ORDER"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-089" source="id-AS-01" target="id-DO-SHIFT" accessType="1"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-090" source="id-AS-02" target="id-DO-ORDER"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-091" source="id-AS-02" target="id-DO-ATTEMPT"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-092" source="id-AS-03" target="id-DO-POD"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-093" source="id-AS-03" target="id-DO-COLLECT"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-094" source="id-AS-03" target="id-DO-ORDER"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-095" source="id-AS-04" target="id-DO-ATTEMPT"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-096" source="id-AS-04" target="id-DO-BUDGET" accessType="3"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-097" source="id-AS-04" target="id-DO-POLICY" accessType="1"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-098" source="id-AS-05" target="id-DO-LEDGER" accessType="3"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-099" source="id-AS-05" target="id-DO-ORDER"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-100" source="id-AS-06" target="id-DO-BUDGET"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-101" source="id-AS-07" target="id-DO-ORDER"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-102" source="id-AS-08" target="id-DO-RECEIPT"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-103" source="id-AS-08" target="id-DO-COLLECT"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-104" source="id-AS-09" target="id-DO-EVENT" accessType="1"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-105" source="id-AS-10" target="id-DO-LEDGER" accessType="1"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-106" source="id-AS-10" target="id-DO-EVENT" accessType="1"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-107" source="id-AS-11" target="id-DO-POLICY"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-108" source="id-AS-11" target="id-DO-SHIFT"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-109" source="id-AS-12" target="id-DO-ROUTE"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-rel-110" source="id-AS-13" target="id-DO-ORDER"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-111" source="id-TN-01" target="id-AC-01"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-112" source="id-TN-01" target="id-AC-02"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-113" source="id-TN-01" target="id-AC-03"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-114" source="id-TN-01" target="id-AC-05"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-115" source="id-TN-01" target="id-AC-06"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-116" source="id-TN-01" target="id-AC-07"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-117" source="id-TN-04" target="id-AC-04"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-118" source="id-TN-05" target="id-AC-EXT-02"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-119" source="id-TN-02" target="id-TN-01"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-120" source="id-TN-03" target="id-TN-01"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-121" source="id-TN-05" target="id-TN-01"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-rel-122" source="id-TN-01" target="id-TN-04"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-123" source="id-PL-0" target="id-PL-1"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-124" source="id-PL-1" target="id-PL-2"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-125" source="id-PL-2" target="id-PL-3"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-126" source="id-WP-01" target="id-WP-02"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-127" source="id-WP-02" target="id-WP-03"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-rel-128" source="id-WP-03" target="id-WP-04"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-129" source="id-WP-01" target="id-PL-1"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-130" source="id-WP-02" target="id-PL-2"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-131" source="id-WP-03" target="id-PL-3"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-132" source="id-WP-04" target="id-PL-3"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-133" source="id-GAP-01" target="id-PL-0"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-134" source="id-GAP-01" target="id-PL-1"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-135" source="id-GAP-02" target="id-PL-0"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-136" source="id-GAP-02" target="id-PL-1"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-137" source="id-GAP-03" target="id-PL-1"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-138" source="id-GAP-03" target="id-PL-2"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-139" source="id-GAP-04" target="id-PL-1"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-140" source="id-GAP-04" target="id-PL-2"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-141" source="id-GAP-05" target="id-PL-2"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-142" source="id-GAP-05" target="id-PL-3"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-143" source="id-GAP-06" target="id-PL-2"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-rel-144" source="id-GAP-06" target="id-PL-3"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-145" source="id-PL-0" target="id-BL-04"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-146" source="id-PL-0" target="id-BL-05"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-147" source="id-PL-1" target="id-AC-01"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-148" source="id-PL-1" target="id-AC-04"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-149" source="id-PL-2" target="id-AC-02"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-150" source="id-PL-2" target="id-AC-03"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-151" source="id-PL-3" target="id-AC-05"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-152" source="id-PL-3" target="id-AC-06"/>
+    <element xsi:type="archimate:AggregationRelationship" id="id-rel-153" source="id-PL-3" target="id-AC-07"/>
+  </folder>
+  <folder name="Views" id="id-folder-diagrams" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" name="V1 Motivation – Động lực, mục tiêu và yêu cầu" id="id-view-1">
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-03" archimateElement="id-SH-03">
+        <bounds x="40" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c001" source="id-view-1-SH-03" target="id-view-1-DRV-01" archimateRelationship="id-rel-001">
+          <bendpoint startX="0" startY="53" endX="-110" endY="-307"/>
+          <bendpoint startX="110" startY="53" endX="0" endY="-307"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-04" archimateElement="id-SH-04">
+        <bounds x="260" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c002" source="id-view-1-SH-04" target="id-view-1-DRV-01" archimateRelationship="id-rel-002">
+          <bendpoint startX="0" startY="72" endX="110" endY="-288"/>
+          <bendpoint startX="-110" startY="72" endX="0" endY="-288"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-01" archimateElement="id-SH-01">
+        <bounds x="480" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c003" source="id-view-1-SH-01" target="id-view-1-DRV-02" archimateRelationship="id-rel-003">
+          <bendpoint startX="0" startY="90" endX="110" endY="-270"/>
+          <bendpoint startX="-110" startY="90" endX="0" endY="-270"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-07" archimateElement="id-SH-07">
+        <bounds x="700" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c004" source="id-view-1-SH-07" target="id-view-1-DRV-02" archimateRelationship="id-rel-004">
+          <bendpoint startX="0" startY="108" endX="330" endY="-252"/>
+          <bendpoint startX="-330" startY="108" endX="0" endY="-252"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-08" archimateElement="id-SH-08">
+        <bounds x="920" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c005" source="id-view-1-SH-08" target="id-view-1-DRV-02" archimateRelationship="id-rel-005">
+          <bendpoint startX="0" startY="127" endX="550" endY="-233"/>
+          <bendpoint startX="-550" startY="127" endX="0" endY="-233"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-02" archimateElement="id-SH-02">
+        <bounds x="480" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c006" source="id-view-1-SH-02" target="id-view-1-DRV-03" archimateRelationship="id-rel-006">
+          <bendpoint startX="0" startY="72" endX="-440" endY="-108"/>
+          <bendpoint startX="440" startY="72" endX="0" endY="-108"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-05" archimateElement="id-SH-05">
+        <bounds x="700" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c007" source="id-view-1-SH-05" target="id-view-1-DRV-03" archimateRelationship="id-rel-007">
+          <bendpoint startX="0" startY="108" endX="-220" endY="-72"/>
+          <bendpoint startX="220" startY="108" endX="0" endY="-72"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-SH-06" archimateElement="id-SH-06">
+        <bounds x="920" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c008" source="id-view-1-SH-06" target="id-view-1-DRV-03" archimateRelationship="id-rel-008"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-DRV-01" targetConnections="id-view-1-c001 id-view-1-c002" archimateElement="id-DRV-01">
+        <bounds x="150" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c009" source="id-view-1-DRV-01" target="id-view-1-AST-01" archimateRelationship="id-rel-009">
+          <bendpoint startX="0" startY="57" endX="110" endY="-123"/>
+          <bendpoint startX="-110" startY="57" endX="0" endY="-123"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c011" source="id-view-1-DRV-01" target="id-view-1-AST-02" archimateRelationship="id-rel-011">
+          <bendpoint startX="0" startY="101" endX="-550" endY="-79"/>
+          <bendpoint startX="550" startY="101" endX="0" endY="-79"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-DRV-02" targetConnections="id-view-1-c003 id-view-1-c004 id-view-1-c005" archimateElement="id-DRV-02">
+        <bounds x="370" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c010" source="id-view-1-DRV-02" target="id-view-1-AST-01" archimateRelationship="id-rel-010">
+          <bendpoint startX="0" startY="79" endX="330" endY="-101"/>
+          <bendpoint startX="-330" startY="79" endX="0" endY="-101"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c012" source="id-view-1-DRV-02" target="id-view-1-AST-02" archimateRelationship="id-rel-012">
+          <bendpoint startX="0" startY="123" endX="-330" endY="-57"/>
+          <bendpoint startX="330" startY="123" endX="0" endY="-57"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-DRV-03" targetConnections="id-view-1-c006 id-view-1-c007 id-view-1-c008" archimateElement="id-DRV-03">
+        <bounds x="920" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c017" source="id-view-1-DRV-03" target="id-view-1-GOAL-03" archimateRelationship="id-rel-017"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-AST-01" targetConnections="id-view-1-c009 id-view-1-c010" archimateElement="id-AST-01">
+        <bounds x="40" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c013" source="id-view-1-AST-01" target="id-view-1-GOAL-01" archimateRelationship="id-rel-013"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c014" source="id-view-1-AST-01" target="id-view-1-GOAL-02" archimateRelationship="id-rel-014">
+          <bendpoint startX="0" startY="72" endX="-440" endY="72"/>
+          <bendpoint startX="440" startY="72" endX="0" endY="72"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-GOAL-01" targetConnections="id-view-1-c013 id-view-1-c015 id-view-1-c018" archimateElement="id-GOAL-01">
+        <bounds x="260" y="580" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-GOAL-02" targetConnections="id-view-1-c014 id-view-1-c016 id-view-1-c019" archimateElement="id-GOAL-02">
+        <bounds x="480" y="580" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-AST-02" targetConnections="id-view-1-c011 id-view-1-c012" archimateElement="id-AST-02">
+        <bounds x="700" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c015" source="id-view-1-AST-02" target="id-view-1-GOAL-01" archimateRelationship="id-rel-015">
+          <bendpoint startX="0" startY="108" endX="440" endY="108"/>
+          <bendpoint startX="-440" startY="108" endX="0" endY="108"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c016" source="id-view-1-AST-02" target="id-view-1-GOAL-02" archimateRelationship="id-rel-016"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-GOAL-03" targetConnections="id-view-1-c017 id-view-1-c022 id-view-1-c023" archimateElement="id-GOAL-03">
+        <bounds x="920" y="580" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-OUT-02" targetConnections="id-view-1-c020" archimateElement="id-OUT-02">
+        <bounds x="260" y="760" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c018" source="id-view-1-OUT-02" target="id-view-1-GOAL-01" archimateRelationship="id-rel-018"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-OUT-01" targetConnections="id-view-1-c021" archimateElement="id-OUT-01">
+        <bounds x="480" y="760" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c019" source="id-view-1-OUT-01" target="id-view-1-GOAL-02" archimateRelationship="id-rel-019"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-R1" targetConnections="id-view-1-c024 id-view-1-c025" archimateElement="id-R1">
+        <bounds x="260" y="940" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c020" source="id-view-1-R1" target="id-view-1-OUT-02" archimateRelationship="id-rel-020"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-R2" targetConnections="id-view-1-c026 id-view-1-c027" archimateElement="id-R2">
+        <bounds x="480" y="940" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c021" source="id-view-1-R2" target="id-view-1-OUT-01" archimateRelationship="id-rel-021"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-R3" archimateElement="id-R3">
+        <bounds x="700" y="940" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c022" source="id-view-1-R3" target="id-view-1-GOAL-03" archimateRelationship="id-rel-022">
+          <bendpoint startX="0" startY="-90" endX="-220" endY="270"/>
+          <bendpoint startX="220" startY="-90" endX="0" endY="270"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-R4" archimateElement="id-R4">
+        <bounds x="920" y="940" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c023" source="id-view-1-R4" target="id-view-1-GOAL-03" archimateRelationship="id-rel-023"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-PRI-01" archimateElement="id-PRI-01">
+        <bounds x="40" y="1120" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c024" source="id-view-1-PRI-01" target="id-view-1-R1" archimateRelationship="id-rel-024">
+          <bendpoint startX="0" startY="-108" endX="-220" endY="72"/>
+          <bendpoint startX="220" startY="-108" endX="0" endY="72"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-CON-01" archimateElement="id-CON-01">
+        <bounds x="260" y="1120" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c025" source="id-view-1-CON-01" target="id-view-1-R1" archimateRelationship="id-rel-025"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-PRI-02" archimateElement="id-PRI-02">
+        <bounds x="480" y="1120" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c026" source="id-view-1-PRI-02" target="id-view-1-R2" archimateRelationship="id-rel-026"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-1-CON-02" archimateElement="id-CON-02">
+        <bounds x="700" y="1120" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-1-c027" source="id-view-1-CON-02" target="id-view-1-R2" archimateRelationship="id-rel-027">
+          <bendpoint startX="0" startY="-72" endX="220" endY="108"/>
+          <bendpoint startX="-220" startY="-72" endX="0" endY="108"/>
+        </sourceConnection>
+      </child>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="V2 Business hiện trạng (PL-0) – Excel, Zalo, sổ tay" id="id-view-2">
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-ACT-LT" archimateElement="id-ACT-LT">
+        <bounds x="480" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c001" source="id-view-2-ACT-LT" target="id-view-2-ROLE-DP" archimateRelationship="id-rel-028">
+          <bendpoint startX="0" startY="72" endX="440" endY="-108"/>
+          <bendpoint startX="-440" startY="72" endX="0" endY="-108"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c002" source="id-view-2-ACT-LT" target="id-view-2-ROLE-SP" archimateRelationship="id-rel-029"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c003" source="id-view-2-ACT-LT" target="id-view-2-ROLE-KHO" archimateRelationship="id-rel-030">
+          <bendpoint startX="0" startY="108" endX="-440" endY="-72"/>
+          <bendpoint startX="440" startY="108" endX="0" endY="-72"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-ROLE-DP" targetConnections="id-view-2-c001" archimateElement="id-ROLE-DP">
+        <bounds x="40" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c004" source="id-view-2-ROLE-DP" target="id-view-2-BL-01" archimateRelationship="id-rel-031"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-ROLE-SP" targetConnections="id-view-2-c002" archimateElement="id-ROLE-SP">
+        <bounds x="480" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c005" source="id-view-2-ROLE-SP" target="id-view-2-BL-02" archimateRelationship="id-rel-032"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-ROLE-KHO" targetConnections="id-view-2-c003" archimateElement="id-ROLE-KHO">
+        <bounds x="920" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c006" source="id-view-2-ROLE-KHO" target="id-view-2-BL-03" archimateRelationship="id-rel-033"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-BL-01" targetConnections="id-view-2-c004 id-view-2-c009 id-view-2-c012" archimateElement="id-BL-01">
+        <bounds x="40" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c007" source="id-view-2-BL-01" target="id-view-2-BL-02" archimateRelationship="id-rel-034"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-BL-02" targetConnections="id-view-2-c005 id-view-2-c007 id-view-2-c010 id-view-2-c013" archimateElement="id-BL-02">
+        <bounds x="480" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c008" source="id-view-2-BL-02" target="id-view-2-BL-03" archimateRelationship="id-rel-035"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-BL-03" targetConnections="id-view-2-c006 id-view-2-c008 id-view-2-c014" archimateElement="id-BL-03">
+        <bounds x="920" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c011" source="id-view-2-BL-03" target="id-view-2-BL-06" archimateRelationship="id-rel-038"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-BL-04" archimateElement="id-BL-04">
+        <bounds x="40" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c009" source="id-view-2-BL-04" target="id-view-2-BL-01" archimateRelationship="id-rel-036"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-DRV-01" archimateElement="id-DRV-01">
+        <bounds x="260" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c012" source="id-view-2-DRV-01" target="id-view-2-BL-01" archimateRelationship="id-rel-039">
+          <bendpoint startX="0" startY="-117" endX="220" endY="63"/>
+          <bendpoint startX="-220" startY="-117" endX="0" endY="63"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-BL-05" archimateElement="id-BL-05">
+        <bounds x="480" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c010" source="id-view-2-BL-05" target="id-view-2-BL-02" archimateRelationship="id-rel-037"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-DRV-02" archimateElement="id-DRV-02">
+        <bounds x="700" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c013" source="id-view-2-DRV-02" target="id-view-2-BL-02" archimateRelationship="id-rel-040">
+          <bendpoint startX="0" startY="-90" endX="220" endY="90"/>
+          <bendpoint startX="-220" startY="-90" endX="0" endY="90"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-BL-06" targetConnections="id-view-2-c011" archimateElement="id-BL-06">
+        <bounds x="920" y="580" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-2-DRV-03" archimateElement="id-DRV-03">
+        <bounds x="1140" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-2-c014" source="id-view-2-DRV-03" target="id-view-2-BL-03" archimateRelationship="id-rel-041">
+          <bendpoint startX="0" startY="-62" endX="220" endY="118"/>
+          <bendpoint startX="-220" startY="-62" endX="0" endY="118"/>
+        </sourceConnection>
+      </child>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="V3 Business đích – Vai trò, quy trình, dịch vụ nghiệp vụ" id="id-view-3">
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ACT-LT" archimateElement="id-ACT-LT">
+        <bounds x="590" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c001" source="id-view-3-ACT-LT" target="id-view-3-ROLE-DP" archimateRelationship="id-rel-028">
+          <bendpoint startX="0" startY="57" endX="550" endY="-123"/>
+          <bendpoint startX="-550" startY="57" endX="0" endY="-123"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c002" source="id-view-3-ACT-LT" target="id-view-3-ROLE-SP" archimateRelationship="id-rel-029">
+          <bendpoint startX="0" startY="79" endX="220" endY="-101"/>
+          <bendpoint startX="-220" startY="79" endX="0" endY="-101"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c003" source="id-view-3-ACT-LT" target="id-view-3-ROLE-KHO" archimateRelationship="id-rel-030"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c004" source="id-view-3-ACT-LT" target="id-view-3-ROLE-CSKH" archimateRelationship="id-rel-042">
+          <bendpoint startX="0" startY="101" endX="-220" endY="-79"/>
+          <bendpoint startX="220" startY="101" endX="0" endY="-79"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c005" source="id-view-3-ACT-LT" target="id-view-3-ROLE-QL" archimateRelationship="id-rel-043">
+          <bendpoint startX="0" startY="123" endX="-440" endY="-57"/>
+          <bendpoint startX="440" startY="123" endX="0" endY="-57"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ROLE-DP" targetConnections="id-view-3-c001" archimateElement="id-ROLE-DP">
+        <bounds x="40" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c006" source="id-view-3-ROLE-DP" target="id-view-3-BP-01" archimateRelationship="id-rel-044"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ROLE-SP" targetConnections="id-view-3-c002" archimateElement="id-ROLE-SP">
+        <bounds x="370" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c007" source="id-view-3-ROLE-SP" target="id-view-3-BP-02" archimateRelationship="id-rel-045">
+          <bendpoint startX="0" startY="53" endX="-110" endY="-127"/>
+          <bendpoint startX="110" startY="53" endX="0" endY="-127"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ROLE-KHO" targetConnections="id-view-3-c003" archimateElement="id-ROLE-KHO">
+        <bounds x="590" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c008" source="id-view-3-ROLE-KHO" target="id-view-3-BP-02" archimateRelationship="id-rel-046">
+          <bendpoint startX="0" startY="72" endX="110" endY="-108"/>
+          <bendpoint startX="-110" startY="72" endX="0" endY="-108"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c009" source="id-view-3-ROLE-KHO" target="id-view-3-BP-03" archimateRelationship="id-rel-047">
+          <bendpoint startX="0" startY="90" endX="-330" endY="-90"/>
+          <bendpoint startX="330" startY="90" endX="0" endY="-90"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ROLE-CSKH" targetConnections="id-view-3-c004" archimateElement="id-ROLE-CSKH">
+        <bounds x="810" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c010" source="id-view-3-ROLE-CSKH" target="id-view-3-BP-03" archimateRelationship="id-rel-048">
+          <bendpoint startX="0" startY="108" endX="-110" endY="-72"/>
+          <bendpoint startX="110" startY="108" endX="0" endY="-72"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ROLE-QL" targetConnections="id-view-3-c005" archimateElement="id-ROLE-QL">
+        <bounds x="1030" y="220" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c011" source="id-view-3-ROLE-QL" target="id-view-3-BP-03" archimateRelationship="id-rel-049">
+          <bendpoint startX="0" startY="127" endX="110" endY="-53"/>
+          <bendpoint startX="-110" startY="127" endX="0" endY="-53"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-BP-01" targetConnections="id-view-3-c006 id-view-3-c014" archimateElement="id-BP-01">
+        <bounds x="40" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c012" source="id-view-3-BP-01" target="id-view-3-BP-02" archimateRelationship="id-rel-050"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c015" source="id-view-3-BP-01" target="id-view-3-BS-01" archimateRelationship="id-rel-053">
+          <bendpoint startX="0" startY="72" endX="-220" endY="-108"/>
+          <bendpoint startX="220" startY="72" endX="0" endY="-108"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-BP-02" targetConnections="id-view-3-c007 id-view-3-c008 id-view-3-c012" archimateElement="id-BP-02">
+        <bounds x="480" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c013" source="id-view-3-BP-02" target="id-view-3-BP-03" archimateRelationship="id-rel-051"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c016" source="id-view-3-BP-02" target="id-view-3-BS-01" archimateRelationship="id-rel-054">
+          <bendpoint startX="0" startY="90" endX="220" endY="-90"/>
+          <bendpoint startX="-220" startY="90" endX="0" endY="-90"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c017" source="id-view-3-BP-02" target="id-view-3-BS-04" archimateRelationship="id-rel-055"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c018" source="id-view-3-BP-02" target="id-view-3-BS-03" archimateRelationship="id-rel-056">
+          <bendpoint startX="0" startY="108" endX="-220" endY="-72"/>
+          <bendpoint startX="220" startY="108" endX="0" endY="-72"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-BP-03" targetConnections="id-view-3-c009 id-view-3-c010 id-view-3-c011 id-view-3-c013" archimateElement="id-BP-03">
+        <bounds x="920" y="400" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c014" source="id-view-3-BP-03" target="id-view-3-BP-01" archimateRelationship="id-rel-052">
+          <bendpoint startX="0" startY="53" endX="880" endY="53"/>
+          <bendpoint startX="-880" startY="53" endX="0" endY="53"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c019" source="id-view-3-BP-03" target="id-view-3-BS-03" archimateRelationship="id-rel-057">
+          <bendpoint startX="0" startY="127" endX="220" endY="-53"/>
+          <bendpoint startX="-220" startY="127" endX="0" endY="-53"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c020" source="id-view-3-BP-03" target="id-view-3-BS-02" archimateRelationship="id-rel-058"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-BS-01" targetConnections="id-view-3-c015 id-view-3-c016" archimateElement="id-BS-01">
+        <bounds x="260" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c021" source="id-view-3-BS-01" target="id-view-3-ACT-SHOP" archimateRelationship="id-rel-059">
+          <bendpoint startX="0" startY="51" endX="-110" endY="-129"/>
+          <bendpoint startX="110" startY="51" endX="0" endY="-129"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c022" source="id-view-3-BS-01" target="id-view-3-ACT-KH" archimateRelationship="id-rel-060">
+          <bendpoint startX="0" startY="82" endX="-440" endY="-98"/>
+          <bendpoint startX="440" startY="82" endX="0" endY="-98"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-BS-04" targetConnections="id-view-3-c017" archimateElement="id-BS-04">
+        <bounds x="480" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c025" source="id-view-3-BS-04" target="id-view-3-ACT-SHOP" archimateRelationship="id-rel-063">
+          <bendpoint startX="0" startY="98" endX="110" endY="-82"/>
+          <bendpoint startX="-110" startY="98" endX="0" endY="-82"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c026" source="id-view-3-BS-04" target="id-view-3-ACT-KH" archimateRelationship="id-rel-064">
+          <bendpoint startX="0" startY="114" endX="-220" endY="-66"/>
+          <bendpoint startX="220" startY="114" endX="0" endY="-66"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-BS-03" targetConnections="id-view-3-c018 id-view-3-c019" archimateElement="id-BS-03">
+        <bounds x="700" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c024" source="id-view-3-BS-03" target="id-view-3-ACT-SHOP" archimateRelationship="id-rel-062">
+          <bendpoint startX="0" startY="66" endX="330" endY="-114"/>
+          <bendpoint startX="-330" startY="66" endX="0" endY="-114"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-BS-02" targetConnections="id-view-3-c020" archimateElement="id-BS-02">
+        <bounds x="920" y="580" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-3-c023" source="id-view-3-BS-02" target="id-view-3-ACT-KH" archimateRelationship="id-rel-061">
+          <bendpoint startX="0" startY="129" endX="220" endY="-51"/>
+          <bendpoint startX="-220" startY="129" endX="0" endY="-51"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ACT-SHOP" targetConnections="id-view-3-c021 id-view-3-c024 id-view-3-c025" archimateElement="id-ACT-SHOP">
+        <bounds x="370" y="760" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-3-ACT-KH" targetConnections="id-view-3-c022 id-view-3-c023 id-view-3-c026" archimateElement="id-ACT-KH">
+        <bounds x="700" y="760" width="180" height="70"/>
+      </child>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="V4 Application Cooperation – Thành phần, dịch vụ ứng dụng, dữ liệu" id="id-view-4">
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-EXT-01" archimateElement="id-AC-EXT-01">
+        <bounds x="40" y="62" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c001" source="id-view-4-AC-EXT-01" target="id-view-4-AC-01" archimateRelationship="id-rel-065"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-01" targetConnections="id-view-4-c001" archimateElement="id-AC-01">
+        <bounds x="40" y="207" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c005" source="id-view-4-AC-01" target="id-view-4-AS-02" archimateRelationship="id-rel-069">
+          <bendpoint startX="135" startY="0" endX="-345" endY="-233"/>
+          <bendpoint startX="135" startY="233" endX="-345" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c006" source="id-view-4-AC-01" target="id-view-4-AS-03" archimateRelationship="id-rel-070">
+          <bendpoint startX="150" startY="0" endX="-330" endY="-333"/>
+          <bendpoint startX="150" startY="333" endX="-330" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c007" source="id-view-4-AC-01" target="id-view-4-AS-04" archimateRelationship="id-rel-071">
+          <bendpoint startX="165" startY="0" endX="-315" endY="-633"/>
+          <bendpoint startX="165" startY="633" endX="-315" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c012" source="id-view-4-AC-01" target="id-view-4-AS-07" archimateRelationship="id-rel-076">
+          <bendpoint startX="120" startY="0" endX="-360" endY="67"/>
+          <bendpoint startX="120" startY="-67" endX="-360" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c013" source="id-view-4-AC-01" target="id-view-4-AS-08" archimateRelationship="id-rel-077">
+          <bendpoint startX="180" startY="0" endX="-300" endY="-33"/>
+          <bendpoint startX="180" startY="33" endX="-300" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c014" source="id-view-4-AC-01" target="id-view-4-AS-09" archimateRelationship="id-rel-078">
+          <bendpoint startX="195" startY="0" endX="-285" endY="-133"/>
+          <bendpoint startX="195" startY="133" endX="-285" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c019" source="id-view-4-AC-01" target="id-view-4-AS-13" archimateRelationship="id-rel-083">
+          <bendpoint startX="105" startY="0" endX="-375" endY="167"/>
+          <bendpoint startX="105" startY="-167" endX="-375" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-04" targetConnections="id-view-4-c020 id-view-4-c021 id-view-4-c022" archimateElement="id-AC-04">
+        <bounds x="40" y="351" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-03" archimateElement="id-AC-03">
+        <bounds x="40" y="496" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c018" source="id-view-4-AC-03" target="id-view-4-AS-12" archimateRelationship="id-rel-082">
+          <bendpoint startX="300" startY="0" endX="-180" endY="-144"/>
+          <bendpoint startX="300" startY="144" endX="-180" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-02" archimateElement="id-AC-02">
+        <bounds x="40" y="640" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c004" source="id-view-4-AC-02" target="id-view-4-AS-01" archimateRelationship="id-rel-068">
+          <bendpoint startX="255" startY="0" endX="-225" endY="-100"/>
+          <bendpoint startX="255" startY="100" endX="-225" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c010" source="id-view-4-AC-02" target="id-view-4-AS-05" archimateRelationship="id-rel-074">
+          <bendpoint startX="270" startY="0" endX="-210" endY="-400"/>
+          <bendpoint startX="270" startY="400" endX="-210" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c017" source="id-view-4-AC-02" target="id-view-4-AS-11" archimateRelationship="id-rel-081">
+          <bendpoint startX="285" startY="0" endX="-195" endY="-300"/>
+          <bendpoint startX="285" startY="300" endX="-195" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-05" archimateElement="id-AC-05">
+        <bounds x="40" y="784" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c002" source="id-view-4-AC-05" target="id-view-4-AC-06" archimateRelationship="id-rel-066"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c008" source="id-view-4-AC-05" target="id-view-4-AS-04" archimateRelationship="id-rel-072">
+          <bendpoint startX="315" startY="0" endX="-165" endY="-56"/>
+          <bendpoint startX="315" startY="56" endX="-165" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c009" source="id-view-4-AC-05" target="id-view-4-AS-05" archimateRelationship="id-rel-073">
+          <bendpoint startX="330" startY="0" endX="-150" endY="-256"/>
+          <bendpoint startX="330" startY="256" endX="-150" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c011" source="id-view-4-AC-05" target="id-view-4-AS-06" archimateRelationship="id-rel-075">
+          <bendpoint startX="345" startY="0" endX="-135" endY="-356"/>
+          <bendpoint startX="345" startY="356" endX="-135" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c016" source="id-view-4-AC-05" target="id-view-4-AS-11" archimateRelationship="id-rel-080">
+          <bendpoint startX="360" startY="0" endX="-120" endY="-156"/>
+          <bendpoint startX="360" startY="156" endX="-120" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-06" targetConnections="id-view-4-c002 id-view-4-c003" archimateElement="id-AC-06">
+        <bounds x="40" y="929" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-EXT-02" archimateElement="id-AC-EXT-02">
+        <bounds x="40" y="1073" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c003" source="id-view-4-AC-EXT-02" target="id-view-4-AC-06" archimateRelationship="id-rel-067"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AC-07" archimateElement="id-AC-07">
+        <bounds x="40" y="1218" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c015" source="id-view-4-AC-07" target="id-view-4-AS-10" archimateRelationship="id-rel-079">
+          <bendpoint startX="375" startY="0" endX="-105" endY="-22"/>
+          <bendpoint startX="375" startY="22" endX="-105" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-13" targetConnections="id-view-4-c019" archimateElement="id-AS-13">
+        <bounds x="520" y="40" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c046" source="id-view-4-AS-13" target="id-view-4-DO-ORDER" archimateRelationship="id-rel-110">
+          <bendpoint startX="102" startY="0" endX="-378" endY="-9"/>
+          <bendpoint startX="102" startY="9" endX="-378" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-07" targetConnections="id-view-4-c012" archimateElement="id-AS-07">
+        <bounds x="520" y="140" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c037" source="id-view-4-AS-07" target="id-view-4-DO-ORDER" archimateRelationship="id-rel-101">
+          <bendpoint startX="162" startY="0" endX="-318" endY="91"/>
+          <bendpoint startX="162" startY="-91" endX="-318" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-08" targetConnections="id-view-4-c013" archimateElement="id-AS-08">
+        <bounds x="520" y="240" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c038" source="id-view-4-AS-08" target="id-view-4-DO-RECEIPT" archimateRelationship="id-rel-102">
+          <bendpoint startX="174" startY="0" endX="-306" endY="73"/>
+          <bendpoint startX="174" startY="-73" endX="-306" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c039" source="id-view-4-AS-08" target="id-view-4-DO-COLLECT" archimateRelationship="id-rel-103">
+          <bendpoint startX="186" startY="0" endX="-294" endY="-45"/>
+          <bendpoint startX="186" startY="45" endX="-294" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-09" targetConnections="id-view-4-c014" archimateElement="id-AS-09">
+        <bounds x="520" y="340" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c040" source="id-view-4-AS-09" target="id-view-4-DO-EVENT" archimateRelationship="id-rel-104">
+          <bendpoint startX="210" startY="0" endX="-270" endY="-64"/>
+          <bendpoint startX="210" startY="64" endX="-270" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-02" targetConnections="id-view-4-c005" archimateElement="id-AS-02">
+        <bounds x="520" y="440" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c020" source="id-view-4-AS-02" target="id-view-4-AC-04" archimateRelationship="id-rel-084">
+          <bendpoint startX="-270" startY="0" endX="210" endY="89"/>
+          <bendpoint startX="-270" startY="-89" endX="210" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c026" source="id-view-4-AS-02" target="id-view-4-DO-ORDER" archimateRelationship="id-rel-090">
+          <bendpoint startX="126" startY="0" endX="-354" endY="391"/>
+          <bendpoint startX="126" startY="-391" endX="-354" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c027" source="id-view-4-AS-02" target="id-view-4-DO-ATTEMPT" archimateRelationship="id-rel-091">
+          <bendpoint startX="234" startY="0" endX="-246" endY="-82"/>
+          <bendpoint startX="234" startY="82" endX="-246" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-03" targetConnections="id-view-4-c006" archimateElement="id-AS-03">
+        <bounds x="520" y="540" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c021" source="id-view-4-AS-03" target="id-view-4-AC-04" archimateRelationship="id-rel-085">
+          <bendpoint startX="-255" startY="0" endX="225" endY="189"/>
+          <bendpoint startX="-255" startY="-189" endX="225" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c028" source="id-view-4-AS-03" target="id-view-4-DO-POD" archimateRelationship="id-rel-092">
+          <bendpoint startX="270" startY="0" endX="-210" endY="-100"/>
+          <bendpoint startX="270" startY="100" endX="-210" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c029" source="id-view-4-AS-03" target="id-view-4-DO-COLLECT" archimateRelationship="id-rel-093">
+          <bendpoint startX="198" startY="0" endX="-282" endY="255"/>
+          <bendpoint startX="198" startY="-255" endX="-282" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c030" source="id-view-4-AS-03" target="id-view-4-DO-ORDER" archimateRelationship="id-rel-094">
+          <bendpoint startX="138" startY="0" endX="-342" endY="491"/>
+          <bendpoint startX="138" startY="-491" endX="-342" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-12" targetConnections="id-view-4-c018" archimateElement="id-AS-12">
+        <bounds x="520" y="640" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c045" source="id-view-4-AS-12" target="id-view-4-DO-ROUTE" archimateRelationship="id-rel-109">
+          <bendpoint startX="258" startY="0" endX="-222" endY="-118"/>
+          <bendpoint startX="258" startY="118" endX="-222" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-01" targetConnections="id-view-4-c004" archimateElement="id-AS-01">
+        <bounds x="520" y="740" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c023" source="id-view-4-AS-01" target="id-view-4-DO-LEDGER" archimateRelationship="id-rel-087">
+          <bendpoint startX="282" startY="0" endX="-198" endY="-136"/>
+          <bendpoint startX="282" startY="136" endX="-198" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c024" source="id-view-4-AS-01" target="id-view-4-DO-ORDER" archimateRelationship="id-rel-088">
+          <bendpoint startX="114" startY="0" endX="-366" endY="691"/>
+          <bendpoint startX="114" startY="-691" endX="-366" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c025" source="id-view-4-AS-01" target="id-view-4-DO-SHIFT" archimateRelationship="id-rel-089">
+          <bendpoint startX="294" startY="0" endX="-186" endY="-255"/>
+          <bendpoint startX="294" startY="255" endX="-186" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-04" targetConnections="id-view-4-c007 id-view-4-c008" archimateElement="id-AS-04">
+        <bounds x="520" y="840" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c022" source="id-view-4-AS-04" target="id-view-4-AC-04" archimateRelationship="id-rel-086">
+          <bendpoint startX="-240" startY="0" endX="240" endY="489"/>
+          <bendpoint startX="-240" startY="-489" endX="240" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c031" source="id-view-4-AS-04" target="id-view-4-DO-ATTEMPT" archimateRelationship="id-rel-095">
+          <bendpoint startX="246" startY="0" endX="-234" endY="318"/>
+          <bendpoint startX="246" startY="-318" endX="-234" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c032" source="id-view-4-AS-04" target="id-view-4-DO-BUDGET" archimateRelationship="id-rel-096">
+          <bendpoint startX="306" startY="0" endX="-174" endY="-273"/>
+          <bendpoint startX="306" startY="273" endX="-174" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c033" source="id-view-4-AS-04" target="id-view-4-DO-POLICY" archimateRelationship="id-rel-097">
+          <bendpoint startX="318" startY="0" endX="-162" endY="-391"/>
+          <bendpoint startX="318" startY="391" endX="-162" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-11" targetConnections="id-view-4-c016 id-view-4-c017" archimateElement="id-AS-11">
+        <bounds x="520" y="940" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c043" source="id-view-4-AS-11" target="id-view-4-DO-POLICY" archimateRelationship="id-rel-107">
+          <bendpoint startX="354" startY="0" endX="-126" endY="-291"/>
+          <bendpoint startX="354" startY="291" endX="-126" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c044" source="id-view-4-AS-11" target="id-view-4-DO-SHIFT" archimateRelationship="id-rel-108">
+          <bendpoint startX="366" startY="0" endX="-114" endY="-55"/>
+          <bendpoint startX="366" startY="55" endX="-114" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-05" targetConnections="id-view-4-c009 id-view-4-c010" archimateElement="id-AS-05">
+        <bounds x="520" y="1040" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c034" source="id-view-4-AS-05" target="id-view-4-DO-LEDGER" archimateRelationship="id-rel-098">
+          <bendpoint startX="330" startY="0" endX="-150" endY="164"/>
+          <bendpoint startX="330" startY="-164" endX="-150" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c035" source="id-view-4-AS-05" target="id-view-4-DO-ORDER" archimateRelationship="id-rel-099">
+          <bendpoint startX="150" startY="0" endX="-330" endY="991"/>
+          <bendpoint startX="150" startY="-991" endX="-330" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-06" targetConnections="id-view-4-c011" archimateElement="id-AS-06">
+        <bounds x="520" y="1140" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c036" source="id-view-4-AS-06" target="id-view-4-DO-BUDGET" archimateRelationship="id-rel-100">
+          <bendpoint startX="378" startY="0" endX="-102" endY="27"/>
+          <bendpoint startX="378" startY="-27" endX="-102" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-AS-10" targetConnections="id-view-4-c015" archimateElement="id-AS-10">
+        <bounds x="520" y="1240" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c041" source="id-view-4-AS-10" target="id-view-4-DO-LEDGER" archimateRelationship="id-rel-105">
+          <bendpoint startX="342" startY="0" endX="-138" endY="364"/>
+          <bendpoint startX="342" startY="-364" endX="-138" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-4-c042" source="id-view-4-AS-10" target="id-view-4-DO-EVENT" archimateRelationship="id-rel-106">
+          <bendpoint startX="222" startY="0" endX="-258" endY="836"/>
+          <bendpoint startX="222" startY="-836" endX="-258" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-ORDER" targetConnections="id-view-4-c024 id-view-4-c026 id-view-4-c030 id-view-4-c035 id-view-4-c037 id-view-4-c046" archimateElement="id-DO-ORDER">
+        <bounds x="1000" y="49" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-RECEIPT" targetConnections="id-view-4-c038" archimateElement="id-DO-RECEIPT">
+        <bounds x="1000" y="167" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-COLLECT" targetConnections="id-view-4-c029 id-view-4-c039" archimateElement="id-DO-COLLECT">
+        <bounds x="1000" y="285" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-EVENT" targetConnections="id-view-4-c040 id-view-4-c042" archimateElement="id-DO-EVENT">
+        <bounds x="1000" y="404" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-ATTEMPT" targetConnections="id-view-4-c027 id-view-4-c031" archimateElement="id-DO-ATTEMPT">
+        <bounds x="1000" y="522" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-POD" targetConnections="id-view-4-c028" archimateElement="id-DO-POD">
+        <bounds x="1000" y="640" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-ROUTE" targetConnections="id-view-4-c045" archimateElement="id-DO-ROUTE">
+        <bounds x="1000" y="758" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-LEDGER" targetConnections="id-view-4-c023 id-view-4-c034 id-view-4-c041" archimateElement="id-DO-LEDGER">
+        <bounds x="1000" y="876" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-SHIFT" targetConnections="id-view-4-c025 id-view-4-c044" archimateElement="id-DO-SHIFT">
+        <bounds x="1000" y="995" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-BUDGET" targetConnections="id-view-4-c032 id-view-4-c036" archimateElement="id-DO-BUDGET">
+        <bounds x="1000" y="1113" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-4-DO-POLICY" targetConnections="id-view-4-c033 id-view-4-c043" archimateElement="id-DO-POLICY">
+        <bounds x="1000" y="1231" width="180" height="70"/>
+      </child>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="V5 Technology – Hạ tầng triển khai" id="id-view-5">
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-01" targetConnections="id-view-5-c001" archimateElement="id-AC-01">
+        <bounds x="40" y="40" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-02" targetConnections="id-view-5-c002" archimateElement="id-AC-02">
+        <bounds x="40" y="150" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-03" targetConnections="id-view-5-c003" archimateElement="id-AC-03">
+        <bounds x="40" y="260" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-05" targetConnections="id-view-5-c004" archimateElement="id-AC-05">
+        <bounds x="40" y="370" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-06" targetConnections="id-view-5-c005" archimateElement="id-AC-06">
+        <bounds x="40" y="480" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-07" targetConnections="id-view-5-c006" archimateElement="id-AC-07">
+        <bounds x="40" y="590" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-04" targetConnections="id-view-5-c007" archimateElement="id-AC-04">
+        <bounds x="40" y="700" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-AC-EXT-02" targetConnections="id-view-5-c008" archimateElement="id-AC-EXT-02">
+        <bounds x="40" y="810" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-TN-01" targetConnections="id-view-5-c009 id-view-5-c010 id-view-5-c011" archimateElement="id-TN-01">
+        <bounds x="520" y="315" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c001" source="id-view-5-TN-01" target="id-view-5-AC-01" archimateRelationship="id-rel-111">
+          <bendpoint startX="-347" startY="0" endX="133" endY="275"/>
+          <bendpoint startX="-347" startY="-275" endX="133" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c002" source="id-view-5-TN-01" target="id-view-5-AC-02" archimateRelationship="id-rel-112">
+          <bendpoint startX="-304" startY="0" endX="176" endY="165"/>
+          <bendpoint startX="-304" startY="-165" endX="176" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c003" source="id-view-5-TN-01" target="id-view-5-AC-03" archimateRelationship="id-rel-113">
+          <bendpoint startX="-261" startY="0" endX="219" endY="55"/>
+          <bendpoint startX="-261" startY="-55" endX="219" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c004" source="id-view-5-TN-01" target="id-view-5-AC-05" archimateRelationship="id-rel-114">
+          <bendpoint startX="-219" startY="0" endX="261" endY="-55"/>
+          <bendpoint startX="-219" startY="55" endX="261" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c005" source="id-view-5-TN-01" target="id-view-5-AC-06" archimateRelationship="id-rel-115">
+          <bendpoint startX="-176" startY="0" endX="304" endY="-165"/>
+          <bendpoint startX="-176" startY="165" endX="304" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c006" source="id-view-5-TN-01" target="id-view-5-AC-07" archimateRelationship="id-rel-116">
+          <bendpoint startX="-133" startY="0" endX="347" endY="-275"/>
+          <bendpoint startX="-133" startY="275" endX="347" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c012" source="id-view-5-TN-01" target="id-view-5-TN-04" archimateRelationship="id-rel-122"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-TN-04" targetConnections="id-view-5-c012" archimateElement="id-TN-04">
+        <bounds x="520" y="700" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c007" source="id-view-5-TN-04" target="id-view-5-AC-04" archimateRelationship="id-rel-117"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-TN-02" archimateElement="id-TN-02">
+        <bounds x="1000" y="205" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c009" source="id-view-5-TN-02" target="id-view-5-TN-01" archimateRelationship="id-rel-119">
+          <bendpoint startX="-315" startY="0" endX="165" endY="-110"/>
+          <bendpoint startX="-315" startY="110" endX="165" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-TN-03" archimateElement="id-TN-03">
+        <bounds x="1000" y="425" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c010" source="id-view-5-TN-03" target="id-view-5-TN-01" archimateRelationship="id-rel-120">
+          <bendpoint startX="-240" startY="0" endX="240" endY="110"/>
+          <bendpoint startX="-240" startY="-110" endX="240" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-5-TN-05" archimateElement="id-TN-05">
+        <bounds x="1000" y="810" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c008" source="id-view-5-TN-05" target="id-view-5-AC-EXT-02" archimateRelationship="id-rel-118"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-5-c011" source="id-view-5-TN-05" target="id-view-5-TN-01" archimateRelationship="id-rel-121">
+          <bendpoint startX="-165" startY="0" endX="315" endY="495"/>
+          <bendpoint startX="-165" startY="-495" endX="315" endY="0"/>
+        </sourceConnection>
+      </child>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="V6 Implementation &amp; Migration – Plateau, Gap, Work Package" id="id-view-6">
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-GAP-01" archimateElement="id-GAP-01">
+        <bounds x="40" y="150" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c011" source="id-view-6-GAP-01" target="id-view-6-PL-0" archimateRelationship="id-rel-133">
+          <bendpoint startX="101" startY="0" endX="-219" endY="55"/>
+          <bendpoint startX="101" startY="-55" endX="-219" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c012" source="id-view-6-GAP-01" target="id-view-6-PL-1" archimateRelationship="id-rel-134">
+          <bendpoint startX="122" startY="0" endX="-198" endY="-165"/>
+          <bendpoint startX="122" startY="165" endX="-198" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-GAP-02" archimateElement="id-GAP-02">
+        <bounds x="40" y="260" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c013" source="id-view-6-GAP-02" target="id-view-6-PL-0" archimateRelationship="id-rel-135">
+          <bendpoint startX="112" startY="0" endX="-208" endY="165"/>
+          <bendpoint startX="112" startY="-165" endX="-208" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c014" source="id-view-6-GAP-02" target="id-view-6-PL-1" archimateRelationship="id-rel-136">
+          <bendpoint startX="133" startY="0" endX="-187" endY="-55"/>
+          <bendpoint startX="133" startY="55" endX="-187" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-GAP-03" archimateElement="id-GAP-03">
+        <bounds x="40" y="370" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c015" source="id-view-6-GAP-03" target="id-view-6-PL-1" archimateRelationship="id-rel-137">
+          <bendpoint startX="144" startY="0" endX="-176" endY="55"/>
+          <bendpoint startX="144" startY="-55" endX="-176" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c016" source="id-view-6-GAP-03" target="id-view-6-PL-2" archimateRelationship="id-rel-138">
+          <bendpoint startX="165" startY="0" endX="-155" endY="-165"/>
+          <bendpoint startX="165" startY="165" endX="-155" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-GAP-04" archimateElement="id-GAP-04">
+        <bounds x="40" y="480" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c017" source="id-view-6-GAP-04" target="id-view-6-PL-1" archimateRelationship="id-rel-139">
+          <bendpoint startX="155" startY="0" endX="-165" endY="165"/>
+          <bendpoint startX="155" startY="-165" endX="-165" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c018" source="id-view-6-GAP-04" target="id-view-6-PL-2" archimateRelationship="id-rel-140">
+          <bendpoint startX="176" startY="0" endX="-144" endY="-55"/>
+          <bendpoint startX="176" startY="55" endX="-144" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-GAP-05" archimateElement="id-GAP-05">
+        <bounds x="40" y="645" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c019" source="id-view-6-GAP-05" target="id-view-6-PL-2" archimateRelationship="id-rel-141">
+          <bendpoint startX="187" startY="0" endX="-133" endY="110"/>
+          <bendpoint startX="187" startY="-110" endX="-133" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c020" source="id-view-6-GAP-05" target="id-view-6-PL-3" archimateRelationship="id-rel-142">
+          <bendpoint startX="208" startY="0" endX="-112" endY="-165"/>
+          <bendpoint startX="208" startY="165" endX="-112" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-GAP-06" archimateElement="id-GAP-06">
+        <bounds x="40" y="755" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c021" source="id-view-6-GAP-06" target="id-view-6-PL-2" archimateRelationship="id-rel-143">
+          <bendpoint startX="198" startY="0" endX="-122" endY="220"/>
+          <bendpoint startX="198" startY="-220" endX="-122" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c022" source="id-view-6-GAP-06" target="id-view-6-PL-3" archimateRelationship="id-rel-144">
+          <bendpoint startX="219" startY="0" endX="-101" endY="-55"/>
+          <bendpoint startX="219" startY="55" endX="-101" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-PL-0" targetConnections="id-view-6-c011 id-view-6-c013" archimateElement="id-PL-0">
+        <bounds x="360" y="95" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c001" source="id-view-6-PL-0" target="id-view-6-PL-1" archimateRelationship="id-rel-123"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c023" source="id-view-6-PL-0" target="id-view-6-BL-04" archimateRelationship="id-rel-145">
+          <bendpoint startX="101" startY="0" endX="-539" endY="55"/>
+          <bendpoint startX="101" startY="-55" endX="-539" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c024" source="id-view-6-PL-0" target="id-view-6-BL-05" archimateRelationship="id-rel-146">
+          <bendpoint startX="112" startY="0" endX="-528" endY="-55"/>
+          <bendpoint startX="112" startY="55" endX="-528" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-PL-1" targetConnections="id-view-6-c001 id-view-6-c007 id-view-6-c012 id-view-6-c014 id-view-6-c015 id-view-6-c017" archimateElement="id-PL-1">
+        <bounds x="360" y="315" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c002" source="id-view-6-PL-1" target="id-view-6-PL-2" archimateRelationship="id-rel-124"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c025" source="id-view-6-PL-1" target="id-view-6-AC-01" archimateRelationship="id-rel-147">
+          <bendpoint startX="133" startY="0" endX="-507" endY="55"/>
+          <bendpoint startX="133" startY="-55" endX="-507" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c026" source="id-view-6-PL-1" target="id-view-6-AC-04" archimateRelationship="id-rel-148">
+          <bendpoint startX="144" startY="0" endX="-496" endY="-55"/>
+          <bendpoint startX="144" startY="55" endX="-496" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-PL-2" targetConnections="id-view-6-c002 id-view-6-c008 id-view-6-c016 id-view-6-c018 id-view-6-c019 id-view-6-c021" archimateElement="id-PL-2">
+        <bounds x="360" y="535" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c003" source="id-view-6-PL-2" target="id-view-6-PL-3" archimateRelationship="id-rel-125"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c027" source="id-view-6-PL-2" target="id-view-6-AC-02" archimateRelationship="id-rel-149">
+          <bendpoint startX="165" startY="0" endX="-475" endY="55"/>
+          <bendpoint startX="165" startY="-55" endX="-475" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c028" source="id-view-6-PL-2" target="id-view-6-AC-03" archimateRelationship="id-rel-150">
+          <bendpoint startX="176" startY="0" endX="-464" endY="-55"/>
+          <bendpoint startX="176" startY="55" endX="-464" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-PL-3" targetConnections="id-view-6-c003 id-view-6-c009 id-view-6-c010 id-view-6-c020 id-view-6-c022" archimateElement="id-PL-3">
+        <bounds x="360" y="810" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c029" source="id-view-6-PL-3" target="id-view-6-AC-05" archimateRelationship="id-rel-151">
+          <bendpoint startX="198" startY="0" endX="-442" endY="110"/>
+          <bendpoint startX="198" startY="-110" endX="-442" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c030" source="id-view-6-PL-3" target="id-view-6-AC-06" archimateRelationship="id-rel-152"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c031" source="id-view-6-PL-3" target="id-view-6-AC-07" archimateRelationship="id-rel-153">
+          <bendpoint startX="219" startY="0" endX="-421" endY="-110"/>
+          <bendpoint startX="219" startY="110" endX="-421" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-WP-01" archimateElement="id-WP-01">
+        <bounds x="680" y="205" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c004" source="id-view-6-WP-01" target="id-view-6-WP-02" archimateRelationship="id-rel-126"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c007" source="id-view-6-WP-01" target="id-view-6-PL-1" archimateRelationship="id-rel-129">
+          <bendpoint startX="-198" startY="0" endX="122" endY="-110"/>
+          <bendpoint startX="-198" startY="110" endX="122" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-WP-02" targetConnections="id-view-6-c004" archimateElement="id-WP-02">
+        <bounds x="680" y="425" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c005" source="id-view-6-WP-02" target="id-view-6-WP-03" archimateRelationship="id-rel-127"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c008" source="id-view-6-WP-02" target="id-view-6-PL-2" archimateRelationship="id-rel-130">
+          <bendpoint startX="-165" startY="0" endX="155" endY="-110"/>
+          <bendpoint startX="-165" startY="110" endX="155" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-WP-03" targetConnections="id-view-6-c005" archimateElement="id-WP-03">
+        <bounds x="680" y="645" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c006" source="id-view-6-WP-03" target="id-view-6-WP-04" archimateRelationship="id-rel-128"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c009" source="id-view-6-WP-03" target="id-view-6-PL-3" archimateRelationship="id-rel-131">
+          <bendpoint startX="-133" startY="0" endX="187" endY="-165"/>
+          <bendpoint startX="-133" startY="165" endX="187" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-WP-04" targetConnections="id-view-6-c006" archimateElement="id-WP-04">
+        <bounds x="680" y="755" width="180" height="70"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-view-6-c010" source="id-view-6-WP-04" target="id-view-6-PL-3" archimateRelationship="id-rel-132">
+          <bendpoint startX="-112" startY="0" endX="208" endY="-55"/>
+          <bendpoint startX="-112" startY="55" endX="208" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-BL-04" targetConnections="id-view-6-c023" archimateElement="id-BL-04">
+        <bounds x="1000" y="40" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-BL-05" targetConnections="id-view-6-c024" archimateElement="id-BL-05">
+        <bounds x="1000" y="150" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-AC-01" targetConnections="id-view-6-c025" archimateElement="id-AC-01">
+        <bounds x="1000" y="260" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-AC-04" targetConnections="id-view-6-c026" archimateElement="id-AC-04">
+        <bounds x="1000" y="370" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-AC-02" targetConnections="id-view-6-c027" archimateElement="id-AC-02">
+        <bounds x="1000" y="480" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-AC-03" targetConnections="id-view-6-c028" archimateElement="id-AC-03">
+        <bounds x="1000" y="590" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-AC-05" targetConnections="id-view-6-c029" archimateElement="id-AC-05">
+        <bounds x="1000" y="700" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-AC-06" targetConnections="id-view-6-c030" archimateElement="id-AC-06">
+        <bounds x="1000" y="810" width="180" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-view-6-AC-07" targetConnections="id-view-6-c031" archimateElement="id-AC-07">
+        <bounds x="1000" y="920" width="180" height="70"/>
+      </child>
+    </element>
+  </folder>
+</archimate:model>

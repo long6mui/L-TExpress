@@ -1,0 +1,68 @@
+% ---------- Bìa ----------
+\thispagestyle{empty}
+\begin{center}
+{\Large \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[4pt]
+{\large Trường Công nghệ Thông tin và Truyền thông}\\[2pt]
+\rule{12cm}{0.4pt}\\[1.2cm]
+\includegraphics[width=3.6cm]{figures/logo-hust.png}\\[1.2cm]
+
+{\fontsize{26pt}{30pt}\selectfont \textbf{BÁO CÁO BÀI TẬP LỚN}}\\[0.45cm]
+{\fontsize{16pt}{20pt}\selectfont \textbf{\maHP{} -- \tenHP}}\\[0.6cm]
+{\fontsize{15pt}{19pt}\selectfont \textbf{Chủ đề VI: Last-mile Logistics}}\\[0.2cm]
+{\fontsize{13pt}{17pt}\selectfont Biến thể A + B và tương tác \AxB}\\[0.35cm]
+{\fontsize{14pt}{19pt}\selectfont \textbf{Kiến trúc điều phối giao hàng chặng cuối\\ có giới hạn năng lực ca và ngân sách giao lại}}\\[0.8cm]
+
+{\large \textbf{\tenNhom}}\\[6pt]
+\begin{tabular}{|c|l|c|}
+\hline
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} \\
+\hline
+1 & Nguyễn Quốc Bảo Long & 20230045 \\
+\hline
+2 & Trần Nguyên Thành & 20235224 \\
+\hline
+\end{tabular}\\[0.8cm]
+
+{\large \textbf{Giảng viên hướng dẫn:} \giangVien}\\[4pt]
+{\textbf{Mã lớp:} \maLop}
+\vfill
+{\large Hà Nội, \number\year}
+\end{center}
+
+% ---------- Tóm tắt ----------
+\clearpage
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+\textbf{Nhóm làm gì.} Nhóm thiết kế hệ thống thông tin để \emph{điều phối giao hàng chặng cuối}, tức khâu đưa gói hàng từ kho tới tận tay người nhận. Đối tượng là Long Thành Express (L\&T Express), một công ty giao hàng giả định ở ba quận Đống Đa, Hai Bà Trưng và Thanh Xuân (Hà Nội). L\&T Express giao khoảng 6.000 đơn mỗi ngày, ngày sale lên 8.400 đơn. Hiện nay điều phối viên chia đơn bằng Excel, shipper báo kết quả qua nhóm Zalo, kho ghi hàng trả về vào sổ tay.
+
+\textbf{Hai vấn đề L\&T Express đang gặp.} Thứ nhất là \emph{quá tải ca}: mỗi shipper chỉ đi được khoảng 30 điểm giao trong một ca, nhưng không ai biết ca nào đã nhận quá sức cho tới khi shipper giao không kịp (biến thể VI-A của đề). Thứ hai là \emph{giao thất bại phải quay lại}: cứ 100 đơn thì 12 đơn giao thất bại ở lần đầu, phần lớn vì khách đi vắng; shipper quay lại tới 3 lần, mỗi lần tốn khoảng 18.000đ (biến thể VI-B).
+
+\textbf{Phát hiện chính.} Khi tính bằng số, hai vấn đề hóa ra là một. Ngày cao điểm L\&T Express thiếu khoảng 1.500 lượt giao, đúng bằng số lượt phải quay lại giao lần nữa. Hơn nữa, khách vắng ban ngày thường hẹn giao lại vào buổi tối, mà ca tối lại ít shipper nhất. Vì vậy không thể sửa từng vấn đề riêng lẻ.
+
+\textbf{Hệ thống nhóm đề xuất} làm bốn việc. (1) Mỗi ca có một \emph{sổ giữ chỗ}: đơn mới, đơn giao lại hay đơn đổi đều phải giữ chỗ trong sổ trước khi giao, nên không ca nào nhận quá sức. (2) Mỗi đơn có \emph{ngân sách giao lại} 36.000đ (hai lần quay lại); khách được nhắn tin tự chọn giờ nhận, hết ngân sách thì quản lý quyết định giao tiếp hay trả hàng về kho. (3) Đơn chưa xếp được chỗ luôn có \emph{người phụ trách và hạn xử lý}, không bị bỏ quên. (4) Mọi lần giao, trả hoặc đổi hàng đều có \emph{bằng chứng}.
+
+Báo cáo trình bày từ hiện trạng, yêu cầu và tiêu chí đánh giá, tới kiến trúc theo TOGAF và ArchiMate, ba quy trình BPMN, bốn quyết định kiến trúc (ADR), một bản demo chạy thử năm tình huống, lộ trình chuyển đổi từ cách làm hiện tại và các rủi ro.
+
+% ---------- Mục lục, danh mục ----------
+\clearpage
+\tableofcontents
+\clearpage
+\listoftables
+\listoffigures
+
+% ---------- Phân công ----------
+\clearpage
+\chapter*{Bảng phân công công việc}
+\addcontentsline{toc}{chapter}{Bảng phân công công việc}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{lYc}
+\toprule
+\textbf{Thành viên} & \textbf{Phụ trách chính} & \textbf{Soát chéo} \\
+\midrule
+Nguyễn Quốc Bảo Long & Chương 1--5 và 10; mô hình ArchiMate; Gap Analysis và roadmap; từ điển kiến trúc & Chương 6--9 \\
+Trần Nguyên Thành & Chương 6--9 và 11; BPMN; bộ ADR; prototype và kiểm thử; slide bảo vệ & Chương 1--5, 10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\noindent\textit{Ghi chú:} bảng phân công là đề xuất ban đầu; nhóm cập nhật theo thực tế trước khi nộp.

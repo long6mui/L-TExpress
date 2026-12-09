@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_BP-02" targetNamespace="http://bpmn.io/schema/bpmn" exporter="tools/gen-models.mjs" exporterVersion="1.0.0">
+  <bpmn:collaboration id="Collaboration_BP-02">
+    <bpmn:participant id="Participant_BP-02" name="BP-02 Giao hàng và ghi POD (ACT-LT)" processRef="Process_BP-02"/>
+    <bpmn:participant id="Participant_ACT-KH" name="ACT-KH Khách nhận"/>
+    <bpmn:messageFlow id="MessageFlow_02_1" name="Mã OTP" sourceRef="Participant_ACT-KH" targetRef="T-02.2"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_BP-02" name="BP-02 Giao hàng và ghi POD" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_BP-02">
+      <bpmn:lane id="Lane_ROLE-SP" name="ROLE-SP Shipper">
+        <bpmn:flowNodeRef>EV-02.1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T-02.1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G-02.1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G-02.2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>M-02.1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T-02.2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G-02.3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-02.2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T-02.4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T-02.3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-02.3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-02.5</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-02.6</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_ROLE-KHO" name="ROLE-KHO Thủ kho hub">
+        <bpmn:flowNodeRef>T-02.5</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-02.4</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="EV-02.1" name="EV-02.1 Ca bắt đầu, đơn đã gán ca">
+      <bpmn:outgoing>Flow_02_01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="T-02.1" name="T-02.1 Nhận hàng và bắt đầu lần giao">
+      <bpmn:incoming>Flow_02_01</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_02</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G-02.1" name="G-02.1 Giao được không?" default="Flow_02_04">
+      <bpmn:incoming>Flow_02_02</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_03</bpmn:outgoing>
+      <bpmn:outgoing>Flow_02_04</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="G-02.2" name="G-02.2 Là đơn đổi?" default="Flow_02_06">
+      <bpmn:incoming>Flow_02_03</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_05</bpmn:outgoing>
+      <bpmn:outgoing>Flow_02_06</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="M-02.1">
+      <bpmn:incoming>Flow_02_06</bpmn:incoming>
+      <bpmn:incoming>Flow_02_07</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_08</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T-02.2" name="T-02.2 Ghi POD">
+      <bpmn:incoming>Flow_02_08</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_09</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G-02.3" name="G-02.3 Có kiện thu hồi?" default="Flow_02_10">
+      <bpmn:incoming>Flow_02_09</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_10</bpmn:outgoing>
+      <bpmn:outgoing>Flow_02_11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EV-02.2" name="EV-02.2 Đơn đã giao">
+      <bpmn:incoming>Flow_02_10</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="T-02.4" name="T-02.4 Thu hồi kiện cũ và quét mã kiện thu hồi">
+      <bpmn:incoming>Flow_02_05</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_07</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T-02.3" name="T-02.3 Ghi giao thất bại kèm lý do">
+      <bpmn:incoming>Flow_02_04</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EV-02.3" name="EV-02.3 Chuyển xử lý thất bại (BP-03)">
+      <bpmn:incoming>Flow_02_12</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="T-02.5" name="T-02.5 Nhập kho kiện thu hồi">
+      <bpmn:incoming>Flow_02_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_02_13</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EV-02.4" name="EV-02.4 Đơn đổi đã giao, kiện thu hồi đã nhập kho">
+      <bpmn:incoming>Flow_02_13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="EV-02.5" name="EV-02.5 Hết ca, chưa nhận hàng" attachedToRef="T-02.1" cancelActivity="true">
+      <bpmn:outgoing>Flow_02_14</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="EV-02.5_ted">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${shiftEnd}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="EV-02.6" name="EV-02.6 Đơn về hàng chờ phân lại (BP-01)">
+      <bpmn:incoming>Flow_02_14</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_02_01" sourceRef="EV-02.1" targetRef="T-02.1"/>
+    <bpmn:sequenceFlow id="Flow_02_02" sourceRef="T-02.1" targetRef="G-02.1"/>
+    <bpmn:sequenceFlow id="Flow_02_03" name="Giao được" sourceRef="G-02.1" targetRef="G-02.2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${delivered}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_02_04" name="Không giao được" sourceRef="G-02.1" targetRef="T-02.3"/>
+    <bpmn:sequenceFlow id="Flow_02_05" name="Đơn đổi" sourceRef="G-02.2" targetRef="T-02.4">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${orderType == 'EXCHANGE'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_02_06" name="Đơn thường" sourceRef="G-02.2" targetRef="M-02.1"/>
+    <bpmn:sequenceFlow id="Flow_02_07" sourceRef="T-02.4" targetRef="M-02.1"/>
+    <bpmn:sequenceFlow id="Flow_02_08" sourceRef="M-02.1" targetRef="T-02.2"/>
+    <bpmn:sequenceFlow id="Flow_02_09" sourceRef="T-02.2" targetRef="G-02.3"/>
+    <bpmn:sequenceFlow id="Flow_02_10" name="Không" sourceRef="G-02.3" targetRef="EV-02.2"/>
+    <bpmn:sequenceFlow id="Flow_02_11" name="Có (đơn đổi)" sourceRef="G-02.3" targetRef="T-02.5">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${collectedParcelId != null}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_02_12" sourceRef="T-02.3" targetRef="EV-02.3"/>
+    <bpmn:sequenceFlow id="Flow_02_13" sourceRef="T-02.5" targetRef="EV-02.4"/>
+    <bpmn:sequenceFlow id="Flow_02_14" sourceRef="EV-02.5" targetRef="EV-02.6"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_BP-02">
+    <bpmndi:BPMNPlane id="Plane_BP-02" bpmnElement="Collaboration_BP-02">
+      <bpmndi:BPMNShape id="Participant_BP-02_di" bpmnElement="Participant_BP-02" isHorizontal="true">
+        <dc:Bounds x="160" y="160" width="1162" height="600"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_ROLE-SP_di" bpmnElement="Lane_ROLE-SP" isHorizontal="true">
+        <dc:Bounds x="190" y="160" width="1132" height="360"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_ROLE-KHO_di" bpmnElement="Lane_ROLE-KHO" isHorizontal="true">
+        <dc:Bounds x="190" y="520" width="1132" height="240"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-02.1_di" bpmnElement="EV-02.1">
+        <dc:Bounds x="254" y="202" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="228" y="242" width="88" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T-02.1_di" bpmnElement="T-02.1">
+        <dc:Bounds x="330" y="180" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G-02.1_di" bpmnElement="G-02.1" isMarkerVisible="true">
+        <dc:Bounds x="510" y="195" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="564" y="249" width="81" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G-02.2_di" bpmnElement="G-02.2" isMarkerVisible="true">
+        <dc:Bounds x="643" y="195" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="697" y="249" width="95" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="M-02.1_di" bpmnElement="M-02.1" isMarkerVisible="true">
+        <dc:Bounds x="807" y="195" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T-02.2_di" bpmnElement="T-02.2">
+        <dc:Bounds x="897" y="180" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G-02.3_di" bpmnElement="G-02.3" isMarkerVisible="true">
+        <dc:Bounds x="1077" y="195" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1131" y="249" width="102" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-02.2_di" bpmnElement="EV-02.2">
+        <dc:Bounds x="1182" y="202" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1149" y="166" width="102" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T-02.4_di" bpmnElement="T-02.4">
+        <dc:Bounds x="762" y="300" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T-02.3_di" bpmnElement="T-02.3">
+        <dc:Bounds x="465" y="420" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-02.3_di" bpmnElement="EV-02.3">
+        <dc:Bounds x="650" y="442" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="607" y="390" width="123" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T-02.5_di" bpmnElement="T-02.5">
+        <dc:Bounds x="1032" y="540" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-02.4_di" bpmnElement="EV-02.4">
+        <dc:Bounds x="1084" y="682" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1124" y="676" width="123" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-02.5_di" bpmnElement="EV-02.5">
+        <dc:Bounds x="422" y="242" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="337" y="282" width="81" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-02.6_di" bpmnElement="EV-02.6">
+        <dc:Bounds x="254" y="322" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="294" y="362" width="123" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_ACT-KH_di" bpmnElement="Participant_ACT-KH" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="1162" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_02_01_di" bpmnElement="Flow_02_01">
+        <di:waypoint x="290" y="220"/>
+        <di:waypoint x="330" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_02_di" bpmnElement="Flow_02_02">
+        <di:waypoint x="470" y="220"/>
+        <di:waypoint x="510" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_03_di" bpmnElement="Flow_02_03">
+        <di:waypoint x="560" y="220"/>
+        <di:waypoint x="643" y="220"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="568" y="201" width="67" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_04_di" bpmnElement="Flow_02_04">
+        <di:waypoint x="535" y="245"/>
+        <di:waypoint x="535" y="420"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="540" y="325" width="109" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_05_di" bpmnElement="Flow_02_05">
+        <di:waypoint x="668" y="245"/>
+        <di:waypoint x="668" y="340"/>
+        <di:waypoint x="762" y="340"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="673" y="285" width="53" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_06_di" bpmnElement="Flow_02_06">
+        <di:waypoint x="693" y="220"/>
+        <di:waypoint x="807" y="220"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="701" y="201" width="74" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_07_di" bpmnElement="Flow_02_07">
+        <di:waypoint x="832" y="300"/>
+        <di:waypoint x="832" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_08_di" bpmnElement="Flow_02_08">
+        <di:waypoint x="857" y="220"/>
+        <di:waypoint x="897" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_09_di" bpmnElement="Flow_02_09">
+        <di:waypoint x="1037" y="220"/>
+        <di:waypoint x="1077" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_10_di" bpmnElement="Flow_02_10">
+        <di:waypoint x="1127" y="220"/>
+        <di:waypoint x="1182" y="220"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1135" y="201" width="39" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_11_di" bpmnElement="Flow_02_11">
+        <di:waypoint x="1102" y="245"/>
+        <di:waypoint x="1102" y="540"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1107" y="385" width="88" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_12_di" bpmnElement="Flow_02_12">
+        <di:waypoint x="605" y="460"/>
+        <di:waypoint x="650" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_13_di" bpmnElement="Flow_02_13">
+        <di:waypoint x="1102" y="620"/>
+        <di:waypoint x="1102" y="682"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_14_di" bpmnElement="Flow_02_14">
+        <di:waypoint x="440" y="278"/>
+        <di:waypoint x="440" y="340"/>
+        <di:waypoint x="290" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_02_1_di" bpmnElement="MessageFlow_02_1">
+        <di:waypoint x="967" y="110"/>
+        <di:waypoint x="967" y="180"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="972" y="116" width="46" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

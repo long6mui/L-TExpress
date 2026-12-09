@@ -1,0 +1,19 @@
+\chapter{Giới thiệu}\label{ch:gioithieu}
+
+\section{Bối cảnh}
+Giao hàng chặng cuối, từ hub tới tay người nhận, là đoạn bất định nhất của chuỗi giao nhận: đơn biến động theo đợt khuyến mãi, mỗi shipper chỉ đi được một số điểm dừng mỗi ca, và người nhận không phải lúc nào cũng có mặt. Chủ đề VI yêu cầu thiết kế kiến trúc hệ thống thông tin cho phân tuyến, bằng chứng giao hàng (POD), xử lý giao thất bại và hoàn/đổi hàng. Nhóm chọn tổ chức giả định \textbf{Long Thành Express (L\&T Express)}: một hub phân loại tại Đống Đa, phục vụ ba quận đông dân Đống Đa, Hai Bà Trưng và Thanh Xuân. Đề cho phép mô phỏng dữ liệu, nên mọi con số về L\&T Express là \emph{giả định} có mã \code{GD-xx} (Mục~\ref{sec:giadinh}), kèm phần kiến trúc phải xem lại nếu giả định đổi.
+
+\section{Bài toán: hai biến thể và điểm giao nhau}
+Nhóm làm \textbf{đồng thời hai biến thể} trong một hệ thống chung:
+\begin{itemize}
+  \item \textbf{VI-A, năng lực ca:} cao điểm đơn tăng 40\% (6.000 \(\to\) 8.400 đơn/ngày), trong khi mỗi shipper đi được 30 điểm dừng/ca và L\&T Express không tuyển được quá 140 shipper.
+  \item \textbf{VI-B, giao thất bại và chi phí:} 12\% đơn thất bại ở lần đầu, 60\% trong số đó do khách vắng; mỗi lần giao tốn khoảng 18.000đ, ngân sách giao lại tối đa 36.000đ/đơn.
+\end{itemize}
+Phân tích ở Chương~\ref{ch:boicanh} cho thấy hai ràng buộc này \textbf{không độc lập}. Ở hiện trạng, ngày cao điểm thiếu 1.500 điểm dừng, đúng bằng khối lượng giao lại (AST-01). Ngoài ra, khách vắng giờ hành chính hẹn lại vào buổi tối, đúng ca có sức chứa nhỏ nhất (AST-02). Hai lời giải riêng sẽ tranh nhau cùng chỗ trong ca, nên tương tác \AxB{} là trục lập luận của báo cáo.
+
+\section{Mục tiêu và phạm vi}
+Hệ thống đích có ba mục tiêu: GOAL-01 không giao vượt năng lực ca, đo bằng OUT-02 (0 ca bị gán vượt sức chứa); GOAL-02 giữ chi phí giao lại trong ngân sách, đo bằng OUT-01 (giao thành công lần đầu, FADR \(\ge\) 90\%); GOAL-03 mỗi đơn luôn có trạng thái, người chịu trách nhiệm và bằng chứng. Ba mục tiêu được cụ thể hóa thành bốn yêu cầu xương sống R1--R4 (Mục~\ref{sec:yeucau}).
+\textbf{Trong phạm vi:} lập kế hoạch ca có sổ sức chứa; gán đơn và phân cụm điểm dừng theo ca; giao hàng có POD; đổi hàng 1--1 có thu hồi kiện cũ; giao lại có ngân sách, khách tự hẹn lại, duyệt ngoại lệ, hoàn kho có biên nhận; bảng KPI vận hành.
+\textbf{Ngoài phạm vi:} tối ưu tuyến toàn cục (VRP có cửa sổ thời gian), GPS thời gian thực, thanh toán và COD, xác thực thật và shipper mất mạng (biến thể VI-C).
+
+Báo cáo có ba đóng góp: \textbf{(1)} mô hình định lượng tương tác \AxB; \textbf{(2)} kiến trúc kiểm ràng buộc tại một điểm: đơn mới, giao lại, đơn đổi qua cùng một phép đặt chỗ; \textbf{(3)} truy vết từ stakeholder tới kiểm thử.

@@ -1,0 +1,100 @@
+\chapter{Kiến trúc hiện trạng và kiến trúc đích}\label{ch:kientruc}
+
+Chương này đi qua sáu view của mô hình \code{lastmile.archimate} theo thứ tự pha TOGAF: Vision (V1), Business hiện trạng và đích (V2, V3), Application và Data (V4), Technology (V5). Phân tích khoảng cách giữa PL-0 và PL-3 được đặt cùng view V6 (Implementation \& Migration) ở Chương~\ref{ch:roadmap}. Mọi hình được vẽ từ chính file mô hình (\code{tools/gen-figures.mjs}), nên mã trên hình trùng với Archi, Camunda và prototype.
+
+\section{Tầm nhìn kiến trúc và view Motivation}\label{sec:vision}
+\textbf{Tầm nhìn.} \emph{Mỗi đơn của L\&T Express đi qua đúng một cửa sức chứa; mỗi lần giao lại có ngân sách và có khách hẹn trước; mỗi thay đổi trạng thái để lại dấu vết có người chịu trách nhiệm.} Ba vế ứng với ba nhóm Driver (A, B, CORE). Vế đầu áp dụng cho cả đơn giao lại, nên tương tác \AxB{} đã có sẵn trong phát biểu tầm nhìn.
+
+Hình~\ref{fig:motivation} đọc từ trên xuống. Tám stakeholder (SH-01..08, xếp hai hàng) gắn với ba Driver. Hai Assessment là kết luận định lượng của Chương~\ref{ch:boicanh}: AST-01 cho thấy thiếu hụt sức chứa xấp xỉ bằng khối lượng giao lại; AST-02 cho thấy khách hẹn lại dồn vào ca Tối nhỏ nhất. Cả hai đều \emph{influence} đồng thời GOAL-01 (A) và GOAL-02 (B). Đây là lý do hai biến thể được giải trong một kiến trúc. OUT-01 và OUT-02 là hai kết quả đo được, có số mục tiêu trong Bảng~\ref{tab:kpi}. R1--R4 hiện thực các kết quả và mục tiêu đó.
+
+Nguyên tắc và ràng buộc ở hàng dưới cùng là đầu vào của các ADR (Bảng~\ref{tab:motiv-adr}), nên mỗi quyết định ở Chương~\ref{ch:adr} truy ngược được về một phần tử Motivation.
+
+\begin{figure}[tbp]
+\centering
+\modelfig{archi-v1}{0.8\textheight}
+\caption{View V1 Motivation: từ stakeholder tới yêu cầu R1--R4, nguyên tắc và ràng buộc}\label{fig:motivation}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Phần tử Motivation dẫn tới quyết định kiến trúc}\label{tab:motiv-adr}
+\begin{tabularx}{\textwidth}{l Y l}
+\toprule
+\textbf{Phần tử} & \textbf{Hệ quả trên kiến trúc} & \textbf{Quyết định} \\
+\midrule
+PRI-01, CON-01, R1 & Ràng buộc sức chứa kiểm tại một điểm duy nhất là sổ DO-LEDGER; màn hình không tự kiểm & ADR-001 \\
+PRI-02, CON-02, R2 & Ngân sách, thời hạn, tỷ lệ dự phòng ca Tối là dữ liệu DO-POLICY, đổi qua AS-11 & ADR-002 \\
+AST-01, AST-02 & Đơn giao lại đặt chỗ trên cùng sổ với đơn mới; ca Tối có phần dự phòng & ADR-001, ADR-002 \\
+R4, NFR-B3 & Hàng chờ có chủ và hạn; tin hẹn lại không phụ thuộc thao tác của shipper & ADR-003 \\
+DRV-03, GOAL-03, R3 & Mỗi chuyển trạng thái ghi đúng một sự kiện, cùng giao dịch & ADR-004 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kiến trúc nghiệp vụ hiện trạng PL-0}\label{sec:baseline}
+Hình~\ref{fig:v2} mô tả cách L\&T Express làm việc hôm nay. Ba quy trình nối tiếp nhau đều dựa trên công cụ không có cấu trúc: điều phối chia đơn bằng bảng tính Excel (BL-04), shipper báo kết quả qua nhóm Zalo (BL-05), thủ kho ghi hàng hoàn vào sổ tay (BL-06). Mỗi quy trình gắn với đúng một Driver ở Chương~\ref{ch:boicanh}:
+\begin{itemize}
+\item BL-01 không có khái niệm sức chứa, nên ca Tối bị nhồi tới 128\% mà không ai thấy trước (DRV-01).
+\item BL-02 không có giới hạn chi phí, shipper giao lại tới 3 lần mà không báo trước (DRV-02).
+\item BL-03 làm mất dấu vết, nên không trả lời được ``đơn này đang ở đâu, ai giữ'' (DRV-03).
+\end{itemize}
+Điểm đáng chú ý là không có vai trò nào chịu trách nhiệm cho đơn \emph{đang chờ}. Đơn tràn ca hay đơn chờ khách chỉ tồn tại trong trí nhớ của người điều phối. Khoảng trống này dẫn tới R4.
+
+\begin{figure}[htbp]
+\centering
+\modelfig{archi-v2}{0.42\textheight}
+\caption{View V2 Business hiện trạng (PL-0)}\label{fig:v2}
+\end{figure}
+
+\section{Kiến trúc nghiệp vụ đích}\label{sec:target-business}
+Hình~\ref{fig:v3} là kiến trúc nghiệp vụ đích PL-3. Ba thay đổi chính so với PL-0:
+\begin{enumerate}
+\item \textbf{Ba quy trình khép thành vòng} BP-01 \(\to\) BP-02 \(\to\) BP-03 \(\to\) BP-01. Cạnh \emph{triggering} từ BP-03 về BP-01 là nơi biến thể B đổ ngược vào biến thể A: đơn hẹn lại phải đặt chỗ sức chứa như đơn mới. Ở PL-0 cạnh này không tồn tại, vì giao lại diễn ra ngoài mọi kế hoạch.
+\item \textbf{Hai vai trò mới có trách nhiệm rõ:} Chăm sóc khách hàng (ROLE-CSKH) nhận đơn khách không phản hồi sau 24h; Quản lý vận hành (ROLE-QL) quyết định ngoại lệ ngân sách trong 4h. Cùng với Điều phối viên là chủ của đơn tràn ca, ba vai trò này hiện thực R4.
+\item \textbf{Dịch vụ nghiệp vụ hướng ra ngoài:} BS-02 \emph{Hẹn lại lịch giao} phục vụ khách nhận; BS-03 \emph{Hoàn và đổi hàng} và BS-04 \emph{Tra cứu trạng thái đơn} phục vụ shop. BS-04 là câu trả lời trực tiếp cho DRV-03.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\modelfig{archi-v3}{0.45\textheight}
+\caption{View V3 Business đích: vai trò, quy trình và dịch vụ nghiệp vụ}\label{fig:v3}
+\end{figure}
+
+\section{Kiến trúc ứng dụng và dữ liệu}\label{sec:app}
+Hình~\ref{fig:v4} xếp ba cột từ trái sang phải: thành phần ứng dụng, dịch vụ ứng dụng, đối tượng dữ liệu. Có bảy thành phần nội bộ AC-01..07 và hai hệ thống bên ngoài. Mười ba dịch vụ AS-01..13 khớp 1--1 với endpoint của prototype (Phụ lục~\ref{app:api}). Ứng dụng shipper AC-04 chỉ \emph{dùng} ba dịch vụ AS-02, AS-03, AS-04, không chứa logic nghiệp vụ. Nhờ vậy, mọi kiểm tra điều kiện nằm phía máy chủ (PRI-01).
+
+Đọc hình theo các cạnh \emph{access} cho thấy ba đối tượng dữ liệu mang ràng buộc của hệ thống (Bảng~\ref{tab:do-rang-buoc}). Riêng DO-EVENT được mọi dịch vụ đổi trạng thái ghi vào. Để hình đọc được, các cạnh ghi DO-EVENT không vẽ ra; quy tắc này được kiểm bằng test ở Chương~\ref{ch:kiemchung}.
+
+\begin{table}[H]
+\centering
+\caption{Ba đối tượng dữ liệu mang ràng buộc kiến trúc}\label{tab:do-rang-buoc}
+\begin{tabularx}{\textwidth}{l l Y l}
+\toprule
+\textbf{Đối tượng} & \textbf{Được ghi bởi} & \textbf{Bất biến} & \textbf{ADR} \\
+\midrule
+DO-LEDGER & chỉ AS-01, AS-05 & \code{reservedNew + reservedRetry <= capacity}; đơn mới không dùng phần dự phòng ca Tối & 001 \\
+DO-POLICY, DO-BUDGET & AS-11; AS-04, AS-06 & Giao lại chỉ khi \code{limit - spent >= costPerAttempt}; mỗi đơn tối đa một ngoại lệ & 002 \\
+DO-EVENT & mọi lệnh đổi trạng thái & Chỉ thêm, không sửa; đúng 1 sự kiện mỗi chuyển trạng thái, 0 khi bị từ chối & 004 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hai cạnh giữa các thành phần thể hiện kiểu tích hợp. AC-EXT-01 \(\to\) AC-01 là luồng nhận lô đơn từ hệ thống bán hàng. AC-05 \(\to\) AC-06 là luồng sự kiện ``cần gửi liên kết hẹn'', đi bất đồng bộ qua hàng đợi theo ADR-003. Ngược lại, AS-05 đặt chỗ \emph{đồng bộ} trên DO-LEDGER, vì khách phải biết ngay mình được \code{BOOKED} hay \code{QUEUED}.
+
+\section{Kiến trúc công nghệ}\label{sec:tech}
+Hình~\ref{fig:v5} cho thấy các thành phần AC-01..07 chạy chung trên một cụm máy chủ ứng dụng (TN-01) dưới dạng một ứng dụng chia module, không tách thành microservice. Lý do là TC-3: đơn vị 3 quận với đội IT nhỏ không đủ người vận hành nhiều dịch vụ độc lập. Ranh giới module vẫn theo đúng AC, nên có thể tách sau nếu quy mô tăng (điều kiện xem xét lại của ADR-001).
+
+CSDL quan hệ (TN-02) giữ sổ sức chứa và nhật ký sự kiện trong cùng giao dịch (ADR-001, ADR-004). Hàng đợi sự kiện (TN-03) tách việc gửi tin và sắp tuyến khỏi lệnh của người dùng (ADR-003). Điện thoại shipper (TN-04) chỉ chạy giao diện; dịch vụ SMS/Zalo OA (TN-05) ở bên ngoài, lỗi cũng không làm hỏng thao tác của shipper.
+NFR-AV (99,5\% trong ca) đòi hỏi ít nhất hai bản sao ứng dụng trên TN-01 và CSDL có bản dự phòng. Prototype không kiểm được yêu cầu này. Tình huống shipper mất mạng thuộc biến thể VI-C, ngoài phạm vi của nhóm.
+
+\begin{figure}[!htb]
+\centering
+\modelfig{archi-v5}{0.33\textheight}
+\caption{View V5 Technology: hạ tầng triển khai}\label{fig:v5}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\modelfig{archi-v4}{0.86\textheight}
+\caption{View V4 Application Cooperation: thành phần, dịch vụ ứng dụng và đối tượng dữ liệu}\label{fig:v4}
+\end{figure}
