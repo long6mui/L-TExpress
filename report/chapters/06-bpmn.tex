@@ -8,7 +8,7 @@ Ba quy trình BP-01..03 trên view V3 được chi tiết hóa thành ba file BP
 \item \textbf{Mã.} Mỗi task, gateway và sự kiện mang mã ở glossary mục 2.2 và 2.5, ví dụ T-03.1 hay G-03.1. User task và service task ghi dịch vụ ứng dụng AS-xx mà nó gọi.
 \item \textbf{Rẽ nhánh.} Mọi rẽ nhánh có điều kiện đều đi qua exclusive gateway; không task nào có quá một luồng ra. Mỗi gateway rẽ nhánh có đúng một luồng mặc định (gạch chéo trên hình); các luồng còn lại có biểu thức điều kiện.
 \end{itemize}
-Các quy ước trên được kiểm tự động bằng \code{tools/check-models.mjs} (20.223 phép kiểm, 0 lỗi). Phạm vi kiểm gồm: thông tin \emph{incoming/outgoing} hai chiều, gateway có luồng mặc định, mọi nút đều tới được từ sự kiện bắt đầu, và hình không đè nhau.
+Các quy ước trên được kiểm tự động bằng \code{tools/check-models.mjs} (20.678 phép kiểm, 0 lỗi). Phạm vi kiểm gồm: thông tin \emph{incoming/outgoing} hai chiều, gateway có luồng mặc định, mọi nút đều tới được từ sự kiện bắt đầu, và hình không đè nhau.
 
 \section{BPMN-01: Lập kế hoạch ca và phân tuyến (A)}\label{sec:bpmn01}
 Quy trình có ba cửa vào (Hình~\ref{fig:bpmn01}):
@@ -36,7 +36,7 @@ Hai cửa đầu gộp ở M-01.1 rồi qua \textbf{T-01.2 Đặt chỗ sức ch
 \end{figure}
 
 \section{BPMN-02: Giao hàng và ghi POD}\label{sec:bpmn02}
-Shipper bắt đầu lần giao (T-02.1, AS-02). Hệ thống tăng \code{attemptCount}; từ lần giao thứ hai trở đi thì trừ ngân sách. Gateway G-02.1 \emph{Giao được không?} chia hai nhánh (Hình~\ref{fig:bpmn02}):
+Shipper nhận hàng (T-02.1, AS-02) rồi đi giao (T-02.6). Hệ thống tăng \code{attemptCount}; từ lần giao thứ hai trở đi thì trừ ngân sách. Gateway G-02.1 \emph{Giao được không?} chia hai nhánh (Hình~\ref{fig:bpmn02}):
 \begin{itemize}
 \item \textbf{Không giao được:} shipper ghi thất bại kèm mã lý do \code{RC-*} (T-02.3, AS-04), và quy trình chuyển sang BPMN-03 (EV-02.3).
 \item \textbf{Giao được:} G-02.2 \emph{Là đơn đổi?} kiểm loại đơn. Với đơn đổi, shipper phải thu kiện cũ và quét mã (T-02.4) trước khi ghi POD (T-02.2, AS-03). Đơn thường đi thẳng tới T-02.2.
@@ -47,9 +47,9 @@ Sau khi ghi POD, gateway G-02.3 \emph{Có kiện thu hồi?} tách đơn đổi 
 \item EV-02.4 \emph{Đơn đổi đã giao, kiện thu hồi đã nhập kho} cho đơn đổi.
 \end{itemize}
 
-Hết ca mà chưa nhận hàng thì timer biên EV-02.5 ngắt T-02.1, đơn về hàng chờ (\#16, EV-02.6 rồi EV-01.3). Không có lần giao nên không trừ ngân sách: ca quá tải (A) không thành giao thất bại (B).
+Hết ca có hai timer biên. Chưa nhận hàng: EV-02.5 ngắt T-02.1, đơn về hàng chờ (\#16), không trừ ngân sách, nên ca quá tải (A) không thành giao thất bại (B). Đang giao chưa báo kết quả: EV-02.7 \emph{không ngắt} (viền đứt) giao đơn cho điều phối đối soát, hạn đầu ca kế (\#17); kiện có thể đã giao mà quên ghi nên không tự đánh thất bại.
 
-Nếu rẽ nhánh thẳng từ T-02.2 thay vì qua G-02.3, đơn đổi có thể kết thúc mà không qua nhánh nhập kho; vì vậy quy ước rẽ nhánh không chỉ là thẩm mỹ. R3 thể hiện trên quy trình ở hai chỗ. Thứ nhất, không có đường nào tới trạng thái đã giao mà không qua T-02.2. Thứ hai, đơn đổi không có đường nào tới T-02.2 mà không qua T-02.4. Prototype từ chối hai trường hợp vi phạm bằng \code{ERR_POD_REQUIRED} và \code{ERR_COLLECT_REQUIRED}.
+Rẽ nhánh thẳng từ T-02.2 thay vì qua G-02.3 thì đơn đổi có thể kết thúc mà bỏ qua nhập kho, nên quy ước rẽ nhánh không chỉ là thẩm mỹ. R3 hiện ở hai chỗ: không đường nào tới trạng thái đã giao mà không qua T-02.2, và đơn đổi không tới được T-02.2 nếu chưa qua T-02.4; prototype chặn hai vi phạm bằng \code{ERR_POD_REQUIRED} và \code{ERR_COLLECT_REQUIRED}.
 
 \section{BPMN-03: Xử lý giao thất bại (B, \AxB)}\label{sec:bpmn03}
 \textbf{Đánh giá chính sách.} Quy trình nhiều quyết định nhất (Hình~\ref{fig:bpmn03}) mở đầu bằng business rule task T-03.1 \emph{Đánh giá chính sách giao lại} chạy ngay sau khi ghi thất bại, cùng giao dịch với AS-04 (ADR-003). Sau đó có hai gateway nối tiếp:
@@ -57,9 +57,9 @@ Nếu rẽ nhánh thẳng từ T-02.2 thay vì qua G-02.3, đơn đổi có th�
 \item G-03.3 \emph{Khách từ chối nhận?} tách lý do \code{RC-REFUSED} đi thẳng tới yêu cầu hoàn, không dùng ngân sách;
 \item G-03.1 \emph{Còn ngân sách giao lại?} so \code{limit - spent} với \code{costPerAttempt} (R2).
 \end{itemize}
-Hai gateway này tách bạch hai câu hỏi khác nhau: lý do thất bại có cho phép giao lại không, và có đủ tiền để giao lại không.
+Hai gateway tách hai câu hỏi: lý do có cho giao lại không, và có đủ tiền không.
 
-\textbf{Nhánh còn ngân sách.} T-03.2 gửi liên kết hẹn lại cho khách (send task, AC-06). Trang hẹn chỉ hiện các ca còn chỗ cho đơn giao lại. Event-based gateway E-03.1 sau đó chờ một trong hai sự kiện:
+\textbf{Nhánh còn ngân sách.} T-03.2 gửi liên kết hẹn lại (send task, AC-06); trang hẹn chỉ hiện ca còn chỗ cho đơn giao lại. Event-based gateway E-03.1 chờ một trong hai sự kiện:
 \begin{itemize}
 \item \textbf{khách chọn ca (EV-03.2):} kết thúc ở EV-03.5 với kết quả \code{BOOKED} hoặc \code{QUEUED};
 \item \textbf{quá 24h không phản hồi (EV-03.3):} CSKH gọi khách (T-03.3). Gateway G-03.4 \emph{Liên hệ được khách?} quyết định hẹn qua CSKH (EV-03.6) hay yêu cầu hoàn.
@@ -91,6 +91,7 @@ Hai gateway này tách bạch hai câu hỏi khác nhau: lý do thất bại có
 14 & AWAITING\_DECISION \(\to\) RETURN\_REQUESTED & G-03.2, EV-03.4 & Không duyệt hoặc quá hạn 4h & R2, R4 \\
 15 & RETURN\_REQUESTED \(\to\) RETURNED & T-03.6 & Có số biên nhận kho & R3 \\
 16 & ASSIGNED \(\to\) PENDING\_REASSIGN & EV-02.5 & Hết ca, chưa nhận hàng & R1, R4 \\
+17 & OUT\_FOR\_DELIVERY (đổi chủ) & EV-02.7 & Hết ca, chưa báo kết quả; chủ = điều phối & R4 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -106,4 +107,4 @@ Hai gateway này tách bạch hai câu hỏi khác nhau: lý do thất bại có
 \end{figure}
 
 \section{Đối chiếu quy trình với trạng thái đơn}\label{sec:trangthai}
-Bảng~\ref{tab:chuyentrangthai} đặt 16 chuyển trạng thái của DO-ORDER cạnh bước BPMN gây ra chúng; mỗi dòng là một nhánh test. Trạng thái chờ có chủ và hạn ngay khi đơn vào (\#2, \#7, \#10, \#11, \#16), nên R4 đúng theo cấu trúc; hai đường vào ASSIGNED (\#1, \#9) đều ghi DO-LEDGER (R1).
+Bảng~\ref{tab:chuyentrangthai} đặt 17 chuyển trạng thái của DO-ORDER cạnh bước BPMN gây ra chúng; mỗi dòng là một nhánh test. Trạng thái chờ có chủ và hạn ngay khi đơn vào (\#2, \#7, \#10, \#11, \#16, \#17), nên R4 đúng theo cấu trúc; hai đường vào ASSIGNED (\#1, \#9) đều ghi DO-LEDGER (R1).

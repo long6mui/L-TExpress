@@ -17,7 +17,7 @@ export const STATUSES = [
 ];
 export const TERMINAL = new Set(['DELIVERED', 'RETURNED']);
 
-/** 16 chuyển trạng thái (glossary mục 5.1). `by` là lệnh hoặc bước BPMN gây ra chuyển. */
+/** 17 chuyển trạng thái (glossary mục 5.1). `by` là lệnh hoặc bước BPMN gây ra chuyển. */
 export const TRANSITIONS = {
   1: { from: ['CREATED', 'PENDING_REASSIGN'], to: 'ASSIGNED', by: 'AS-01', type: 'SHIFT_ASSIGNED' },
   2: { from: ['CREATED'], to: 'PENDING_REASSIGN', by: 'AS-01', type: 'SHIFT_OVERFLOW_QUEUED' },
@@ -35,6 +35,7 @@ export const TRANSITIONS = {
   14: { from: ['AWAITING_DECISION'], to: 'RETURN_REQUESTED', by: 'AS-07', type: 'RETURN_REQUESTED' },
   15: { from: ['RETURN_REQUESTED'], to: 'RETURNED', by: 'AS-08', type: 'RETURN_RECEIVED' },
   16: { from: ['ASSIGNED'], to: 'PENDING_REASSIGN', by: 'timer', type: 'SHIFT_ENDED_REQUEUED' },
+  17: { from: ['OUT_FOR_DELIVERY'], to: 'OUT_FOR_DELIVERY', by: 'timer', type: 'SHIFT_ENDED_UNREPORTED' },
 };
 
 /** Vai trò người dùng (header X-Role) và vai trò được gọi từng Application Service (glossary mục 3.2). */
@@ -460,12 +461,14 @@ export function updatePolicy(s, ctx, body = {}) {
   return { policyVersion: s.policyVersion, policy: s.policy, ledgers: s.shiftOrder.map((id) => s.ledgers[id]) };
 }
 
-// ---------------------------------------------------------------- Đồng hồ giả lập và bộ hẹn giờ (#11, #12, #14, #16)
+// ---------------------------------------------------------------- Đồng hồ giả lập và bộ hẹn giờ (#11, #12, #14, #16, #17)
 
-/** Thời điểm bộ hẹn giờ của đơn sẽ chạy: hạn xử lý (#11, #12, #14) hoặc giờ hết ca của đơn chưa nhận hàng (#16). */
+/** Thời điểm bộ hẹn giờ của đơn sẽ chạy: hạn xử lý (#11, #12, #14) hoặc giờ hết ca (#16 chưa nhận hàng, #17 đang giao chưa có kết quả). */
 function dueAt(s, o) {
   if (o.status === 'AWAITING_RESCHEDULE' || o.status === 'AWAITING_DECISION') return o.deadline;
   if (o.status === 'ASSIGNED') return s.shifts[o.shiftId].end;
+  // #17 chạy một lần: sau khi chuyển cho điều phối thì owner không còn là courier
+  if (o.status === 'OUT_FOR_DELIVERY' && o.owner === 'courier') return s.shifts[o.shiftId].end;
   return null;
 }
 
@@ -477,26 +480,71 @@ function fireTimer(s, o) {
     return move(s, o, 16, SYSTEM, { owner: 'dispatcher', deadline: nextSlotStart(sh.slot, sh.end), shiftId: null, preferredSlot: sh.slot },
       { shiftId: sh.id, kind: kindOf(o), reason: 'SHIFT_ENDED' });
   }
+  if (o.status === 'OUT_FOR_DELIVERY') {
+    // #17 hết ca mà đơn đang giao chưa có POD hay thất bại: giữ trạng thái, điều phối nhận trách nhiệm đối soát với shipper.
+    // Không đổi attemptCount, ngân sách hay sổ ca; shipper vẫn ghi kết quả (AS-03, AS-04) để đóng đơn.
+    const sh = s.shifts[o.shiftId];
+    const att = currentAttempt(s, o.id);
+    return move(s, o, 17, SYSTEM, { owner: 'dispatcher', deadline: nextSlotStart('ANY', sh.end) },
+      { shiftId: sh.id, no: att?.no ?? o.attemptCount, courierId: att?.courierId ?? null, reason: 'SHIFT_ENDED' });
+  }
   if (o.status === 'AWAITING_DECISION') return toReturnRequested(s, o, 14, SYSTEM, { decision: 'TIMEOUT', timeoutH: s.policy.decisionTimeoutH });
   if (o.owner === 'customer') return move(s, o, 11, SYSTEM, { owner: 'care', deadline: addHours(s.now, s.policy.rescheduleTimeoutH) }, { from: 'customer', to: 'care' });
   return toReturnRequested(s, o, 12, SYSTEM, { reason: 'NO_CONTACT' });
 }
 
-/** Tua đồng hồ tới `to`, chạy lần lượt mọi hạn xử lý đến hạn theo thứ tự thời gian. */
+/** Hàng đợi ưu tiên nhỏ (min-heap) theo (thời điểm, mã đơn): lấy đồng hồ đến hạn sớm nhất trong O(log n). */
+function timerQueue() {
+  const h = [];
+  const less = (a, b) => a.t < b.t || (a.t === b.t && a.id < b.id);
+  const swap = (i, j) => { [h[i], h[j]] = [h[j], h[i]]; };
+  return {
+    get size() { return h.length; },
+    push(x) {
+      h.push(x);
+      for (let i = h.length - 1; i > 0;) { const p = (i - 1) >> 1; if (!less(h[i], h[p])) break; swap(i, p); i = p; }
+    },
+    pop() {
+      const top = h[0];
+      const last = h.pop();
+      if (h.length) {
+        h[0] = last;
+        for (let i = 0; ;) {
+          const l = 2 * i + 1, r = l + 1;
+          let m = i;
+          if (l < h.length && less(h[l], h[m])) m = l;
+          if (r < h.length && less(h[r], h[m])) m = r;
+          if (m === i) break;
+          swap(i, m); i = m;
+        }
+      }
+      return top;
+    },
+  };
+}
+
+/**
+ * Tua đồng hồ tới `to`, chạy lần lượt mọi hạn xử lý đến hạn theo thứ tự (thời điểm, mã đơn).
+ * Mỗi lần chạy chỉ đổi chính đơn đó, nên chỉ cần tính lại hạn của đơn vừa chạy (ví dụ #11 sinh hạn +24h)
+ * và đưa lại vào hàng đợi: tổng chi phí O(n log n) thay vì quét toàn bộ đơn sau mỗi lần chạy.
+ */
 export function advanceClock(s, to) {
   if (!isTime(to)) fail('ERR_BAD_REQUEST', 'Thời điểm phải có dạng YYYY-MM-DDTHH:mm');
   if (to < s.now) fail('ERR_BAD_REQUEST', `Không lùi đồng hồ (${s.now} → ${to})`);
+  const q = timerQueue();
+  for (const o of Object.values(s.orders)) {
+    const t = dueAt(s, o);
+    if (t && t <= to) q.push({ t, id: o.id });
+  }
   const fired = [];
-  for (;;) {
-    let due = null;
-    let at = null;
-    for (const o of Object.values(s.orders)) {
-      const t = dueAt(s, o);
-      if (t && t <= to && (!due || t < at || (t === at && o.id < due.id))) { due = o; at = t; }
-    }
-    if (!due) break;
-    if (at > s.now) s.now = at;
-    fired.push(fireTimer(s, due));
+  while (q.size) {
+    const { t, id } = q.pop();
+    const o = s.orders[id];
+    if (dueAt(s, o) !== t) continue; // mục cũ: hạn của đơn đã đổi
+    if (t > s.now) s.now = t;
+    fired.push(fireTimer(s, o));
+    const next = dueAt(s, o);
+    if (next && next <= to) q.push({ t: next, id });
   }
   s.now = to;
   return { now: s.now, fired };

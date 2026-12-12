@@ -426,10 +426,11 @@ function checkBpmn(spec) {
     ok(n.name === (isMerge ? '' : expectName(n.id)), where, `tên "${n.name}" khác glossary`);
     const defs = n.node.children.map(local);
     let want = BPMN_TYPE[g.type];
-    const boundary = /^Timer boundary event \(trên (\S+)\)$/.exec(g.type);
+    const boundary = /^Timer boundary event( không ngắt)? \(trên (\S+)\)$/.exec(g.type);
     if (boundary) {
       want = ['boundaryEvent', 'timer'];
-      ok(n.node.attrs.attachedToRef === boundary[1], where, `phải gắn vào ${boundary[1]}`);
+      ok(n.node.attrs.attachedToRef === boundary[2], where, `phải gắn vào ${boundary[2]}`);
+      ok(n.node.attrs.cancelActivity === (boundary[1] ? 'false' : 'true'), where, `cancelActivity phải là ${boundary[1] ? 'false (không ngắt)' : 'true (ngắt)'}`);
       ok(n.inc.length === 0, where, 'boundary event không được có luồng vào');
     }
     if (!ok(!!want, where, `loại BPMN "${g.type}" chưa có trong bảng ánh xạ`)) continue;

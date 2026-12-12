@@ -75,7 +75,7 @@ const ERR_SHORT = {
   ERR_EXCHANGE_EXISTS: 'đơn đã có đơn đổi', ERR_RECEIPT_REQUIRED: 'thiếu mã phiếu nhập kho', ERR_NOT_FOUND: 'không tìm thấy', ERR_BAD_REQUEST: 'thông tin chưa hợp lệ',
 };
 // Chỉ hiện khi bật "Chi tiết kỹ thuật": số chuyển trạng thái → dịch vụ ứng dụng
-const TRANSITION_AS = { 1: 'AS-01', 2: 'AS-01', 3: 'AS-02', 4: 'AS-03', 5: 'AS-04', 6: 'T-03.1', 7: 'T-03.1', 8: 'AS-07', 9: 'AS-05', 10: 'AS-05', 11: 'hẹn giờ', 12: 'AS-07', 13: 'AS-06', 14: 'AS-07', 15: 'AS-08', 16: 'hẹn giờ hết ca', EXCHANGE_CREATED: 'AS-13', COLLECT_RECEIVED: 'AS-08' };
+const TRANSITION_AS = { 1: 'AS-01', 2: 'AS-01', 3: 'AS-02', 4: 'AS-03', 5: 'AS-04', 6: 'T-03.1', 7: 'T-03.1', 8: 'AS-07', 9: 'AS-05', 10: 'AS-05', 11: 'hẹn giờ', 12: 'AS-07', 13: 'AS-06', 14: 'AS-07', 15: 'AS-08', 16: 'hẹn giờ hết ca', 17: 'hẹn giờ hết ca', EXCHANGE_CREATED: 'AS-13', COLLECT_RECEIVED: 'AS-08' };
 const SC_TEXT = {
   S1: ['Giao thành công và đổi hàng 1–1', 'Shipper phải có mã OTP hoặc ảnh tại cửa mới xác nhận được giao thành công. Sau đó shop yêu cầu đổi hàng: shipper giao đơn đổi phải quét kiện cũ thu hồi, và kiện cũ chỉ được ghi nhận về kho khi có phiếu nhập kho.'],
   S2: ['Ca giao kín chỗ', 'Ca Sáng 15/12 chỉ có 5 chỗ. Đơn thứ 6 không bị nhét vượt tải mà vào danh sách chờ xếp lại, có người phụ trách và hạn xử lý. Điều phối xếp nó sang Ca Chiều còn chỗ.'],
@@ -421,8 +421,18 @@ function viewDispatcher() {
       <td>${dueCell(o.deadline)}</td>
       <td><div class="row"><select id="sel-${o.id}" data-keep="1" aria-label="Chọn ca cho ${o.id}">${opts(o)}</select><button class="btn sm primary" data-act="assign" data-id="${o.id}">Xếp ca</button></div></td></tr>`).join('');
   const nPick = ui.picked.size;
+  // Đơn đang giao mà ca đã hết, shipper chưa báo kết quả (#17): Điều phối gọi shipper để chốt
+  const unreported = orders().filter((o) => o.status === 'OUT_FOR_DELIVERY' && o.owner === 'dispatcher');
+  const lastAttempt = (id) => ui.st.attempts.filter((a) => a.orderId === id).at(-1);
+  const unreportedCard = unreported.length ? `<div class="card section">
+      <div class="card-h"><h3>Hết ca nhưng chưa báo kết quả <span class="badge hot">${unreported.length}</span></h3><span class="muted small">Gọi shipper chốt: đã giao (nhập OTP hoặc ảnh) hay giao không thành công</span>${tech(chip('#17 · R4'))}</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ca</th><th>Shipper</th><th>Lần giao</th><th>Hạn đối soát</th></tr></thead><tbody>${unreported.map((o) => {
+        const a = lastAttempt(o.id);
+        return `<tr data-oid="${o.id}" class="hl-row"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span>${esc(o.address)}</span></td><td class="nowrap">${shiftName(o.shiftId)}</td><td>${esc(a?.courierId ?? '—')}</td><td>${o.attemptCount}</td><td>${dueCell(o.deadline)}</td></tr>`;
+      }).join('')}</tbody></table></div></div>` : '';
   return `<div class="page-h"><div><h2>Điều phối giao hàng</h2><div class="sub">${all.length ? `${all.length} đơn đang chờ xếp ca` : 'Tất cả đơn đã được xếp ca'} · ${ui.st.shifts.filter((s) => s.end > ui.st.now).length} ca còn mở</div></div>${legend}</div>
     ${shiftBoard({ routes: true })}
+    ${unreportedCard}
     <div class="card section">
       <div class="card-h"><h3>Đơn chờ xếp ca <span class="badge ${all.some((o) => o.status === 'PENDING_REASSIGN') ? 'hot' : ''}">${all.length}</span></h3>
         <div class="filters">${Object.entries(F).map(([k, [l, f]]) => `<button class="fchip ${ui.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${l}<span class="n">${all.filter(f).length}</span></button>`).join('')}</div></div>
@@ -658,7 +668,7 @@ function viewManager() {
   const kpi = k?.ok ? `<div class="tiles" id="kpiTiles">
       ${tile('Tỷ lệ giao thành công lần đầu', pct(k.fadr.value), k.fadr.value === null ? 'Chưa có lượt giao đầu nào kết thúc' : `${k.fadr.firstDelivered}/${k.fadr.firstAttempts} đơn giao được ngay lần đầu · mục tiêu ≥ 90%`, k.fadr.value === null ? '' : k.fadr.value >= 0.9 ? 'good' : 'bad', 'NFR-B2 · FADR')}
       ${tile('Kiểm soát tải trọng ca', k.r1Violations ? `${k.r1Violations} ca vượt tải` : 'An toàn', k.r1Violations ? 'Có ca nhận quá số chỗ' : 'Không ca nào nhận quá số chỗ của ca', k.r1Violations ? 'bad' : 'good', 'R1 · NFR-A1')}
-      ${tile('Đơn tồn chờ xếp lại', k.overflow.pending, `Sáng ${k.overflow.bySlot.SANG} · Chiều ${k.overflow.bySlot.CHIEU} · Tối ${k.overflow.bySlot.TOI} · Linh hoạt ${k.overflow.bySlot.ANY}${k.overflow.overdue ? ` · <b class="overdue">${k.overflow.overdue} quá hạn</b>` : ''}`, k.overflow.overdue ? 'bad' : k.overflow.pending ? 'mid' : 'good', 'R4 · NFR-A3')}
+      ${tile('Đơn tồn chờ xếp lại', k.overflow.pending, `Sáng ${k.overflow.bySlot.SANG} · Chiều ${k.overflow.bySlot.CHIEU} · Tối ${k.overflow.bySlot.TOI} · Linh hoạt ${k.overflow.bySlot.ANY}${k.overflow.overdue ? ` · <b class="overdue">${k.overflow.overdue} quá hạn</b>` : ''}${k.unreported.count ? ` · <b class="${k.unreported.overdue ? 'overdue' : ''}">${k.unreported.count} đơn hết ca chưa báo kết quả${k.unreported.overdue ? `, ${k.unreported.overdue} quá hạn` : ''}</b>` : ''}`, k.overflow.overdue || k.unreported.overdue ? 'bad' : k.overflow.pending || k.unreported.count ? 'mid' : 'good', 'R4 · NFR-A3')}
       ${tile('Đáp ứng đúng khung giờ hẹn', pct(k.rescheduleSlotMatch.value), k.rescheduleSlotMatch.value === null ? 'Chưa có đơn hẹn lại nào được xếp ca' : `${k.rescheduleSlotMatch.matched}/${k.rescheduleSlotMatch.placed} lần xếp đúng buổi khách chọn · mục tiêu ≥ 90%`, k.rescheduleSlotMatch.value === null ? '' : k.rescheduleSlotMatch.value >= 0.9 ? 'good' : 'bad', 'NFR-AB1')}
       ${tile('Chi phí giao lại phát sinh', money(k.retryCost.total), `${k.retryCost.ordersWithRetry} đơn · cao nhất ${money(k.retryCost.max)}/đơn${k.retryCost.overBudget ? ` · <b class="overdue">${k.retryCost.overBudget} vượt định mức</b>` : ' · không đơn nào vượt định mức'}${k.retryCost.exceptionsApproved ? ` · ${k.retryCost.exceptionsApproved} lần duyệt thêm` : ''}`, k.retryCost.overBudget ? 'bad' : 'good', 'NFR-B1')}
       ${tile('Đơn hoàn kho', k.returns.returned, `${k.returns.requested} đơn đang chờ nhập kho hoàn · ${k.awaiting.reschedule} đơn chờ khách hẹn lại`, '', 'AS-10')}
@@ -749,7 +759,7 @@ function viewCourierMobile() {
   const chips = [['all', 'Cả ca'], ...districts.map((d) => [d, `Tuyến ${DISTRICT[d] ?? d}`])]
     .map(([d, l]) => `<button class="fchip ${ui.routeFilter === d ? 'on' : ''}" data-act="routeFilter" data-f="${d}">${l}<span class="n">${nIn(d)}</span></button>`).join('');
   const banner = ended
-    ? `<div class="banner done"><span class="ico">🏁</span><div class="txt"><b>${shiftName(sh)} đã kết thúc</b>Nộp hàng cầm về cho Thủ kho.</div></div>`
+    ? `<div class="banner done"><span class="ico">🏁</span><div class="txt"><b>${shiftName(sh)} đã kết thúc</b>${active.some((o) => o.status === 'OUT_FOR_DELIVERY') ? `Còn ${active.filter((o) => o.status === 'OUT_FOR_DELIVERY').length} đơn chưa báo kết quả, Điều phối sẽ gọi đối soát: ghi kết quả ngay bên dưới. ` : ''}Nộp hàng cầm về cho Thủ kho.</div></div>`
     : isRunning
       ? `<div class="banner run"><span class="ico">🟢</span><div class="txt"><b>Đang trong ${shiftName(sh)}</b>Kết thúc lúc ${hm(sh.end)}</div></div>`
       : `<div class="banner wait"><span class="ico">⏰</span><div class="txt"><b>${shiftName(sh)} bắt đầu lúc ${hm(sh.start)}</b>${dm(sh.start) !== dm(now) ? `Ngày ${dm(sh.start)} · ` : ''}Chờ Điều phối bắt đầu ca. Màn hình tự cập nhật.</div></div>`;
@@ -1014,6 +1024,7 @@ function eventText(e, viewId) {
     case 14: return [d.decision === 'TIMEOUT' ? `Quá hạn duyệt ${d.timeoutH} giờ, tự động chuyển hoàn về shop` : `Quản lý từ chối giao thêm, chuyển hoàn về shop${d.note ? ` ("${d.note}")` : ''}`, 'err'];
     case 15: return [`Hàng hoàn đã nhập kho · phiếu ${d.receiptNo}`, 'ok'];
     case 16: return [`${shiftName(d.shiftId)} đã kết thúc mà shipper chưa nhận hàng, đơn về danh sách chờ xếp lại ca (ưu tiên buổi ${(SLOT_NAME[shiftById(d.shiftId)?.slot] ?? '').toLowerCase()}, không tính là lượt giao)`, 'warn'];
+    case 17: return [`${shiftName(d.shiftId)} đã kết thúc mà shipper${d.courierId ? ` ${d.courierId}` : ''} chưa báo kết quả lần giao ${d.no}, chuyển Điều phối đối soát (đơn vẫn đang giao, không tính thêm lượt)`, 'warn'];
     case 'EXCHANGE_CREATED': return [e.orderId === viewId ? `Shop yêu cầu đổi hàng, tạo đơn đổi ${d.exchangeOrderId}` : `Đơn đổi hàng được tạo từ đơn ${e.orderId}`, 'info'];
     case 'COLLECT_RECEIVED': return [`Kiện hàng cũ ${d.collectId} đã nhập kho · phiếu ${d.receiptNo}`, 'ok'];
     default: return [e.type, 'info'];
@@ -1246,7 +1257,7 @@ function clockToast(b, extra = '') {
   });
   const actions = [];
   for (const e of b.fired ?? []) {
-    const tab = e.toStatus === 'RETURN_REQUESTED' ? 'kho' : e.transition === 16 ? 'dieuphoi' : 'cskh';
+    const tab = e.toStatus === 'RETURN_REQUESTED' ? 'kho' : e.transition === 16 || e.transition === 17 ? 'dieuphoi' : 'cskh';
     if (!actions.some((a) => a.tab === tab)) actions.push({ tab, focus: { orders: b.fired.map((x) => x.orderId) } });
   }
   return { kind: lines.length ? 'warn' : 'info', title: `Giờ hệ thống: ${when(b.now)}${sh ? ` · ${shiftName(sh)} bắt đầu` : ''}${extra}`, text: lines.length ? `Việc tới hạn được xử lý tự động:${lines.join('')}` : '', actions };

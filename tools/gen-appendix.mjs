@@ -43,7 +43,7 @@ function write(name, header, body) {
 // ---------------------------------------------------------------- A
 const gl = sections(read('docs/glossary.md'));
 const inD = startsWith(['3.2', '5.2']);
-const inCh6 = startsWith(['5.1']); // 16 chuyển trạng thái đã in ở Bảng 6.1
+const inCh6 = startsWith(['5.1']); // 17 chuyển trạng thái đã in ở Bảng 6.1
 const glA = gl.filter((s) => !inD(s) && !inCh6(s)).map((s) => s.body).join('\n');
 const gd = sections(read('docs/assumptions.md')).filter(startsWith(['2.'])).map((s) => s.body).join('\n');
 write('app-a.tex', 'docs/glossary.md, docs/assumptions.md mục 2', [
@@ -78,7 +78,7 @@ const total = SCENARIOS.reduce((a, s) => a + s.steps.length, 0);
 write('app-e.tex', 'README.md và prototype/public/scenarios.js', [
   '\\section*{Cài đặt và chạy}',
   'Chỉ cần Node.js 18 trở lên; prototype không có thư viện ngoài nên không cần \\texttt{npm install}.',
-  verb(['cd prototype', 'node server.js        # http://localhost:3000 (đổi cổng: PORT=3001)', 'node --test           # 64 phép thử: miền, API, benchmark NFR-A2, đồng bộ, mã QR']),
+  verb(['cd prototype', 'node server.js        # http://localhost:3000 (đổi cổng: PORT=3001)', 'node --test           # 66 phép thử: miền, API, benchmark NFR-A2, đồng bộ, mã QR']),
   conv(runBullets),
   '\\section*{Demo trên điện thoại}',
   // khối ``` thành quote đơn cách; bỏ emoji (phông Times New Roman không có glyph)
