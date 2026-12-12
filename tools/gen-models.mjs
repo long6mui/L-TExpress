@@ -427,21 +427,26 @@ export const BPMN_SPECS = [
   },
   {
     file: 'BPMN-02-giao-hang-pod.bpmn', bp: 'BP-02', ext: 'ACT-KH',
+    // khe T-02.6 → G-02.1 đủ rộng để nhãn timer EV-02.7 (dưới T-02.6) không chạm luồng xuống T-02.3
+    minStep: { 3: 320 },
     lanes: [{ code: 'ROLE-SP', rows: 3 }, { code: 'ROLE-KHO', rows: 2 }],
     nodes: [
       // T-02.4 (thu hồi kiện cũ) đứng ngay dưới cổng gộp M-02.1 nên nhánh đơn đổi không cần cột riêng
-      ['EV-02.1', 'start', 'ROLE-SP', 0, 0], ['T-02.1', 'userTask', 'ROLE-SP', 0, 1], ['G-02.1', 'xor', 'ROLE-SP', 0, 2],
-      ['G-02.2', 'xor', 'ROLE-SP', 0, 3], ['M-02.1', 'xor', 'ROLE-SP', 0, 4], ['T-02.2', 'userTask', 'ROLE-SP', 0, 5],
-      ['G-02.3', 'xor', 'ROLE-SP', 0, 6], ['EV-02.2', 'end', 'ROLE-SP', 0, 7],
-      ['T-02.4', 'userTask', 'ROLE-SP', 1, 4],
-      ['T-02.3', 'userTask', 'ROLE-SP', 2, 2], ['EV-02.3', 'end', 'ROLE-SP', 2, 3],
-      ['T-02.5', 'userTask', 'ROLE-KHO', 0, 6], ['EV-02.4', 'end', 'ROLE-KHO', 1, 6],
+      ['EV-02.1', 'start', 'ROLE-SP', 0, 0], ['T-02.1', 'userTask', 'ROLE-SP', 0, 1], ['T-02.6', 'userTask', 'ROLE-SP', 0, 2],
+      ['G-02.1', 'xor', 'ROLE-SP', 0, 3], ['G-02.2', 'xor', 'ROLE-SP', 0, 4], ['M-02.1', 'xor', 'ROLE-SP', 0, 5],
+      ['T-02.2', 'userTask', 'ROLE-SP', 0, 6], ['G-02.3', 'xor', 'ROLE-SP', 0, 7], ['EV-02.2', 'end', 'ROLE-SP', 0, 8],
+      ['T-02.4', 'userTask', 'ROLE-SP', 1, 5],
+      ['T-02.3', 'userTask', 'ROLE-SP', 2, 3], ['EV-02.3', 'end', 'ROLE-SP', 2, 4],
+      ['T-02.5', 'userTask', 'ROLE-KHO', 0, 7], ['EV-02.4', 'end', 'ROLE-KHO', 1, 7],
       // #16: hết ca mà shipper chưa nhận hàng thì ngắt T-02.1, đơn về hàng chờ phân lại của BP-01
       ['EV-02.5', 'boundaryTimer', 'ROLE-SP', 0, 1, { attachedTo: 'T-02.1', date: '${shiftEnd}' }],
       ['EV-02.6', 'end', 'ROLE-SP', 1, 0],
+      // #17: hết ca mà đơn đang giao chưa có kết quả thì báo điều phối; timer không ngắt nên T-02.6 vẫn tiếp tục
+      ['EV-02.7', 'boundaryTimer', 'ROLE-SP', 0, 2, { attachedTo: 'T-02.6', date: '${shiftEnd}', nonInterrupting: true }],
+      ['EV-02.8', 'end', 'ROLE-SP', 1, 2],
     ],
     flows: [
-      ['EV-02.1', 'T-02.1'], ['T-02.1', 'G-02.1'],
+      ['EV-02.1', 'T-02.1'], ['T-02.1', 'T-02.6'], ['T-02.6', 'G-02.1'],
       ['G-02.1', 'G-02.2', { name: 'Giao được', cond: '${delivered}' }],
       ['G-02.1', 'T-02.3', { name: 'Không giao được', def: true }],
       ['G-02.2', 'T-02.4', { name: 'Đơn đổi', cond: "${orderType == 'EXCHANGE'}" }],
@@ -452,6 +457,7 @@ export const BPMN_SPECS = [
       ['G-02.3', 'T-02.5', { name: 'Có (đơn đổi)', cond: '${collectedParcelId != null}' }],
       ['T-02.3', 'EV-02.3'], ['T-02.5', 'EV-02.4'],
       ['EV-02.5', 'EV-02.6', { mode: 'vh' }],
+      ['EV-02.7', 'EV-02.8', { mode: 'vh' }],
     ],
     msgs: [['ACT-KH', 'T-02.2', 'Mã OTP']],
   },
@@ -715,7 +721,7 @@ function bpmnXml(spec) {
   o.push('    </bpmn:laneSet>');
   for (const n of nodes.values()) {
     const a = { id: n.id, name: n.name, default: n.default };
-    if (n.kind === 'boundaryTimer') Object.assign(a, { attachedToRef: n.opt.attachedTo, cancelActivity: 'true' });
+    if (n.kind === 'boundaryTimer') Object.assign(a, { attachedToRef: n.opt.attachedTo, cancelActivity: n.opt.nonInterrupting ? 'false' : 'true' });
     o.push(`    <bpmn:${n.tag}${attrs(a)}>`);
     for (const f of n.inc) o.push(`      <bpmn:incoming>${f}</bpmn:incoming>`);
     for (const f of n.out) o.push(`      <bpmn:outgoing>${f}</bpmn:outgoing>`);

@@ -38,11 +38,11 @@ Bản demo chạy trên gói miễn phí của Render. Dịch vụ ngủ sau kho
 | Sản phẩm | File | Ghi chú |
 |---|---|---|
 | Báo cáo | [`report/main.pdf`](report/main.pdf) | 35 trang phần chính, phụ lục A–E; nguồn LaTeX trong `report/` |
-| Slide bảo vệ | [`slides/Slide-bao-ve.pptx`](slides/Slide-bao-ve.pptx) | 12 slide 16:9; ảnh xem nhanh trong `slides/png/` |
+| Slide bảo vệ | [`slides/Slide-bao-ve.pptx`](slides/Slide-bao-ve.pptx) | 32 slide 16:9, 6 phần theo barem, bài nói trong Notes; ảnh xem nhanh trong `slides/png/` |
 | Mô hình ArchiMate | [`models/lastmile.archimate`](models/lastmile.archimate) | Mở bằng Archi: 6 view Motivation, Business, Application, Technology, lộ trình |
 | Quy trình BPMN | [`models/bpmn/`](models/bpmn) | 3 quy trình, mở bằng Camunda Modeler |
 | Quyết định kiến trúc | [`adr/`](adr) | ADR-001..004 theo mẫu MADR, mỗi ADR có 3 phương án và bảng điểm |
-| Prototype | [`prototype/`](prototype) | Mock REST API Node.js thuần, giao diện theo 6 vai trò, 64 phép thử |
+| Prototype | [`prototype/`](prototype) | Mock REST API Node.js thuần, giao diện theo 6 vai trò, 66 phép thử |
 | Hồ sơ phân tích | [`docs/`](docs) | Từ điển kiến trúc, giả định, yêu cầu, ma trận truy vết, kịch bản bảo vệ |
 
 ![Slide mở đầu](slides/png/slide-01.png)
@@ -55,7 +55,7 @@ Bản demo chạy trên gói miễn phí của Render. Dịch vụ ngủ sau kho
 | `docs/assumptions.md` | Tổ chức giả định, số liệu và mô hình ước lượng năng lực–giao lại |
 | `docs/requirements.md` | Stakeholder → concern → FR/NFR, xương sống R1–R4 |
 | `docs/traceability.md` | Ma trận truy vết R1–R4 xuyên mô hình |
-| `docs/defense-QA.md` | Kịch bản bảo vệ 6 phút chia hai người, 15 câu phản biện kèm dẫn chứng |
+| `docs/defense-QA.md` | Kịch bản bảo vệ chia hai người (bài nói 32 slide), 16 câu phản biện kèm dẫn chứng |
 | `models/` | `lastmile.archimate` (Archi), `bpmn/*.bpmn` (Camunda Modeler) |
 | `adr/` | ADR-001..004 theo mẫu MADR |
 | `prototype/` | Mock REST API (Node.js thuần) + giao diện web theo vai trò + test `node --test` |
@@ -70,7 +70,7 @@ Node.js ≥ 18, không cần `npm install` (không có thư viện ngoài).
 ```
 cd prototype
 node server.js               # mở http://localhost:3000 (đổi cổng: PORT=3001), nghe trên mọi card mạng
-node --test                  # 64 test: domain, API trên cổng ngẫu nhiên, benchmark NFR-A2, đồng bộ nhiều thiết bị, mã QR
+node --test                  # 66 test: domain, API trên cổng ngẫu nhiên, benchmark NFR-A2, đồng bộ nhiều thiết bị, mã QR
 ```
 
 - Giao diện mở vào tab Điều phối, có 6 tab vai trò: Điều phối, Shipper, Khách nhận, CSKH, Thủ kho, Quản lý. Mỗi tab có badge đếm việc cần xử lý. Sau thao tác làm đơn chuyển sang vai trò khác, toast có nút chuyển nhanh tới màn hình đó.
@@ -81,7 +81,7 @@ node --test                  # 64 test: domain, API trên cổng ngẫu nhiên, 
 
 | Thư mục | Nội dung |
 |---|---|
-| `domain/` | `orderStateMachine.js` (AC-01, 16 chuyển trạng thái), `capacityLedger.js` (AC-02, ADR-001), `retryPolicy.js` (AC-05, ADR-002), `routePlanner.js` (AC-03), `notificationGateway.js` (AC-06, outbox ADR-003), `kpi.js` (AC-07), `errors.js`, `time.js` |
+| `domain/` | `orderStateMachine.js` (AC-01, 17 chuyển trạng thái), `capacityLedger.js` (AC-02, ADR-001), `retryPolicy.js` (AC-05, ADR-002), `routePlanner.js` (AC-03), `notificationGateway.js` (AC-06, outbox ADR-003), `kpi.js` (AC-07), `errors.js`, `time.js` |
 | `config/policy.json`, `data/seed.json` | DO-POLICY mặc định; 6 ca, 12 đơn DH-001..DH-012 |
 | `server.js` | `node:http`, một endpoint cho mỗi AS-01..AS-13, cộng 7 endpoint công cụ demo (gồm luồng đồng bộ `/api/stream` và `/api/demo/hosts`) |
 | `public/` | Giao diện vận hành theo vai trò (gửi header `X-Role`), ngăn kéo kịch bản và `scenarios.js`; `qr.js` (sinh mã QR offline), `manifest.json` và icon cho giao diện điện thoại |
@@ -153,10 +153,10 @@ Cần Node ≥ 18 và PowerPoint (chỉ để xuất ảnh kiểm tra). `pptxgen
 cd slides
 npm install                  # một lần, cài pptxgenjs
 node build-slides.mjs        # -> Slide-bao-ve.pptx
-powershell -ExecutionPolicy Bypass -File export-png.ps1   # -> slides/png/slide-01..12.png
+powershell -ExecutionPolicy Bypass -File export-png.ps1   # -> slides/png/slide-01..32.png
 ```
 
-Ảnh sơ đồ `slides/assets/{archi-v1,archi-v4,bpmn-01,bpmn-03}.png` dựng từ cùng file TikZ của báo cáo. Chạy từ `report/`, với `f` là tên sơ đồ:
+Ảnh sơ đồ `slides/assets/{archi-v3,archi-v4,archi-v5,bpmn-01,bpmn-03}.png` dựng từ cùng file TikZ của báo cáo. Chạy từ `report/`, với `f` là tên sơ đồ:
 
 ```
 lualatex -output-directory=../slides/assets -jobname=$f "\def\fig{$f}\input{../slides/diagram.tex}"

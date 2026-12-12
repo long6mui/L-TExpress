@@ -89,6 +89,12 @@ test('NFR-A2: gán lô 8.400 đơn ≤ 5 phút, lệnh gán đơn lẻ p95 ≤ 3
     routes[shiftId] = { routes: r.routes.length, stops: r.stops };
   }
   const routeMs = performance.now() - tr;
+  // (1b) Tua đồng hồ qua hết ca Sáng: 3.300 đơn chưa nhận hàng cùng đến hạn, bộ hẹn giờ chạy #16 cho từng đơn
+  const tc = performance.now();
+  const clock = await A.post('/api/demo/clock', { to: '2026-12-15T12:00' });
+  const shiftEnd = { orders: clock.fired.length, ms: round(performance.now() - tc) };
+  assert.equal(clock.fired.length, 3300);
+  assert.ok(clock.fired.every((e) => e.transition === 16));
   const kpi = await A.get('/api/kpi');
   await A.close();
 
@@ -122,7 +128,7 @@ test('NFR-A2: gán lô 8.400 đơn ≤ 5 phút, lệnh gán đơn lẻ p95 ≤ 3
     sequential: { n: seq.length, p50: round(pctl(seq, 50)), p95: round(pctl(seq, 95)), max: round(Math.max(...seq)) },
     concurrent20: { n: conc.length, p50: round(pctl(conc, 50)), p95: round(pctl(conc, 95)), max: round(Math.max(...conc)) },
   };
-  const batch = { orders: N, chunkSize: CHUNK, stages, assignMs: round(assignMs), routePlanMs: round(routeMs), totalMs: round(assignMs + routeMs), assigned, stillPending: pending.length, routes };
+  const batch = { orders: N, chunkSize: CHUNK, stages, assignMs: round(assignMs), routePlanMs: round(routeMs), totalMs: round(assignMs + routeMs), assigned, stillPending: pending.length, routes, shiftEnd };
   const pass = batch.totalMs <= LIMIT_BATCH_MS && single.sequential.p95 <= LIMIT_P95_MS && single.concurrent20.p95 <= LIMIT_P95_MS;
   const report = {
     nfr: 'NFR-A2',

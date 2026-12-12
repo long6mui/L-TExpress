@@ -12,7 +12,7 @@ Prototype là một ứng dụng Node.js không dùng thư viện ngoài, gồm 
 \toprule
 \textbf{Module} & \textbf{AC} & \textbf{AS} & \textbf{Quy tắc kiến trúc thể hiện} \\
 \midrule
-\code{orderStateMachine.js} & AC-01 & 02, 03, 07, 08, 09, 13 & 16 chuyển; trạng thái và sự kiện cùng một bước (ADR-004) \\
+\code{orderStateMachine.js} & AC-01 & 02, 03, 07, 08, 09, 13 & 17 chuyển; trạng thái và sự kiện cùng một bước (ADR-004) \\
 \code{capacityLedger.js} & AC-02 & 01, 05 & \code{tryReserve}: không vượt sức chứa, chỗ dự phòng (ADR-001) \\
 \code{routePlanner.js} & AC-03 & 12 & Chỉ đọc đơn đã \code{ASSIGNED}, không chạm DO-LEDGER \\
 \code{retryPolicy.js} & AC-05 & 04, 06, 11 & Quyết định giao lại theo DO-BUDGET (ADR-002) \\
@@ -45,7 +45,7 @@ S5 & R1, R4, AB1 & Dự phòng 0,25: DH-012 chọn Tối đúng lúc vừa hết
 \end{tabularx}
 \end{table}
 
-Ngoài kịch bản, bộ kiểm thử có \textbf{64 phép thử trong 14 nhóm}, chạy bằng \code{node --test} và đạt 64/64; 15 phép thử trong số đó kiểm công cụ demo nhiều thiết bị (luồng đồng bộ laptop--điện thoại, mã QR), không chạm vào 13 dịch vụ. Những phép thử đáng chú ý nhất là những phép thử nhắm vào chỗ kiến trúc dễ vỡ: hai điều phối viên gán đồng thời vào chỗ cuối cùng (đúng một lệnh thắng, cả ở lớp miền lẫn qua HTTP với 6 lệnh song song); 2.000 dãy lệnh ngẫu nhiên giữ bất biến \code{reserved} \(\le\) \code{capacity}; mọi chuyển trạng thái sinh đúng một sự kiện và lệnh bị từ chối sinh 0 sự kiện (NFR-T1); số điện thoại bị che với app shipper khi đơn đã kết thúc (NFR-S1); và đối chiếu tự động 10 trạng thái, 16 chuyển, 9 mã lỗi, 13 dịch vụ với glossary.
+Ngoài kịch bản, bộ kiểm thử có \textbf{66 phép thử trong 14 nhóm}, chạy bằng \code{node --test} và đạt 66/66; 15 phép thử trong số đó kiểm công cụ demo nhiều thiết bị (luồng đồng bộ laptop--điện thoại, mã QR), không chạm vào 13 dịch vụ. Những phép thử đáng chú ý nhất là những phép thử nhắm vào chỗ kiến trúc dễ vỡ: hai điều phối viên gán đồng thời vào chỗ cuối cùng (đúng một lệnh thắng, cả ở lớp miền lẫn qua HTTP với 6 lệnh song song); 2.000 dãy lệnh ngẫu nhiên giữ bất biến \code{reserved} \(\le\) \code{capacity}; mọi chuyển trạng thái sinh đúng một sự kiện và lệnh bị từ chối sinh 0 sự kiện (NFR-T1); số điện thoại bị che với app shipper khi đơn đã kết thúc (NFR-S1); và đối chiếu tự động 10 trạng thái, 17 chuyển, 9 mã lỗi, 13 dịch vụ với glossary.
 
 Ba màn hình dưới đây được chụp tự động từ chính các bước kịch bản (\code{tools/shoot-demo.mjs}), công tắc ``Chi tiết kỹ thuật'' tắt để giữ đúng góc nhìn của người dùng nghiệp vụ.
 
@@ -77,20 +77,21 @@ NFR-A2 được đo bằng \code{test/bench.test.js} trên dữ liệu sinh ở 
 \toprule
 \textbf{Phép đo} & \textbf{Kết quả} & \textbf{Ngưỡng} \\
 \midrule
-Gán lô 8.400 đơn vào ba ca (7.950 vào ca, 450 ở lại hàng chờ có chủ) & 150 ms & \\
-Sắp tuyến ba ca (9 tuyến, 7.950 điểm dừng) & 289 ms & \\
-Tổng gán lô và sắp tuyến & 439 ms & 300.000 ms \\
-Lệnh gán đơn lẻ, tuần tự: p50 / p95 & 0,8 / 1,2 ms & p95 \(\le\) 300 ms \\
-Lệnh gán đơn lẻ, 20 lệnh song song: p50 / p95 & 6,6 / 16,0 ms & p95 \(\le\) 300 ms \\
+Gán lô 8.400 đơn vào ba ca (7.950 vào ca, 450 ở lại hàng chờ có chủ) & 414 ms & \\
+Sắp tuyến ba ca (9 tuyến, 7.950 điểm dừng) & 915 ms & \\
+Tổng gán lô và sắp tuyến & 1.329 ms & 300.000 ms \\
+Tua qua hết ca Sáng: bộ hẹn giờ chạy \#16 cho 3.300 đơn & 85 ms & \\
+Lệnh gán đơn lẻ, tuần tự: p50 / p95 & 2,0 / 3,7 ms & p95 \(\le\) 300 ms \\
+Lệnh gán đơn lẻ, 20 lệnh song song: p50 / p95 & 25,8 / 49,9 ms & p95 \(\le\) 300 ms \\
 Số lần \code{reserved > capacity} & 0 & 0 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Con số này cần đọc đúng: đây là \textbf{cận dưới} đo trong bộ nhớ của một tiến trình, chưa có độ trễ mạng, khóa dòng và ghi đĩa của PostgreSQL. Nó chỉ chứng minh thuật toán đặt chỗ và sắp tuyến không phải nút thắt. Với ước tính ở ADR-001 (khoảng 5\,ms mỗi lệnh khi có khóa dòng, 42 giây cho 8.400 lệnh tuần tự), khoảng dư so với ngưỡng 5 phút vẫn còn khoảng 7 lần; điểm cần đo lại ở thí điểm là tranh chấp khóa dòng DO-LEDGER đầu ca (RK-08).
+Đây là \textbf{cận dưới} đo trong bộ nhớ (lần chạy ngày 11/12/2026), chưa có mạng, khóa dòng và ghi đĩa của PostgreSQL. Theo ước tính ở ADR-001 (khoảng 5\,ms mỗi lệnh có khóa dòng, 42 giây cho 8.400 lệnh), khoảng dư so với ngưỡng 5 phút vẫn khoảng 7 lần; thí điểm cần đo tranh chấp khóa dòng DO-LEDGER đầu ca (RK-08). Đo ở quy mô thật còn lộ nút thắt mà demo 12 đơn không thấy: bộ hẹn giờ bản đầu quét lại mọi đơn sau mỗi lần chạy (\(O(n^2)\)), hết ca mất 20,8 giây; nay dùng hàng đợi ưu tiên, còn 85 ms.
 
 \section{Ma trận truy vết rút gọn}\label{sec:truyvet}
-Bảng~\ref{tab:truyvet} đọc theo hai chiều: từ trái sang phải là ``mục tiêu được bảo đảm bằng gì'', từ phải sang trái là ``một phép thử hỏng thì mục tiêu nào bị ảnh hưởng''. Bản đầy đủ (thêm stakeholder, business service, data object, trạng thái, endpoint) nằm ở \code{docs/traceability.md}.
+Bảng~\ref{tab:truyvet} đọc hai chiều: trái sang phải là ``mục tiêu được bảo đảm bằng gì'', phải sang trái là ``phép thử hỏng thì mục tiêu nào bị ảnh hưởng''; bản đầy đủ ở \code{docs/traceability.md}.
 
 \begin{table}[H]
 \centering
@@ -111,4 +112,4 @@ Rủi ro & RK-01, RK-02, RK-08 & RK-03, RK-04, RK-05 & RK-06, RK-07 & RK-02, RK-
 \end{tabularx}
 \end{table}
 
-\hequa{Không có yêu cầu nào dừng lại ở mô hình. Cả bốn yêu cầu đều đi được tới một phép thử tự động và một màn hình demo, và ngược lại, mỗi kịch bản truy được về ít nhất một mục tiêu. Đây là bằng chứng cho tính nhất quán giữa ArchiMate, BPMN, ADR và code mà đề bài yêu cầu.}
+\hequa{Không yêu cầu nào dừng ở mô hình: cả bốn đi tới một phép thử tự động và một màn hình demo, ngược lại mỗi kịch bản truy về ít nhất một mục tiêu. Đó là bằng chứng nhất quán giữa ArchiMate, BPMN, ADR và code.}

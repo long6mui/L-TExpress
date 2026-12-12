@@ -1,4 +1,4 @@
-// Unit test tầng domain: R1–R4, NFR-T1, outbox, AS-12, và đối chiếu bảng glossary (10 trạng thái, 16 chuyển, 9 mã lỗi).
+// Unit test tầng domain: R1–R4, NFR-T1, outbox, AS-12, và đối chiếu bảng glossary (10 trạng thái, 17 chuyển, 9 mã lỗi).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../domain/orderStateMachine.js';
@@ -20,9 +20,9 @@ function rejects(s, fn, code) {
 const transitionsOf = (s, id) => s.events.filter((e) => e.orderId === id && e.transition).map((e) => e.transition);
 
 describe('Đối chiếu glossary', () => {
-  test('10 trạng thái, 16 chuyển trạng thái, 9 mã lỗi nghiệp vụ, 13 Application Service', () => {
+  test('10 trạng thái, 17 chuyển trạng thái, 9 mã lỗi nghiệp vụ, 13 Application Service', () => {
     assert.equal(M.STATUSES.length, 10);
-    assert.deepEqual(Object.keys(M.TRANSITIONS).map(Number), Array.from({ length: 16 }, (_, i) => i + 1));
+    assert.deepEqual(Object.keys(M.TRANSITIONS).map(Number), Array.from({ length: 17 }, (_, i) => i + 1));
     for (const t of Object.values(M.TRANSITIONS)) {
       assert.ok(M.STATUSES.includes(t.to));
       for (const f of t.from) assert.ok(M.STATUSES.includes(f));
@@ -40,7 +40,7 @@ describe('Đối chiếu glossary', () => {
     assert.ok(Object.values(s.orders).every((o) => o.status === 'CREATED' && o.owner === 'dispatcher'));
   });
 
-  test('phủ đủ 16 chuyển trạng thái, mỗi sự kiện khớp from/to của bảng 5.1', () => {
+  test('phủ đủ 17 chuyển trạng thái, mỗi sự kiện khớp from/to của bảng 5.1', () => {
     const seen = new Set();
     const collect = (s) => {
       for (const e of s.events.filter((x) => x.transition)) {
@@ -75,13 +75,14 @@ describe('Đối chiếu glossary', () => {
     s = fresh();
     outForDelivery(s, 'DH-011');
     M.recordFailure(s, SP, 'DH-011', { reasonCode: 'RC-ABSENT' });
+    outForDelivery(s, 'DH-012'); // hết ca Sáng vẫn đang giao, chưa báo kết quả → #17
     M.advanceClock(s, '2026-12-17T09:00'); // #11 rồi #12
     collect(s);
     s = fresh();
     toDecision(s);
     M.approveException(s, QL, 'DH-007'); // #13
     collect(s);
-    assert.deepEqual([...seen].sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 1));
+    assert.deepEqual([...seen].sort((a, b) => a - b), Array.from({ length: 17 }, (_, i) => i + 1));
   });
 });
 
@@ -333,7 +334,7 @@ describe('R4: mọi đơn chờ đều có chủ và hạn; quá hạn thì chuy
     assert.equal(r.events[0].actorRole, 'care');
   });
 
-  test('#16 hết ca: đơn chưa nhận hàng về hàng chờ có chủ, không tính lượt giao; đơn đang đi giao vẫn báo kết quả được', () => {
+  test('#16 hết ca: đơn chưa nhận hàng về hàng chờ có chủ, không tính lượt giao; đơn đang đi giao sang #17 và vẫn báo kết quả được', () => {
     const s = fresh();
     for (const id of ['DH-001', 'DH-002', 'DH-003', 'DH-004', 'DH-005']) M.assignToShift(s, DP, 'SANG-15', id);
     M.advanceClock(s, '2026-12-15T08:00');
@@ -342,19 +343,50 @@ describe('R4: mọi đơn chờ đều có chủ và hạn; quá hạn thì chuy
     const n = s.events.length;
     const r = M.advanceClock(s, '2026-12-16T07:00'); // qua đêm, trước ca Sáng 16
     assert.deepEqual(r.fired.map((e) => [e.orderId, e.transition, e.actorRole, e.at]), [
-      ['DH-004', 16, 'system', '2026-12-15T12:00'], ['DH-005', 16, 'system', '2026-12-15T12:00']]);
-    assert.equal(s.events.length, n + 2, 'đúng một sự kiện mỗi đơn');
+      ['DH-003', 17, 'system', '2026-12-15T12:00'], ['DH-004', 16, 'system', '2026-12-15T12:00'], ['DH-005', 16, 'system', '2026-12-15T12:00']]);
+    assert.equal(s.events.length, n + 3, 'đúng một sự kiện mỗi đơn');
     for (const id of ['DH-004', 'DH-005']) {
       const o = s.orders[id];
       assert.deepEqual([o.status, o.owner, o.deadline, o.preferredSlot, o.shiftId, o.attemptCount, s.budgets[id].spent],
         ['PENDING_REASSIGN', 'dispatcher', '2026-12-16T08:00', 'SANG', null, 0, 0]);
     }
     assert.equal(s.orders['DH-003'].status, 'OUT_FOR_DELIVERY', '#16 không chạm đơn đã nhận hàng');
+    assert.equal(s.orders['DH-003'].owner, 'dispatcher', '#17 chuyển đơn đang giao cho điều phối');
     M.recordFailure(s, SP, 'DH-003', { reasonCode: 'RC-ABSENT' });
     assert.equal(s.orders['DH-003'].status, 'AWAITING_RESCHEDULE');
     assert.equal(reserved(s.ledgers['SANG-15']), 5, 'sổ của ca đã đóng giữ nguyên');
     const again = M.assignToShift(s, DP, 'SANG-16', 'DH-004');
     assert.deepEqual([again.order.status, again.events[0].data.kind, s.ledgers['SANG-16'].reservedNew], ['ASSIGNED', 'new', 1]);
+  });
+
+  test('#17 hết ca mà đơn đang giao chưa có kết quả: điều phối nhận, hạn đầu ca kế, chạy một lần, không đổi ngân sách và sổ ca', () => {
+    const s = fresh();
+    outForDelivery(s, 'DH-001');
+    failAndBook(s, 'DH-001', 'CHIEU-15');
+    M.advanceClock(s, '2026-12-15T13:00');
+    M.startAttempt(s, SP, 'DH-001', { courierId: 'sp-02' }); // lần giao thứ hai, có trừ ngân sách
+    const before = { spent: s.budgets['DH-001'].spent, no: s.orders['DH-001'].attemptCount, ledger: { ...s.ledgers['CHIEU-15'] } };
+    const r = M.advanceClock(s, '2026-12-16T12:00'); // qua hạn đầu ca kế: không có lần chạy thứ hai
+    assert.deepEqual(r.fired.map((e) => [e.orderId, e.transition, e.type, e.at]), [['DH-001', 17, 'SHIFT_ENDED_UNREPORTED', '2026-12-15T17:00']]);
+    assert.deepEqual(r.fired[0].data, { shiftId: 'CHIEU-15', no: 2, courierId: 'sp-02', reason: 'SHIFT_ENDED' });
+    const o = s.orders['DH-001'];
+    assert.deepEqual([o.status, o.owner, o.deadline, o.shiftId, o.attemptCount, s.budgets['DH-001'].spent],
+      ['OUT_FOR_DELIVERY', 'dispatcher', '2026-12-15T18:00', 'CHIEU-15', before.no, before.spent]);
+    assert.deepEqual(s.ledgers['CHIEU-15'], before.ledger);
+    const kpi = computeKpi(s);
+    assert.deepEqual([kpi.unreported.count, kpi.unreported.overdue, kpi.unreported.orders], [1, 1, ['DH-001']]);
+    const pod = M.recordPod(s, SP, 'DH-001', { photoRef: 'anh-cua.jpg' }); // giao rồi mà quên ghi: vẫn đóng được đơn
+    assert.deepEqual([pod.order.status, pod.order.owner, pod.order.deadline], ['DELIVERED', null, null]);
+    assert.deepEqual(transitionsOf(s, 'DH-001'), [1, 3, 5, 6, 9, 3, 17, 4]);
+    assert.equal(computeKpi(s).unreported.count, 0);
+  });
+
+  test('advanceClock giữ đúng thứ tự (thời điểm, mã đơn) và chạy tiếp hạn mới sinh ra trong cùng lần tua (#11 rồi #12)', () => {
+    const s = fresh();
+    for (const id of ['DH-002', 'DH-001']) { outForDelivery(s, id); M.recordFailure(s, SP, id, { reasonCode: 'RC-ABSENT' }); }
+    const r = M.advanceClock(s, '2026-12-17T12:00');
+    assert.deepEqual(r.fired.map((e) => [e.orderId, e.transition]), [['DH-001', 11], ['DH-002', 11], ['DH-001', 12], ['DH-002', 12]]);
+    assert.ok(r.fired.every((e, i) => i === 0 || r.fired[i - 1].at <= e.at), 'thời điểm không giảm');
   });
 
   test('#16 với đơn giao lại khách đã hẹn: giữ là đơn giao lại, ưu tiên đúng khung khách hẹn, ngân sách không đổi', () => {

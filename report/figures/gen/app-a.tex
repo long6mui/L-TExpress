@@ -143,6 +143,7 @@ T-01.3 & BP-01 & Service task & Đưa đơn vào hàng chờ phân lại & AS-01
 T-01.4 & BP-01 & User task & Phân lại đơn tràn ca & AS-01 \\
 T-01.5 & BP-01 & Service task & Phân cụm và sắp xếp điểm dừng theo ca & AS-12 \\
 T-02.1 & BP-02 & User task & Nhận hàng và bắt đầu lần giao & AS-02 \\
+T-02.6 & BP-02 & User task & Đi tới địa chỉ khách và giao hàng & – \\
 G-02.1 & BP-02 & Exclusive gateway & Giao được không? & – \\
 G-02.2 & BP-02 & Exclusive gateway & Là đơn đổi? & – \\
 T-02.4 & BP-02 & User task & Thu hồi kiện cũ và quét mã kiện thu hồi & AS-03 \\
@@ -218,7 +219,7 @@ BPMN-03 & BP-03 (ACT-LT) & ACT-KH & SYS (AC-05, AC-06), ROLE-CSKH, ROLE-QL, ROLE
 \bottomrule
 \end{longtable}}
 {\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.154\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.113\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.382\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.350\dimexpr\linewidth-8\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.149\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.110\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.417\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.324\dimexpr\linewidth-8\tabcolsep\relax}@{}}
 \toprule
 \textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} \\
 \midrule
@@ -240,6 +241,8 @@ EV-02.3 & BP-02 & End event & Chuyển xử lý thất bại (BP-03) \\
 EV-02.4 & BP-02 & End event & Đơn đổi đã giao, kiện thu hồi đã nhập kho \\
 EV-02.5 & BP-02 & Timer boundary event (trên T-02.1) & Hết ca, chưa nhận hàng \\
 EV-02.6 & BP-02 & End event & Đơn về hàng chờ phân lại (BP-01) \\
+EV-02.7 & BP-02 & Timer boundary event không ngắt (trên T-02.6) & Hết ca, chưa báo kết quả \\
+EV-02.8 & BP-02 & End event & Điều phối đối soát kết quả với shipper \\
 M-02.1 & BP-02 & Exclusive gateway (gộp) & – \\
 EV-03.1 & BP-03 & Start event & Đơn giao thất bại (từ BP-02) \\
 EV-03.2 & BP-03 & Message intermediate catch event & Khách chọn ca \\
@@ -255,6 +258,7 @@ M-03.2 & BP-03 & Exclusive gateway (gộp) & – \\
 Quy ước định tuyến: \textbf{mọi điểm rẽ nhánh có điều kiện đều đi qua exclusive gateway}; không task nào có hơn một luồng ra (\texttt{tools/\allowbreak{}check-models.mjs} chặn trường hợp này).
 
 \begin{itemize}
+\item T-02.6 là quãng shipper đang đi giao (đơn \texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY}). Hết ca mà chưa có kết quả thì timer biên \textbf{không ngắt} EV-02.7 báo điều phối (\#17 mục 5.1, EV-02.8); T-02.6 vẫn tiếp tục, shipper vẫn ghi POD hoặc thất bại như thường.
 \item Sau T-02.2 (Ghi POD), G-02.3 tách đơn có kiện thu hồi (đơn \texttt{EXCHANGE}) sang T-02.5. Cả hai end event EV-02.2 và EV-02.4 đều là trạng thái đã giao; EV-02.4 còn xác nhận kiện cũ đã về kho.
 \item Sau T-03.1, G-03.3 tách lý do \texttt{RC-REFUSED} (\#8 mục 5.1) đi thẳng tới M-03.2 rồi T-03.5; ở bước này AS-07 do hệ thống gọi. Các lý do khác sang G-03.1 xét ngân sách.
 \item Sau T-03.3, G-03.4 tách khách liên hệ được (tới EV-03.6) và không liên hệ được (tới M-03.2).
@@ -365,7 +369,7 @@ TN-05 & Node (bên ngoài) & Dịch vụ SMS / Zalo OA & hộp thư giả lập 
 \end{longtable}}
 \section*{5. Trạng thái đơn (\texttt{DO-ORDER.status})}
 {\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.357\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.276\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.271\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.096\dimexpr\linewidth-8\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.345\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.245\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.318\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.091\dimexpr\linewidth-8\tabcolsep\relax}@{}}
 \toprule
 \textbf{Mã kỹ thuật} & \textbf{Tên hiển thị} & \textbf{Chủ (owner) mặc định} & \textbf{Phạm vi} \\
 \midrule
@@ -377,7 +381,7 @@ TN-05 & Node (bên ngoài) & Dịch vụ SMS / Zalo OA & hộp thư giả lập 
 \texttt{CREATED} & Mới tạo & dispatcher & CORE \\
 \texttt{PENDING\_\allowbreak{}REASSIGN} & Chờ phân lại (tràn ca hoặc hết ca chưa giao) & dispatcher, hạn = đầu ca kế & A \\
 \texttt{ASSIGNED} & Đã gán ca & courier của ca & A \\
-\texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY} & Đang giao & courier & CORE \\
+\texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY} & Đang giao & courier → dispatcher khi hết ca chưa có kết quả (\#17) & CORE \\
 \texttt{DELIVERED} & Đã giao & – (kết thúc) & CORE \\
 \texttt{FAILED} & Giao thất bại (trạng thái trung gian, hệ thống đánh giá ngay) & system & B \\
 \texttt{AWAITING\_\allowbreak{}RESCHEDULE} & Chờ khách hẹn lại & customer → care sau 24h & B \\

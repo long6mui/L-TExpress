@@ -270,8 +270,10 @@ function bpmnFigure(file) {
     } else if (/Event$/.test(t)) {
       const r = s.w / 2;
       const lw = t === 'endEvent' ? 3.5 : 1.1;
-      o.push(`\\filldraw[line width=${lw}pt, fill=white] ${pt([cx, cy])} circle (${r});`);
-      if (t === 'intermediateCatchEvent' || t === 'boundaryEvent') o.push(`\\draw[line width=1pt] ${pt([cx, cy])} circle (${r - 3.5});`);
+      // Timer biên không ngắt (cancelActivity="false") vẽ viền đứt theo ký hiệu BPMN
+      const dash = t === 'boundaryEvent' && s.el.attrs.cancelActivity === 'false' ? ', dashed' : '';
+      o.push(`\\filldraw[line width=${lw}pt, fill=white${dash}] ${pt([cx, cy])} circle (${r});`);
+      if (t === 'intermediateCatchEvent' || t === 'boundaryEvent') o.push(`\\draw[line width=1pt${dash}] ${pt([cx, cy])} circle (${r - 3.5});`);
       if (defs.includes('messageEventDefinition')) envelope(o, cx, cy);
       if (defs.includes('timerEventDefinition')) clock(o, cx, cy);
       if (s.label && s.el.attrs.name) labelNode(s.label, s.el.attrs.name);

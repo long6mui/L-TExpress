@@ -40,6 +40,9 @@ export function computeKpi(s) {
   for (const o of pending) bySlot[o.preferredSlot ?? 'ANY'] = (bySlot[o.preferredSlot ?? 'ANY'] ?? 0) + 1;
   const overdue = pending.filter((o) => o.deadline && o.deadline < s.now).map((o) => o.id);
 
+  // Đơn đang giao mà hết ca chưa có kết quả (#17, R4): điều phối phải đối soát với shipper trước hạn
+  const unreported = orders.filter((o) => o.status === 'OUT_FOR_DELIVERY' && o.owner === 'dispatcher');
+
   // Hẹn lại đúng khung (NFR-AB1): các lần đơn giao lại được xếp ca (#9, hoặc #1 với đơn giao lại)
   const placed = s.events.filter((e) => e.data && e.data.slotMatch !== undefined && (e.transition === 9 || e.transition === 1));
   const matched = placed.filter((e) => e.data.slotMatch).length;
@@ -65,6 +68,7 @@ export function computeKpi(s) {
     shifts,
     r1Violations,
     overflow: { pending: pending.length, bySlot, overdue: overdue.length, overdueOrders: overdue },
+    unreported: { count: unreported.length, overdue: unreported.filter((o) => o.deadline && o.deadline < s.now).length, orders: unreported.map((o) => o.id) },
     rescheduleSlotMatch: { value: ratio(matched, placed.length), matched, placed: placed.length, target: 0.9 },
     awaiting: {
       reschedule: statusCounts.AWAITING_RESCHEDULE,

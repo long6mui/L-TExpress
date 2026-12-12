@@ -72,7 +72,7 @@ Chi phí giao lại & 15,4 triệu & 12,3 triệu & 3,1 triệu \\
 \textbf{Xem xét lại khi} đội IT không vận hành nổi broker. Khi đó chuyển sang PA3, đọc chính bảng outbox, nên chi phí chuyển thấp.
 
 \section{ADR-004: Lưu trạng thái đơn kèm nhật ký sự kiện (CORE)}\label{sec:adr004}
-\textbf{Bối cảnh.} DRV-03: không ai biết vì sao một đơn chưa giao. Kiến trúc đích có 10 trạng thái, 16 chuyển trạng thái và 9 quy tắc từ chối. Gate là NFR-T1: đúng 1 sự kiện cho mỗi chuyển trạng thái, 0 sự kiện cho lệnh bị từ chối.
+\textbf{Bối cảnh.} DRV-03: không ai biết vì sao một đơn chưa giao. Kiến trúc đích có 10 trạng thái, 17 chuyển trạng thái và 9 quy tắc từ chối. Gate là NFR-T1: đúng 1 sự kiện cho mỗi chuyển trạng thái, 0 sự kiện cho lệnh bị từ chối.
 
 \textbf{Phương án.} PA1 dùng CRUD, ghi audit bằng trigger CSDL. PA2 lưu trạng thái hiện tại kèm nhật ký sự kiện, ghi cùng giao dịch, và kiểm điều kiện tại một bảng chuyển trạng thái. PA3 dùng event sourcing thuần.
 

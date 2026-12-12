@@ -107,6 +107,7 @@ Các task và gateway có tên cố định. Tên này dùng y hệt trong BPMN,
 | T-01.4 | BP-01 | User task | Phân lại đơn tràn ca | AS-01 |
 | T-01.5 | BP-01 | Service task | Phân cụm và sắp xếp điểm dừng theo ca | AS-12 |
 | T-02.1 | BP-02 | User task | Nhận hàng và bắt đầu lần giao | AS-02 |
+| T-02.6 | BP-02 | User task | Đi tới địa chỉ khách và giao hàng | – |
 | G-02.1 | BP-02 | Exclusive gateway | Giao được không? | – |
 | G-02.2 | BP-02 | Exclusive gateway | Là đơn đổi? | – |
 | T-02.4 | BP-02 | User task | Thu hồi kiện cũ và quét mã kiện thu hồi | AS-03 |
@@ -171,6 +172,8 @@ Mỗi file BPMN có một pool chính cho L&T Express và một pool thu gọn c
 | EV-02.4 | BP-02 | End event | Đơn đổi đã giao, kiện thu hồi đã nhập kho |
 | EV-02.5 | BP-02 | Timer boundary event (trên T-02.1) | Hết ca, chưa nhận hàng |
 | EV-02.6 | BP-02 | End event | Đơn về hàng chờ phân lại (BP-01) |
+| EV-02.7 | BP-02 | Timer boundary event không ngắt (trên T-02.6) | Hết ca, chưa báo kết quả |
+| EV-02.8 | BP-02 | End event | Điều phối đối soát kết quả với shipper |
 | M-02.1 | BP-02 | Exclusive gateway (gộp) | – |
 | EV-03.1 | BP-03 | Start event | Đơn giao thất bại (từ BP-02) |
 | EV-03.2 | BP-03 | Message intermediate catch event | Khách chọn ca |
@@ -184,6 +187,7 @@ Mỗi file BPMN có một pool chính cho L&T Express và một pool thu gọn c
 
 Quy ước định tuyến: **mọi điểm rẽ nhánh có điều kiện đều đi qua exclusive gateway**; không task nào có hơn một luồng ra (`tools/check-models.mjs` chặn trường hợp này).
 
+- T-02.6 là quãng shipper đang đi giao (đơn `OUT_FOR_DELIVERY`). Hết ca mà chưa có kết quả thì timer biên **không ngắt** EV-02.7 báo điều phối (#17 mục 5.1, EV-02.8); T-02.6 vẫn tiếp tục, shipper vẫn ghi POD hoặc thất bại như thường.
 - Sau T-02.2 (Ghi POD), G-02.3 tách đơn có kiện thu hồi (đơn `EXCHANGE`) sang T-02.5. Cả hai end event EV-02.2 và EV-02.4 đều là trạng thái đã giao; EV-02.4 còn xác nhận kiện cũ đã về kho.
 - Sau T-03.1, G-03.3 tách lý do `RC-REFUSED` (#8 mục 5.1) đi thẳng tới M-03.2 rồi T-03.5; ở bước này AS-07 do hệ thống gọi. Các lý do khác sang G-03.1 xét ngân sách.
 - Sau T-03.3, G-03.4 tách khách liên hệ được (tới EV-03.6) và không liên hệ được (tới M-03.2).
@@ -296,7 +300,7 @@ Ca Tối có sức chứa nhỏ nhất vì chỉ dài 3 giờ và ít shipper nh
 | `CREATED` | Mới tạo | dispatcher | CORE |
 | `PENDING_REASSIGN` | Chờ phân lại (tràn ca hoặc hết ca chưa giao) | dispatcher, hạn = đầu ca kế | A |
 | `ASSIGNED` | Đã gán ca | courier của ca | A |
-| `OUT_FOR_DELIVERY` | Đang giao | courier | CORE |
+| `OUT_FOR_DELIVERY` | Đang giao | courier → dispatcher khi hết ca chưa có kết quả (#17) | CORE |
 | `DELIVERED` | Đã giao | – (kết thúc) | CORE |
 | `FAILED` | Giao thất bại (trạng thái trung gian, hệ thống đánh giá ngay) | system | B |
 | `AWAITING_RESCHEDULE` | Chờ khách hẹn lại | customer → care sau 24h | B |
@@ -324,13 +328,14 @@ Ca Tối có sức chứa nhỏ nhất vì chỉ dài 3 giờ và ít shipper nh
 | 14 | AWAITING_DECISION | AS-07 | manager; hoặc system khi quá hạn 4h | Không duyệt | RETURN_REQUESTED | R2, R4 |
 | 15 | RETURN_REQUESTED | AS-08 `kind: RETURN` | hub | Có `receiptNo` | RETURNED | R3 |
 | 16 | ASSIGNED | timer hết ca (EV-02.5) | system | Ca của đơn đã kết thúc mà shipper chưa nhận hàng (chưa có AS-02) | PENDING_REASSIGN; `preferredSlot` = khung của ca vừa hết; owner = dispatcher; deadline = đầu ca gần nhất cùng khung; `attemptCount`, `retrySpent` giữ nguyên | R1, R4 |
+| 17 | OUT_FOR_DELIVERY | timer hết ca (EV-02.7) | system | Ca của đơn đã kết thúc mà shipper chưa ghi POD hay thất bại (owner vẫn là courier) | (giữ trạng thái) owner = dispatcher; deadline = đầu ca kế; `attemptCount`, `retrySpent`, sổ ca giữ nguyên | R4 |
 
 Các quy tắc đi kèm bảng:
 
 - `RETURN_REQUESTED` **chỉ** được tạo qua AS-07 (#8, #12, #14). AS-06 không còn tác động lên `RETURN_REQUESTED`, nên không xảy ra xung đột giữa quyết định của Quản lý và biên nhận của Thủ kho.
-- Mỗi chuyển trạng thái ghi **đúng một** DO-EVENT. Thay đổi owner ở #11 cũng ghi một sự kiện. Riêng AS-04 sinh hai sự kiện (ghi thất bại, quyết định chính sách) vì gồm hai chuyển trạng thái.
-- Trường `type` của DO-EVENT trong prototype: #1 `SHIFT_ASSIGNED`, #2 `SHIFT_OVERFLOW_QUEUED`, #3 `ATTEMPT_STARTED`, #4 `POD_RECORDED`, #5 `DELIVERY_FAILED`, #6 `RESCHEDULE_LINK_REQUESTED`, #7 `BUDGET_DECISION_REQUIRED`, #8/#12/#14 `RETURN_REQUESTED` (phân biệt bằng trường `transition`), #9 `RESCHEDULE_BOOKED`, #10 `RESCHEDULE_QUEUED`, #11 `OWNER_ESCALATED`, #13 `BUDGET_EXCEPTION_APPROVED`, #15 `RETURN_RECEIVED`, #16 `SHIFT_ENDED_REQUEUED`. Hai sự kiện không đổi trạng thái (`transition = null`): `EXCHANGE_CREATED` (AS-13, ghi trên đơn gốc) và `COLLECT_RECEIVED` (AS-08 `kind: COLLECT`, ghi trên đơn đổi).
-- #16 không phải lần giao thất bại: không có lượt giao nên không trừ ngân sách giao lại, đơn mới vẫn là đơn mới. Chỗ đã đặt ở ca vừa hết giữ nguyên trong sổ (ca đã đóng, không ai đặt được nữa); đơn đặt chỗ mới qua AS-01 như mọi đơn ở hàng chờ. Đơn đã nhận hàng (`OUT_FOR_DELIVERY`) khi hết ca không bị #16 chạm tới: shipper vẫn ghi POD hoặc thất bại sau giờ ca.
+- Mỗi chuyển trạng thái ghi **đúng một** DO-EVENT. Thay đổi owner ở #11 và #17 cũng ghi một sự kiện. Riêng AS-04 sinh hai sự kiện (ghi thất bại, quyết định chính sách) vì gồm hai chuyển trạng thái.
+- Trường `type` của DO-EVENT trong prototype: #1 `SHIFT_ASSIGNED`, #2 `SHIFT_OVERFLOW_QUEUED`, #3 `ATTEMPT_STARTED`, #4 `POD_RECORDED`, #5 `DELIVERY_FAILED`, #6 `RESCHEDULE_LINK_REQUESTED`, #7 `BUDGET_DECISION_REQUIRED`, #8/#12/#14 `RETURN_REQUESTED` (phân biệt bằng trường `transition`), #9 `RESCHEDULE_BOOKED`, #10 `RESCHEDULE_QUEUED`, #11 `OWNER_ESCALATED`, #13 `BUDGET_EXCEPTION_APPROVED`, #15 `RETURN_RECEIVED`, #16 `SHIFT_ENDED_REQUEUED`, #17 `SHIFT_ENDED_UNREPORTED`. Hai sự kiện không đổi trạng thái (`transition = null`): `EXCHANGE_CREATED` (AS-13, ghi trên đơn gốc) và `COLLECT_RECEIVED` (AS-08 `kind: COLLECT`, ghi trên đơn đổi).
+- #16 không phải lần giao thất bại: không có lượt giao nên không trừ ngân sách giao lại, đơn mới vẫn là đơn mới. Chỗ đã đặt ở ca vừa hết giữ nguyên trong sổ (ca đã đóng, không ai đặt được nữa); đơn đặt chỗ mới qua AS-01 như mọi đơn ở hàng chờ. Đơn đã nhận hàng (`OUT_FOR_DELIVERY`) khi hết ca không bị #16 chạm tới mà đi #17: đơn vẫn đang giao, nhưng người chịu trách nhiệm chuyển sang điều phối với hạn là đầu ca kế, để đối soát với shipper (hàng còn trên xe, đã giao mà quên ghi, hay đã thất bại). Timer #17 chỉ chạy một lần. Shipper vẫn ghi POD hoặc thất bại sau giờ ca; quá hạn mà vẫn chưa có kết quả thì KPI báo đỏ, giống đơn tràn ca quá hạn.
 - "Đầu ca kế" ở #2 và "đầu ca gần nhất thuộc `preferredSlot`" ở #10, #16 tính theo lịch ca (GD-03), không phụ thuộc ca đã được khai báo trong dữ liệu hay chưa.
 - Ngoài bảng này còn có các lệnh không đổi trạng thái đơn:
   - AS-12 sắp xếp điểm dừng, ghi vào DO-ROUTE;
