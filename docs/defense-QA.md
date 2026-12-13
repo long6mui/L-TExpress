@@ -4,7 +4,7 @@ Tài liệu dùng nội bộ để tập trước buổi bảo vệ. Số bảng
 
 ## 1. Kịch bản trình bày
 
-Thời lượng ước tính từ số âm tiết trong Notes, nói khoảng 160 âm tiết/phút (`node slides/build-slides.mjs` in lại con số này mỗi lần dựng). Bản đầy đủ khoảng **12 phút** (Long 6:30, Thành 6:00). Nhịp **K** là nói kỹ theo Notes, **L** là lướt.
+Thời lượng ước tính từ số âm tiết trong Notes, nói khoảng 160 âm tiết/phút (`node slides/build-slides.mjs` in lại con số này mỗi lần dựng). Bản đầy đủ khoảng **12,5 phút** (Long 6:32, Thành 6:09). Nhịp **K** là nói kỹ theo Notes, **L** là lướt.
 
 | # | Phần | Người | Nhịp | Thời lượng | Câu chốt (bản 7 phút chỉ nói câu này ở slide không in đậm) |
 |---|---|---|---|---|---|
@@ -18,9 +18,9 @@ Thời lượng ước tính từ số âm tiết trong Notes, nói khoảng 160
 | 8 | ② Giải pháp | Thành | K | 0:22 | Mọi đơn đi qua một cửa giữ chỗ, không có đường vòng. |
 | **9** | ② | Thành | K | 0:27 | Sổ ca như sổ đặt bàn: có chỗ giữ riêng cho khách hẹn lại. |
 | **10** | ② | Thành | K | 0:24 | Đơn mới thứ tư phải chờ, khách hẹn lại vào được chỗ giữ, ca không vượt. |
-| **11** | ② | Thành | K | 0:28 | Mỗi đơn có hai vé giao lại; hết vé thì quản lý quyết trong 4 giờ. |
+| **11** | ② | Thành | K | 0:37 | Mỗi đơn có hai vé giao lại, L&T chịu; hết vé chỉ khi shop yêu cầu, quản lý mới quyết trong 4 giờ. |
 | **12** | ② | Thành | K | 0:24 | Khách 07 vắng ba lần: chi đúng trần, SMS lỗi không mất tin. |
-| **13** | ② | Thành | K | 0:38 | Đơn chờ nào cũng có người giữ và hạn; ba đồng hồ tự chạy, kể cả đơn đang giao lúc hết ca. |
+| **13** | ② | Thành | K | 0:41 | Đơn chờ nào cũng có người giữ và hạn; ba đồng hồ tự chạy, kể cả đơn đang giao lúc hết ca. |
 | 14 | ② | Thành | K | 0:26 | Ba thuật toán cùng chạy trên một đơn của Khách 11. |
 | 15 | ③ Kiến trúc | Long | K | 0:23 | Sáu khoảng cách xếp theo phụ thuộc, thành lộ trình. |
 | 16 | ③ | Long | K | 0:21 | Bốn tầng, mỗi tầng trả lời một câu hỏi; mô hình kiểm tự động. |
@@ -34,14 +34,14 @@ Thời lượng ước tính từ số âm tiết trong Notes, nói khoảng 160
 | 24 | ④ | Thành | K | 0:26 | Quyết định 2 thắng sát nút nên phải thí điểm trước. |
 | **25** | ⑤ Kiểm chứng | Thành | K | 0:19 | Yêu cầu nào cũng đi được tới một phép thử tự động. |
 | 26 | ⑤ | Thành | K | 0:23 | Quét QR là mở được prototype; mỗi vai trò một màn hình. |
-| **27** | ⑤ | Thành | K | 0:24 | 66/66, 100 bước, 1,3 giây, 0 lần vượt; demo cũng là test. |
+| **27** | ⑤ | Thành | K | 0:24 | 90/90, 131 bước, 1,3 giây, 0 lần vượt; demo cũng là test. |
 | **28** | ⑤ | Thành | K | 0:30 | Giữ chỗ không tạo thêm chỗ, chỉ chọn ai phải chờ; mọi ngưỡng là tham số. |
 | **29** | ⑥ Lộ trình | Long | K | 0:24 | Bốn bước, bước nào cũng có lợi ngay; bước 3 thí điểm trước. |
 | 30 | ⑥ | Long | K | 0:26 | Hai rủi ro xác suất cao nhất đã có cách đỡ trong kiến trúc. |
 | 31 | ⑥ | Long | K | 0:26 | Làm được, hạn chế, hướng phát triển: mỗi cột ba ý. |
 | 32 | ⑥ | Long | L | 0:12 | Cảm ơn, mời hội đồng hỏi. |
 
-**Bản 7 phút** (khi thầy giới hạn theo đề, 5–7 phút): nói đủ Notes ở 12 slide in đậm (khoảng 5 phút), các slide còn lại chỉ nói câu chốt (5–6 giây mỗi slide), bấm qua slide 17 và 19. Tổng khoảng 7 phút. Người chuyển lượt nói câu "em xin mời bạn…" ở slide 7, 14, 21, 28.
+**Bản 7 phút** (khi thầy giới hạn theo đề, 5–7 phút): nói đủ Notes ở 12 slide in đậm (khoảng 5,5 phút), các slide còn lại chỉ nói câu chốt (5–6 giây mỗi slide), bấm qua slide 17 và 19. Tổng khoảng 7 phút. Người chuyển lượt nói câu "em xin mời bạn…" ở slide 7, 14, 21, 28.
 
 **Demo dự phòng (nếu hội đồng muốn xem):** `cd prototype && node server.js`, mở <http://localhost:3000>, bấm "Kịch bản mẫu" → S5 để thấy DH-012 vào TOI-16 nhờ chỗ giữ riêng (slide 10); rồi S3 để thấy đơn hết ngân sách sang `AWAITING_DECISION` với hạn 22:00 (slide 12). Ảnh chụp sẵn ở `report/figures/demo-*.png` nếu máy chiếu không chạy được. Bản cloud: https://lt-express.onrender.com, mở trước 2 phút để server thức dậy (mã QR ở slide 26 và 32).
 
@@ -56,7 +56,7 @@ Chuẩn bị trước giờ bảo vệ: laptop bắt hotspot của điện tho�
 | 18–30 | Thành, điện thoại | Nhận hàng một đơn, báo "Giao không thành công · Khách vắng nhà" | Laptop: toast "Từ điện thoại (Shipper)", badge tab Khách nhận tăng; điện thoại khách nhận tin nhắn mới |
 | 30–45 | Thành, điện thoại khách | Mở tin nhắn, chọn một ca còn chỗ | Laptop: đơn nháy sang "Đã xếp ca"; ngăn "Đã xử lý & Hàng cầm về kho" trên app Shipper ghi lượt vừa rồi |
 
-Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET /api/stream`, rồi đọc lại bằng `GET /api/state`; mọi lệnh ghi vẫn đi qua 13 dịch vụ, nên sổ sức chứa và ngân sách giao lại không có đường vòng. Nếu mạng trường chặn kết nối giữa các máy: dùng `npx cloudflared tunnel` hoặc bản deploy cloud (README, mục Demo trên điện thoại); không được thì quay về demo một màn hình ở trên.
+Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET /api/stream`, rồi đọc lại bằng `GET /api/state`; mọi lệnh ghi vẫn đi qua 14 dịch vụ, nên sổ sức chứa và ngân sách giao lại không có đường vòng. Nếu mạng trường chặn kết nối giữa các máy: dùng `npx cloudflared tunnel` hoặc bản deploy cloud (README, mục Demo trên điện thoại); không được thì quay về demo một màn hình ở trên.
 
 ### 1.2. Số trên slide lấy từ đâu
 
@@ -87,11 +87,11 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 **Slide 11–12, thuật toán 2.** Logic của `prototype/domain/retryPolicy.js` và bước T-03.1. Lần đi giao đầu không tính vào ngân sách; mỗi lần giao lại trừ 18.000đ, nên trần 36.000đ = 2 lần giao lại. Slide 12 là kịch bản S3: chi phí 0 → 18.000 → 36.000đ, lần 3 sang chờ quản lý hạn 22:00 (18:00 + 4 giờ, GD-19), quản lý từ chối thì hoàn; SMS tắt ở lần 2 thì tin nằm trong outbox và được phát lại không trùng (ADR-003).
 
-**Slide 13, thuật toán 3.** Rút gọn 10 trạng thái, 17 chuyển ở Bảng 6.1 thành 9 ô bằng lời thường. Ba đồng hồ: 24 giờ chờ khách rồi CSKH (GD-12), thêm 24 giờ không liên lạc được thì hoàn, 4 giờ chờ quản lý (GD-19), và hết ca: chưa nhận hàng thì về chờ xếp lại (chuyển #16), đang giao mà chưa báo kết quả thì Điều phối nhận đơn, hạn đầu ca kế, để gọi shipper đối soát (chuyển #17). Nếu bị hỏi vì sao #17 không tự đánh thất bại: kiện có thể đã giao mà shipper quên ghi; tự đánh thất bại sẽ trừ ngân sách và gửi tin hẹn lại sai. Nếu bị hỏi tên trạng thái gốc: Chờ xếp ca = `PENDING_REASSIGN`, Chờ khách hẹn = `AWAITING_RESCHEDULE`, Chờ quản lý = `AWAITING_DECISION`, Chờ hoàn = `RETURN_REQUESTED`.
+**Slide 13, thuật toán 3.** Rút gọn 10 trạng thái, 18 chuyển ở Bảng 6.1 thành 9 ô bằng lời thường. Ba đồng hồ: 24 giờ chờ khách rồi CSKH (GD-12), thêm 24 giờ không liên lạc được thì hoàn, 4 giờ chờ quản lý (GD-19), và hết ca: chưa nhận hàng thì về chờ xếp lại (chuyển #16), đang giao mà chưa báo kết quả thì Điều phối nhận đơn, hạn đầu ca kế, để gọi shipper đối soát (chuyển #17). Nếu bị hỏi vì sao #17 không tự đánh thất bại: kiện có thể đã giao mà shipper quên ghi; tự đánh thất bại sẽ trừ ngân sách và gửi tin hẹn lại sai. Điều phối đối soát xong (AS-14): hàng chưa tới khách và đã về kho thì chuyển #18, hủy lượt, hoàn chi phí, đơn về Chờ xếp ca, khách không mất lượt vì lỗi của L&T. Nếu bị hỏi tên trạng thái gốc: Chờ xếp ca = `PENDING_REASSIGN`, Chờ khách hẹn = `AWAITING_RESCHEDULE`, Chờ quản lý = `AWAITING_DECISION`, Chờ hoàn = `RETURN_REQUESTED`.
 
 **Slide 14, theo chân Khách 11.** Ghép bước xếp ca, thất bại và khách đặt ca Tối của S5 với bước giao có OTP của S1. Ảnh điện thoại là trang hẹn của Khách 12 trong cùng kịch bản (Hình 8.2).
 
-**Slide 15–21, kiến trúc.** Sáu khoảng cách là Bảng 10.1. Tháp 4 tầng tóm tắt các view V1–V5 (Hình 5.1–5.5); "20.678 phép kiểm, 0 lỗi" là kết quả `tools/check-models.mjs`. Ô khoanh đỏ ở slide 20 là T-01.2; năm số ở slide 21 là T-03.1, T-03.2, EV-03.3, T-03.4, T-03.6.
+**Slide 15–21, kiến trúc.** Sáu khoảng cách là Bảng 10.1. Tháp 4 tầng tóm tắt các view V1–V5 (Hình 5.1–5.5); "24.122 phép kiểm, 0 lỗi" là kết quả `tools/check-models.mjs`. Ô khoanh đỏ ở slide 20 là T-01.2; năm số ở slide 21 là T-03.1, T-03.2, EV-03.3, T-03.4, T-03.6.
 
 **Slide 22–24, quyết định.**
 - Năm tiêu chí và trọng số TC-1..TC-5 = 30/20/20/15/15% ở Bảng 4.4, khóa ở Chương 4 **trước** khi chấm. Điểm từng ô nằm trong `tools/score-adr.mjs`, script sinh Bảng 7.1. Độ nhạy: đổi từng trọng số ±10 điểm phần trăm (Bảng 7.3).
@@ -100,7 +100,7 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 **Slide 25, truy vết.** Bản rút gọn của Bảng 8.4; bản đủ (có stakeholder, FR, NFR) ở `docs/traceability.md`.
 
-**Slide 27, bốn số kiểm thử.** 66/66 là kết quả `node --test`. 100 bước, 7 kịch bản là S1–S5 trong `public/scenarios.js`, cùng file mà nút "Kịch bản mẫu" chạy. 1,3 giây (1.329 ms) do `test/bench.test.js` đo ở quy mô 8.400 đơn, ghi ở `bench/nfr-a2.json` (Bảng 8.3); phải nói đây là **cận dưới**, vì prototype giữ dữ liệu trong bộ nhớ. Số đo dao động theo tải của máy (từng đo được 439 ms), nhưng luôn cách ngưỡng 5 phút hơn 200 lần. 0 lần vượt là điều mọi test đều kiểm (2.000 dãy lệnh ngẫu nhiên giữ `reserved ≤ capacity`).
+**Slide 27, bốn số kiểm thử.** 90/90 là kết quả `node --test`. 131 bước, 8 kịch bản là S1–S6 trong `public/scenarios.js`, cùng file mà nút "Kịch bản mẫu" chạy. 1,3 giây (1.329 ms) do `test/bench.test.js` đo ở quy mô 8.400 đơn, ghi ở `bench/nfr-a2.json` (Bảng 8.3); phải nói đây là **cận dưới**, vì prototype giữ dữ liệu trong bộ nhớ. Số đo dao động theo tải của máy (từng đo được 439 ms), nhưng luôn cách ngưỡng 5 phút hơn 200 lần. 0 lần vượt là điều mọi test đều kiểm (2.000 dãy lệnh ngẫu nhiên giữ `reserved ≤ capacity`).
 
 **Slide 28, đổi giả định.** Biểu đồ là Bảng 9.1 (`assumptions.md` mục 3b): cao điểm, ca Tối mất 20% người còn 1.440 chỗ; nhu cầu 1.260 đơn mới + 480 đơn hẹn lại (70% của 685 lượt giao lại ở kiến trúc đích) = 1.740, nên **luôn có 300 đơn phải chờ**. Giữ chỗ 0: 300 đơn hẹn lại chờ; 0,25 (giữ 360 chỗ): 180 đơn mới + 120 đơn hẹn lại; 0,33 = 480 / 1.440: 300 đơn mới. Đơn hẹn lại bị đẩy sang ca ngày thì thất bại khoảng 50% thay vì 20%: 300 × 0,3 = 90 lần thất bại thêm ≈ 1,6 triệu đ/ngày. Chọn 0,25 vì tỷ lệ khách chọn Tối (GD-22) chưa đo; đổi được qua AS-11 sau thí điểm. Bảng năm dòng bên phải là `assumptions.md` mục 4.
 
@@ -110,7 +110,7 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 Mở slide 28, chỉ vào bảng bên phải rồi trả lời theo khung: **giả định nào đổi → con số nào trong mô hình đổi (`assumptions.md` mục 4) → hệ thống phản ứng thế nào → có phải sửa code không**. Câu trả lời mặc định cho câu cuối là "không": số shipper, ngân sách, tỷ lệ giữ chỗ, các hạn 24 giờ và 4 giờ đều là tham số đổi qua AS-11 (NFR-B4). Nếu có máy, chứng minh ngay bằng kịch bản S4a (bớt shipper), S4b (ngân sách 18.000đ) hoặc S4c (bỏ chỗ giữ) trong "Kịch bản mẫu". Nếu giả định bị đổi không có trong bảng, tính lại theo công thức ở `assumptions.md` mục 3 trước khi trả lời con số.
 
-## 2. Mười sáu câu phản biện
+## 2. Mười chín câu phản biện
 
 ### Về tương tác A×B
 
@@ -158,17 +158,28 @@ Là kỳ vọng thiết kế GD-14 và GD-15, không phải số đo (`docs/assu
 Đơn tràn sau đợt cao điểm cần 12–13 ngày để hấp thụ, dài hơn khoảng cách giữa hai đợt (GD-17). "Tràn ca là tạm thời" không còn đúng: R4 phải nâng thành cảnh báo tồn đọng nhiều ngày và RK-01 tăng mức tác động. Đây là điều kiện thứ 2 ở Mục 9.3.
 
 **Q14. Làm sao biết slide, báo cáo, mô hình và code không lệch nhau?**
-Một nguồn mã duy nhất là `docs/glossary.md`. `tools/check-models.mjs` kiểm mô hình ArchiMate và BPMN (20.678 phép kiểm, 0 lỗi). `tools/check-consistency.mjs` quét báo cáo, slide, docs và prototype tìm mã lạ. Kịch bản S1–S5 ở `public/scenarios.js` được cả giao diện và `test/api.test.js` dùng. Bảng 8.4 truy vết R1–R4 tới BPMN, ADR, API và test.
+Một nguồn mã duy nhất là `docs/glossary.md`. `tools/check-models.mjs` kiểm mô hình ArchiMate và BPMN (24.122 phép kiểm, 0 lỗi). `tools/check-consistency.mjs` quét báo cáo, slide, docs và prototype tìm mã lạ. Kịch bản S1–S6 ở `public/scenarios.js` được cả giao diện và `test/api.test.js` dùng. Bảng 8.4 truy vết R1–R4 tới BPMN, ADR, API và test.
 
 **Q15. POD có ảnh và số điện thoại, xử lý dữ liệu cá nhân thế nào?**
-GD-16: POD là OTP 4 số hoặc ảnh kiện tại cửa, không chụp mặt người nhận. NFR-S1: số điện thoại khách bị che trên app shipper sau khi đơn kết thúc. Rủi ro lộ dữ liệu là RK-07 (Bảng 10.3), giảm nhẹ thêm bằng phân quyền theo vai trò; dấu hiệu sớm là truy cập ảnh POD bất thường.
+GD-16: POD là OTP 4 số hoặc ảnh kiện tại cửa (gắn cờ hậu kiểm), không chụp mặt người nhận. NFR-S1: app shipper chỉ hiện số điện thoại của đơn chính shipper đó đang giao trong ca đang chạy; OTP và token liên kết hẹn chỉ khách thấy; nhật ký chỉ lưu phương thức POD, không lưu mã. Giới hạn của bản mock: `/api/state` mới che số, OTP, token chứ chưa tách dữ liệu theo vai trò (Mục 11.2). Rủi ro lộ dữ liệu là RK-07 (Bảng 10.3), giảm nhẹ thêm bằng phân quyền theo vai trò; dấu hiệu sớm là truy cập ảnh POD bất thường.
 
 **Q16. Demo chỉ có 12 đơn, dữ liệu lớn thì hệ thống còn chạy tốt không?**
 Demo 12 đơn để thầy **thấy luồng**; quy mô được kiểm riêng bằng benchmark. Có thể chạy ngay trước hội đồng: `cd prototype` rồi `node --test test/bench.test.js` (khoảng 5 giây). Lệnh này sinh 8.400 đơn của ngày cao điểm, gán qua HTTP theo lô 500 đơn, sắp tuyến, tua qua hết ca, rồi ghi `bench/nfr-a2.json`. Số đo: gán và sắp tuyến khoảng 1,3 giây; lệnh gán lẻ p95 dưới 4 ms (20 lệnh song song dưới 50 ms); hết ca 3.300 đơn 85 ms; 0 lần vượt sức chứa. Ba ý cần nói thêm. (1) Đây là cận dưới vì dữ liệu trong bộ nhớ; trên PostgreSQL ước khoảng 42 giây cho 8.400 lệnh, vẫn dưới 5 phút, và bước 2 của lộ trình nghiệm thu đúng phép đo này trên CSDL thật. (2) Đo ở quy mô thật đã tìm ra và sửa nút thắt bộ hẹn giờ O(n²) (20,8 giây → 85 ms). (3) Khi vượt ngưỡng xem lại của ADR-001 (gán lô quá 3 phút, hơn 3 hub, hoặc khoảng 30.000 đơn/ngày): chia sổ ca theo quận, đánh index cột hạn xử lý để bộ hẹn giờ chỉ đọc đơn tới hạn, cắt tuyến mỗi quận thành nhiều tuyến 30 điểm cho từng shipper (hiện mỗi quận là một tuyến), phân trang danh sách trên giao diện. Phần không đổi khi lớn lên là luật: mỗi lần đặt chỗ vẫn là một câu lệnh có điều kiện trên một dòng sổ ca.
+
+### Về chi phí và chống gian lận
+
+**Q17. Ngân sách 36.000đ ai trả: shop, khách hay L&T?**
+GD-25, làm như các hãng giao nhận lớn trong nước: cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại. 18.000đ/lần là chi phí của chính L&T (lương ca, xăng xe phân bổ cho một điểm dừng), nên 36.000đ là **trần chi phí nội bộ**, không thu thêm của khách hay shop. Đơn phải hoàn thì shop trả phí hoàn. Lần giao thứ ba (ngoại lệ, T-03.4) chỉ có khi shop yêu cầu và quản lý duyệt, phí lần đó tính cho shop. Vì vậy ngân sách là cách L&T tự giới hạn chi phí của mình, không phải phí phạt khách (Bảng 3.1 dòng GD-25 và đoạn "Ai trả chi phí giao lại" ngay sau Bảng 3.2, Mục 3.3).
+
+**Q18. Shipper cố tình treo đơn hoặc báo thất bại để được trả thêm thì sao?**
+Không có tiền để kiếm: shipper nhận lương ca và thưởng theo đơn giao **thành công**, giao lại không có tiền công riêng (GD-25). Rủi ro thật là báo thất bại "cho xong". Mỗi lần như vậy đốt 18.000đ ngân sách (B) và chiếm một điểm dừng ở ca sau (A), nên chống gian lận cũng thuộc vòng A×B. Ba lớp chặn (Mục 9.3): (1) AS-04 chỉ nhận từ đúng shipper của lần giao (`ERR_NOT_ATTEMPT_OWNER`), cần vị trí cách địa chỉ ≤ 300 m, và với khách vắng hay sai địa chỉ phải có cuộc gọi qua tổng đài ẩn số; thiếu là `ERR_EVIDENCE_REQUIRED` (GD-26). (2) Khách được khiếu nại "tôi có ở nhà" một lần; đơn được bù một lượt vào ngân sách. (3) KPI theo từng shipper: số thất bại, số bị khiếu nại, số đơn hết ca chưa báo, số POD bằng ảnh. Treo đơn tới hết ca thì #17 giao đơn cho điều phối đối soát; hàng chưa tới khách thì #18 hủy lượt và hoàn chi phí. Demo: kịch bản S6.
+
+**Q19. OTP có thật không? Shipper tự điền được không?**
+Khi shipper nhận hàng (#3, T-02.1), hệ thống sinh OTP 4 số, chỉ lưu dạng băm trên lần giao, và AC-06 nhắn riêng cho khách. Đây là tin thứ hai của đơn; tin thứ nhất báo khung ca. API che mã với mọi vai trò khác khách. Shipper hỏi khách đọc mã rồi nhập; sai 5 lần thì khóa mã của lần giao đó (`ERR_OTP_INVALID`). Đơn đổi bắt buộc OTP. Đơn thường có thể ghi bằng ảnh kiện tại cửa, nhưng bị gắn cờ hậu kiểm và tính vào KPI của shipper. Nhật ký chỉ lưu phương thức POD, không lưu mã (ADR-004). Demo: S1, nhập sai OTP bị chặn hai lần.
 
 ## 3. Câu dễ bị hỏi thêm, trả lời một dòng
 
 - *TOGAF dùng ở đâu?* Chương 2, Bảng 2.1: các pha TOGAF ADM được dùng và chương tương ứng; Gap Analysis ở Bảng 10.1.
 - *Vì sao 30 điểm dừng/shipper?* CON-01: sức chứa ca = số shipper × 30 điểm dừng; số shipper mỗi ca đổi được qua AS-11 mà không sửa code (S4a).
 - *Prototype khác sản phẩm thế nào?* Dữ liệu trong bộ nhớ, broker là một mảng, SMS giả lập; ranh giới AC và hợp đồng REST giữ đúng thiết kế (Bảng 8.1).
-- *VI-C (shipper ngoại tuyến) thì sao?* Ngoài phạm vi; là điều kiện thứ 4 ở Mục 9.3 và hướng phát triển ở Chương 11.
+- *VI-C (shipper ngoại tuyến) thì sao?* Ngoài phạm vi; là điều kiện thứ 4 ở Mục 9.4 và hướng phát triển ở Chương 11.

@@ -89,7 +89,7 @@
     <bpmn:sequenceFlow id="Flow_01_06" sourceRef="M-01.1" targetRef="T-01.2"/>
     <bpmn:sequenceFlow id="Flow_01_07" sourceRef="T-01.2" targetRef="G-01.1"/>
     <bpmn:sequenceFlow id="Flow_01_08" name="Còn chỗ" sourceRef="G-01.1" targetRef="T-01.5">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${reserved &lt; capacity}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${reservationSucceeded}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_01_09" name="Hết chỗ" sourceRef="G-01.1" targetRef="T-01.3"/>
     <bpmn:sequenceFlow id="Flow_01_10" sourceRef="T-01.3" targetRef="M-01.2"/>

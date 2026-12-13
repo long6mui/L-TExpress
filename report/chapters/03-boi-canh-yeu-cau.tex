@@ -7,7 +7,7 @@
 \textbf{DRV-03 [CORE]}, kết quả rải rác ở ba nơi nên không giải thích được vì sao một đơn chưa giao, cũng không biết ai đang giữ đơn.
 
 \section{Giả định chính}\label{sec:giadinh}
-Bảng~\ref{tab:giadinh} trích các giả định ảnh hưởng tới quyết định kiến trúc; đủ 24 giả định ở Phụ lục~\ref{app:tudien}. Nguyên tắc chọn: không giả định nào được làm mất ràng buộc chính của A hoặc B, nên nhóm không giả định ``thuê shipper không giới hạn'' hay ``khách luôn có nhà''. GD-14 và GD-15 là \emph{kỳ vọng thiết kế}, không phải số đo; chúng được xác nhận hoặc bác bỏ bằng thí điểm ở Chương~\ref{ch:roadmap}.
+Bảng~\ref{tab:giadinh} trích các giả định ảnh hưởng tới quyết định kiến trúc; đủ 26 giả định ở Phụ lục~\ref{app:tudien}. Nguyên tắc chọn: không giả định nào được làm mất ràng buộc chính của A hoặc B, nên nhóm không giả định ``thuê shipper không giới hạn'' hay ``khách luôn có nhà''. GD-14 và GD-15 là \emph{kỳ vọng thiết kế}, không phải số đo; chúng được xác nhận hoặc bác bỏ bằng thí điểm ở Chương~\ref{ch:roadmap}.
 
 \begin{table}[H]
 \centering
@@ -20,7 +20,8 @@ GD-01, 02 & 6.000 đơn/ngày thường; 8.400 đơn/ngày cao điểm (+40\%) &
 GD-04, 05 & 30 điểm dừng/ca, 2 ca/ngày; 110 shipper ngày thường, 140 cao điểm (tối đa) & CON-01 \\
 GD-06, 07, 14 & FADR 88\%, kỳ vọng 92\% khi báo trước khung giờ; thất bại: vắng 60\%, sai địa chỉ 25\%, từ chối 15\% & OUT-01 \\
 GD-08, 15 & Giao lại không hẹn trước thành công 50\%; khách tự hẹn lại: kỳ vọng 80\% & ADR-002 \\
-GD-09, 10, 11 & 18.000đ/lần giao; ngân sách giao lại 36.000đ/đơn; tin nhắn 300đ, 2 tin/đơn & CON-02 \\
+GD-09, 10, 11 & 18.000đ/lần giao, chi phí L\&T tự chịu; trần giao lại 36.000đ/đơn; tin nhắn 300đ, 2 tin/đơn (báo ca, OTP) & CON-02 \\
+GD-25, 26 & Cước gồm 2 lần giao lại; shop trả phí hoàn; báo thất bại cần bằng chứng & R2, R3 \\
 GD-17, 18 & Đợt cao điểm dài tối đa 2 ngày, cách nhau từ 7 ngày; giữ 30 shipper thời vụ thêm 1 ngày & R4, \S\ref{sec:ph2} \\
 GD-21 & Sức chứa Sáng/Chiều/Tối: cao điểm 3.300/3.300/1.800; ngày thường 2.700/2.550/1.350 & AST-02 \\
 GD-22, 23 & 70\% đơn hẹn lại chọn Tối; 15\% đơn mới yêu cầu giao Tối & \S\ref{sec:ph3} \\
@@ -52,7 +53,9 @@ Chi phí giao lại (\(R \times 18.000\)đ) + tin nhắn & 27,0 + 0 triệu & 12
 
 Ở hiện trạng, phần thiếu hụt (1.500) \emph{đúng bằng} khối lượng giao lại. Đây là \textbf{AST-01}: vấn đề năng lực của A ở cao điểm phần lớn do vấn đề giao thất bại của B gây ra. Ở đích, tin nhắn tốn thêm 5,0 triệu/ngày nhưng chi phí giao lại giảm 14,7 triệu, tiết kiệm ròng 9,6 triệu/ngày. Bảng chưa tính đơn đổi (GD-20, khoảng 80 đơn/ngày) vì nhỏ hơn sai số của các giả định khác.
 
-\hequa{Hai biến thể được giải trong \emph{một} kiến trúc: đơn mới, đơn giao lại và đơn đổi cùng đặt chỗ trên một sổ sức chứa duy nhất DO-LEDGER (PRI-01). Vì vậy ADR-001 (cơ chế đặt chỗ) và ADR-002 (chính sách giao lại) được quyết định cùng nhau, và một chính sách giao lại được đánh giá cả bằng số điểm dừng nó tiêu thụ chứ không chỉ bằng chi phí. Nếu chi phí tin nhắn tăng khoảng gấp 3 (khoảng 15 triệu/ngày) thì lợi ích ròng bị xóa hết; đó là điều kiện xem xét lại ADR-002.}
+\textbf{Ai trả chi phí giao lại (GD-25).} Như các hãng giao nhận lớn trong nước, cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại. 18.000đ/lần là chi phí của chính L\&T (lương ca, xăng xe phân bổ cho một điểm dừng); 36.000đ/đơn là \emph{trần chi phí nội bộ}. Đơn hoàn thì shop trả phí hoàn; lần giao thứ ba chỉ có khi shop yêu cầu và quản lý duyệt, phí tính cho shop. Shipper nhận lương ca và thưởng theo đơn giao \emph{thành công}, giao lại không có tiền công riêng, nên treo đơn không có lợi; báo thất bại cho nhanh thì bị chặn bằng bằng chứng (GD-26, Mục~\ref{sec:chonggianlan}).
+
+\hequa{Hai biến thể được giải trong \emph{một} kiến trúc: đơn mới, đơn giao lại và đơn đổi cùng đặt chỗ trên một sổ sức chứa duy nhất DO-LEDGER (PRI-01). Vì vậy ADR-001 (cơ chế đặt chỗ) và ADR-002 (chính sách giao lại) được quyết định cùng nhau, và một chính sách giao lại được đánh giá cả bằng số điểm dừng nó tiêu thụ chứ không chỉ bằng chi phí. Hai tin mỗi đơn (báo ca, OTP) là chi phí chung của mọi phương án có báo trước, nên giá tin nhắn tăng không đổi lựa chọn ở ADR-002 (Mục~\ref{sec:adr002}).}
 
 \section{Phát hiện 2: phần mềm không tạo ra shipper}\label{sec:ph2}
 Ngay ở đích, ngày cao điểm vẫn thiếu 685 điểm dừng; một đợt cao điểm tối đa 2 ngày (GD-17) để lại tối đa \(2 \times 685 = 1.370\) đơn tràn. Ngày thường ở đích có \(N = 6.000\), \(F_r = 408\), \(R \approx 490\), nhu cầu khoảng 6.490 điểm dừng. Nếu không giữ thời vụ, sức chứa 6.600 chỉ dư 110/ngày, hấp thụ 1.370 đơn tràn mất 12--13 ngày, lâu hơn khoảng cách 7 ngày giữa hai đợt nên hàng tồn tích lũy. Nếu giữ 30 shipper thời vụ thêm 1 ngày (GD-18), sức chứa 8.400 dư 1.910 và toàn bộ đơn tràn được hấp thụ trong 1 ngày.
@@ -95,11 +98,11 @@ Mỗi yêu cầu truy ngược được về ít nhất một mối quan tâm tr
 \midrule
 SH-01 & Khách nhận & Giao đúng khung có nhà; không lộ dữ liệu & FR-07, NFR-AB1, NFR-S1 \\
 SH-02 & Shop & Hàng hoàn có biên nhận; đổi hàng thu lại kiện cũ & FR-09, FR-14, R3 \\
-SH-03 & Điều phối & Biết ca đầy trước khi gán; đơn tràn có chủ, có hạn & FR-03, FR-13, R1, R4 \\
+SH-03 & Điều phối & Biết trước ca đầy; đơn tràn có chủ, có hạn & FR-03, FR-13, R1, R4 \\
 SH-04 & Shipper & Không bị giao quá sức; có bằng chứng giao & FR-05, R1, R3 \\
 SH-05 & Thủ kho & Biết trước hàng sắp về; biên nhận rõ & FR-09 \\
 SH-06 & CSKH & Danh sách khách không phản hồi tin hẹn & FR-07, R4 \\
-SH-07 & Quản lý & Chi phí trong ngân sách; chính sách cấu hình được & FR-10, FR-11, R2 \\
+SH-07 & Quản lý & Chi phí trong trần; chính sách cấu hình được & FR-10, FR-11, R2 \\
 SH-08 & Giám đốc & Tổng chi phí phát sinh/ngày; uy tín với shop & OUT-01, OUT-02 \\
 \bottomrule
 \end{tabularx}
@@ -117,10 +120,10 @@ SH-08 & Giám đốc & Tổng chi phí phát sinh/ngày; uy tín với shop & OU
 \midrule
 R1 & Số đơn gán vào một ca không bao giờ vượt sức chứa ca, kể cả khi gán đồng thời, với cả đơn giao lại, đơn đổi và mọi tỷ lệ dự phòng & A & SANG sức chứa 5: đơn mới thứ 6 vào hàng chờ, \code{reserved} = 5; gán lại vào SANG bị \code{ERR_CAPACITY_FULL}. TOI sức chứa 4, dự phòng 1: đơn mới thứ 4 bị chặn, đơn giao lại vẫn vào (S2, S5) \\
 R2 & Chỉ giao lại khi ngân sách còn đủ cho thêm một lần; nếu không, quản lý quyết định ngoại lệ trong 4 giờ, không duyệt hoặc quá hạn thì hoàn & B & Thất bại ở lần đi giao thứ 3: \code{retrySpent} = 36.000, đơn sang \code{AWAITING_DECISION}; không duyệt thì sang \code{RETURN_REQUESTED} (S3) \\
-R3 & \code{DELIVERED} cần POD, đơn đổi cần mã kiện thu hồi; \code{RETURNED} và \code{RECEIVED_AT_HUB} cần biên nhận kho & CORE & Thiếu POD: \code{ERR_POD_REQUIRED}; đơn đổi thiếu \code{collectId}: \code{ERR_COLLECT_REQUIRED}; trạng thái và nhật ký không đổi (S1) \\
+R3 & \code{DELIVERED} cần POD đã kiểm (OTP, hoặc ảnh hậu kiểm), đơn đổi cần OTP và mã kiện thu hồi; \code{RETURNED} và \code{RECEIVED_AT_HUB} cần biên nhận kho & CORE & Thiếu POD: \code{ERR_POD_REQUIRED}; OTP sai: \code{ERR_OTP_INVALID}; đơn đổi thiếu \code{collectId}: \code{ERR_COLLECT_REQUIRED}; trạng thái và nhật ký không đổi (S1) \\
 R4 & Mọi đơn tràn ca, chờ hẹn lại hoặc chờ quyết định có một người chịu trách nhiệm và một hạn; quá hạn thì chuyển cấp & \AxB & Hàng chờ: owner điều phối, hạn đầu ca kế. Chờ hẹn quá 24 giờ chuyển CSKH. Chờ quyết định quá 4 giờ tự yêu cầu hoàn (S2, S3, S5) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Yêu cầu chức năng} FR-01..14 (Phụ lục~\ref{app:frnfr}) gồm: kế hoạch ca, gán đơn [A] (FR-01--03, 13); giao hàng, POD, đổi hàng [CORE] (FR-04--06, 14); giao lại có ngân sách [B, \AxB] (FR-07, 08, 11); hoàn kho, nhật ký, KPI (FR-09, 10, 12).
+\textbf{Yêu cầu chức năng} FR-01..15 (Phụ lục~\ref{app:frnfr}): kế hoạch ca, gán đơn [A] (FR-01--03, 13); giao hàng, POD, đổi hàng [CORE] (FR-04--06, 14); giao lại [B, \AxB] (FR-07, 08, 11); hoàn kho, nhật ký, KPI, đối soát hết ca (FR-09, 10, 12, 15).

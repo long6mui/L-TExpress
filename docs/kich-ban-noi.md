@@ -197,19 +197,19 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 **Thành · khoảng 50 giây** · Chỉ vào: ô "vé giao lại", rồi lưu đồ từ trên xuống.
 
-> Cách hiểu dễ nhất là mỗi đơn có hai "vé giao lại". Lần đi giao đầu tiên không tính vào ngân sách. Mỗi lần giao lại trừ mười tám nghìn, nên ba mươi sáu nghìn đúng bằng hai vé.
+> Cách hiểu dễ nhất là mỗi đơn có hai "vé giao lại". Lần đi giao đầu tiên không tính vào ngân sách. Mỗi lần giao lại trừ mười tám nghìn, nên ba mươi sáu nghìn đúng bằng hai vé. Tiền này là chi phí của chính công ty: cước shop trả đã gồm hai lần giao lại, nên không thu thêm của ai, và shipper cũng không được trả thêm khi giao lại.
 >
-> Lưu đồ chạy như sau. Shipper báo giao không thành, kèm lý do.
+> Lưu đồ chạy như sau. Shipper báo giao không thành, kèm lý do và bằng chứng đã tới nơi: vị trí gần địa chỉ, và với khách vắng thì phải đã gọi khách.
 > - **Khách từ chối nhận:** giao lại cũng vô ích, nên hoàn hàng luôn.
 > - **Khách vắng hoặc sai địa chỉ:** hệ thống xét xem còn đủ tiền cho một lần nữa không.
->   - Còn tiền thì gửi link cho khách tự chọn ca. Lựa chọn của khách lại đi qua sổ ca của thuật toán một.
->   - Hết tiền thì hỏi quản lý có duyệt thêm một lần không, hạn bốn giờ. Không duyệt hoặc quá hạn thì hoàn hàng.
+>   - Còn tiền thì gửi link cho khách tự chọn ca. Lựa chọn của khách lại đi qua sổ ca của thuật toán một. Riêng đơn sai địa chỉ thì không gửi link: chăm sóc khách hàng gọi xác minh rồi đặt ca hộ.
+>   - Hết tiền thì chỉ khi shop yêu cầu giao thêm và chịu phí lần đó, quản lý mới duyệt, hạn bốn giờ. Không duyệt hoặc quá hạn thì hoàn hàng, shop trả phí hoàn.
 >
 > Nhóm tính theo tiền chứ không đếm số lần, vì đề cho trần bằng tiền, và chi phí mỗi lần giao có thể thay đổi.
 
 **Câu chốt:** Mỗi đơn có hai vé giao lại. Hết vé thì quản lý quyết trong bốn giờ.
 
-**Bản 7 phút, nói nguyên đoạn này:** Thuật toán hai trả lời: giao thất bại thì làm gì. Mỗi đơn có hai vé giao lại. Khách từ chối thì hoàn luôn. Khách vắng hay sai địa chỉ thì xét còn tiền không: còn thì gửi link cho khách tự chọn ca, và lựa chọn đó lại qua sổ ca; hết thì quản lý duyệt trong bốn giờ, không duyệt thì hoàn. Nhóm tính theo tiền vì đề cho trần bằng tiền.
+**Bản 7 phút, nói nguyên đoạn này:** Thuật toán hai trả lời: giao thất bại thì làm gì. Mỗi đơn có hai vé giao lại, cước shop đã gồm nên công ty chịu; shipper không được trả thêm, và báo thất bại phải kèm vị trí, cuộc gọi. Khách từ chối thì hoàn luôn. Khách vắng hay sai địa chỉ thì xét còn tiền không: còn thì gửi link cho khách tự chọn ca, lựa chọn đó lại qua sổ ca; hết thì chỉ khi shop yêu cầu, quản lý mới duyệt trong bốn giờ. Nhóm tính theo tiền vì đề cho trần bằng tiền.
 
 **Chuyển:** Em chạy thử với một khách không may: vắng nhà cả ba lần.
 
@@ -246,11 +246,11 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 > 2. **Đồng hồ chờ quản lý.** Sau bốn giờ quản lý chưa quyết, đơn tự chuyển sang hoàn hàng.
 > 3. **Đồng hồ hết ca**, có hai trường hợp:
 >    - Đơn **chưa nhận hàng** thì quay về chờ xếp lại, và không bị trừ tiền, vì ca quá tải là lỗi của công ty chứ không phải của khách.
->    - Đơn **đang giao** mà shipper chưa báo kết quả thì chuyển cho điều phối gọi đối soát, hạn là đầu ca sau. Hệ thống không tự đánh là thất bại, vì có thể hàng đã giao rồi mà shipper quên bấm.
+>    - Đơn **đang giao** mà shipper chưa báo kết quả thì chuyển cho điều phối gọi đối soát, hạn là đầu ca sau. Hệ thống không tự đánh là thất bại, vì có thể hàng đã giao rồi mà shipper quên bấm. Đối soát xong, nếu hàng chưa tới khách và đã về kho thì hủy lượt đó, hoàn tiền vào ngân sách, đơn về chờ xếp lại: khách không mất vé vì lỗi của công ty.
 
 **Câu chốt:** Đơn chờ nào cũng có người giữ và có hạn. Ba đồng hồ tự chạy, kể cả với đơn đang giao lúc hết ca.
 
-**Bản 7 phút, nói nguyên đoạn này:** Thuật toán ba bảo đảm không đơn nào bị quên. Hàng trên là đường giao thuận lợi; giao thất bại thì rẽ xuống theo luật ngân sách. Các ô cam là chỗ đơn đang chờ, ô nào cũng ghi ai giữ và hạn bao lâu. Bên phải là ba đồng hồ tự chạy: hai mươi bốn giờ cho khách, bốn giờ cho quản lý, và hết ca: đơn chưa nhận hàng quay về chờ xếp lại, còn đơn đang giao mà shipper chưa báo kết quả thì chuyển cho điều phối gọi đối soát, có hạn là đầu ca sau.
+**Bản 7 phút, nói nguyên đoạn này:** Thuật toán ba bảo đảm không đơn nào bị quên. Hàng trên là đường giao thuận lợi; giao thất bại thì rẽ xuống theo luật ngân sách. Các ô cam là chỗ đơn đang chờ, ô nào cũng ghi ai giữ và hạn bao lâu. Bên phải là ba đồng hồ tự chạy: hai mươi bốn giờ cho khách, bốn giờ cho quản lý, và hết ca: đơn chưa nhận hàng quay về chờ xếp lại, còn đơn đang giao mà shipper chưa báo kết quả thì chuyển cho điều phối gọi đối soát, có hạn là đầu ca sau; hàng về kho thì hủy lượt, hoàn tiền.
 
 **Chuyển:** Giờ em ghép cả ba thuật toán trên cùng một đơn.
 
@@ -312,11 +312,11 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 **Câu chốt:** Mũi tên quay về xếp ca chính là vòng A và B.
 
-### Slide 18 · Tầng ứng dụng: 7 khối, 13 dịch vụ, 3 bảng dữ liệu
+### Slide 18 · Tầng ứng dụng: 7 khối, 14 dịch vụ, 3 bảng dữ liệu
 
 **Long · khoảng 40 giây** · Chỉ vào: ba bảng dữ liệu bên phải, lần lượt từng bảng.
 
-> Tầng ứng dụng có bảy khối phần mềm và mười ba dịch vụ. Mỗi dịch vụ ứng với đúng một API của prototype, nên mô hình và code không thể lệch nhau mà không bị phát hiện.
+> Tầng ứng dụng có bảy khối phần mềm và mười bốn dịch vụ. Mỗi dịch vụ ứng với đúng một API của prototype, nên mô hình và code không thể lệch nhau mà không bị phát hiện.
 >
 > Điều cần nhớ là ba bảng dữ liệu bên phải. Mỗi bảng giữ một yêu cầu:
 > - **Sổ ca** lưu sức chứa, số chỗ đã đặt cho đơn mới và cho đơn giao lại, và số chỗ giữ. Bảng này giữ yêu cầu một.
@@ -456,16 +456,16 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 **Thành · khoảng 50 giây** · Chỉ vào: bốn số lớn, rồi bảng kịch bản bên dưới.
 
 > Bốn con số:
-> 1. **Sáu mươi sáu trên sáu mươi sáu** phép thử tự động đạt, chạy lại bằng một lệnh.
-> 2. **Một trăm bước** trong bảy kịch bản. Nút "Kịch bản mẫu" trên giao diện chạy đúng các bước này, nên những gì thầy thấy khi demo cũng chính là test.
+> 1. **Chín mươi trên chín mươi** phép thử tự động đạt, chạy lại bằng một lệnh.
+> 2. **Một trăm ba mươi mốt bước** trong tám kịch bản. Nút "Kịch bản mẫu" trên giao diện chạy đúng các bước này, nên những gì thầy thấy khi demo cũng chính là test.
 > 3. **Một phẩy ba giây** để xếp tám nghìn bốn trăm đơn và sắp tuyến, trong khi yêu cầu là dưới năm phút. Số này đo khi dữ liệu nằm trong bộ nhớ nên là mức thấp nhất. Trên cơ sở dữ liệu thật, nhóm ước khoảng bốn mươi hai giây.
 > 4. **Không lần nào** vượt sức chứa, trong mọi phép thử.
 >
-> Bảng bên dưới là các kịch bản: luồng chính có bằng chứng; hai ngoại lệ là ca đầy và khách vắng ba lần; ba kịch bản đổi giả định; và kịch bản va chạm ở ca Tối.
+> Bảng bên dưới là các kịch bản: luồng chính có bằng chứng; hai ngoại lệ là ca đầy và khách vắng ba lần; ba kịch bản đổi giả định; kịch bản va chạm ở ca Tối; và kịch bản chống báo thất bại giả, đối soát hết ca.
 
-**Câu chốt:** Sáu mươi sáu trên sáu mươi sáu, một trăm bước, một phẩy ba giây, không lần nào vượt. Demo cũng là test.
+**Câu chốt:** Chín mươi trên chín mươi, một trăm ba mươi mốt bước, một phẩy ba giây, không lần nào vượt. Demo cũng là test.
 
-**Bản 7 phút, nói nguyên đoạn này:** Bốn con số: sáu mươi sáu trên sáu mươi sáu phép thử đạt; một trăm bước trong bảy kịch bản, cũng là các bước của nút Kịch bản mẫu, nên demo cũng là test; một phẩy ba giây để xếp tám nghìn bốn trăm đơn và sắp tuyến, đo trong bộ nhớ nên là mức thấp nhất; và không lần nào vượt sức chứa.
+**Bản 7 phút, nói nguyên đoạn này:** Bốn con số: chín mươi trên chín mươi phép thử đạt; một trăm ba mươi mốt bước trong tám kịch bản, cũng là các bước của nút Kịch bản mẫu, nên demo cũng là test; một phẩy ba giây để xếp tám nghìn bốn trăm đơn và sắp tuyến, đo trong bộ nhớ nên là mức thấp nhất; và không lần nào vượt sức chứa.
 
 ### Slide 28 · Nếu giả định thay đổi: mọi ngưỡng là tham số ⭐
 
@@ -527,7 +527,7 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 **Long · khoảng 45 giây** · Chỉ vào: ba cột từ trái sang phải.
 
 > Để kết luận, em đọc ba cột.
-> - **Làm được:** nhóm chỉ ra A và B là một vòng, và cắt vòng đó ở một chỗ là sổ ca dùng chung. Bốn quyết định có tiêu chí chốt trước, nói rõ chỗ yếu và khi nào cần xem lại. Một bộ tên dùng thống nhất từ mô hình tới code, và sáu mươi sáu trên sáu mươi sáu phép thử đạt.
+> - **Làm được:** nhóm chỉ ra A và B là một vòng, và cắt vòng đó ở một chỗ là sổ ca dùng chung. Bốn quyết định có tiêu chí chốt trước, nói rõ chỗ yếu và khi nào cần xem lại. Một bộ tên dùng thống nhất từ mô hình tới code, và chín mươi trên chín mươi phép thử đạt.
 > - **Hạn chế, nói thẳng:** số liệu là giả định, cần thí điểm để đo thật. Tốc độ mới đo trong bộ nhớ. Thuật toán sắp tuyến còn đơn giản.
 > - **Hướng phát triển:** định tuyến có khung giờ cho phần đơn đã chốt đầu ca; hỗ trợ shipper mất mạng, tức biến thể C; và tích hợp Zalo OA thật cùng đối soát tiền thu hộ.
 
@@ -549,7 +549,8 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 | 6.000 → 8.400 | Đơn mỗi ngày, ngày thường → cao điểm (+40%) | Bảng 3.1 |
 | 140 × 2 × 30 = 8.400 | Sức chứa ngày cao điểm: shipper × ca × điểm dừng | Mục 3.3 |
 | 12%, trong đó 60% vắng nhà | Tỷ lệ thất bại lần đầu và nguyên nhân chính | Bảng 3.1 |
-| 18.000đ / 36.000đ | Chi phí một lần giao / trần giao lại mỗi đơn (bằng 2 "vé") | Bảng 3.1 |
+| 18.000đ / 36.000đ | Chi phí L&T tự chịu cho một lần giao / trần chi phí giao lại nội bộ mỗi đơn (2 "vé"; cước shop đã gồm, GD-25) | Bảng 3.1 |
+| ≤ 300 m · 2 tin/đơn | Bằng chứng khi báo thất bại (GD-26) · tin báo ca và tin OTP | Mục 9.3, Bảng 3.1 |
 | 1.500 → 685 | Lượt giao lại mỗi ngày: hiện trạng → đích; 1.500 cũng là phần thiếu chỗ | Bảng 3.2 |
 | 27,0 → 17,4 triệu | Chi phí phát sinh mỗi ngày; tiết kiệm ròng 9,6 triệu | Bảng 3.2 |
 | 128% | Nhu cầu so với sức chứa ca Tối (2.310 / 1.800), cách làm hiện nay | Bảng 3.3 |
@@ -557,10 +558,10 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 | 300 | Đơn luôn phải chờ khi ca Tối mất 20% người, ở mọi mức giữ chỗ | Bảng 9.1 |
 | 4,50 · 3,95 · 4,25 · 4,45 | Điểm phương án được chọn của 4 quyết định | Bảng 7.1 |
 | 0,25 < 0,3 | Quyết định 2 thắng trong vùng hòa, nên phải thí điểm | Mục 7.2 |
-| 10 trạng thái, 17 chuyển | Máy trạng thái của đơn | Bảng 6.1 |
-| 66/66 · 7 kịch bản · 100 bước | Kết quả kiểm thử | Mục 8.2 |
+| 10 trạng thái, 18 chuyển | Máy trạng thái của đơn | Bảng 6.1 |
+| 90/90 · 8 kịch bản · 131 bước | Kết quả kiểm thử | Mục 8.2 |
 | 1,3 giây · ~42 giây · 5 phút | Đo trong bộ nhớ · ước trên CSDL thật · ngưỡng yêu cầu | Bảng 8.3 |
-| 20.678 | Số phép kiểm tự động trên mô hình, 0 lỗi | Mục 6.1 |
+| 24.122 | Số phép kiểm tự động trên mô hình, 0 lỗi | Mục 6.1 |
 | 4 tuần · 40% | Thời gian thí điểm · ngưỡng khách dùng link | Mục 10.2 |
 
 ## Phụ lục B · Khi thầy đổi một giả định

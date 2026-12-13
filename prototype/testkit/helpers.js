@@ -9,6 +9,7 @@ export const POLICY = read('config/policy.json');
 export const DP = { role: 'dispatcher', actor: 'dp-01' };
 export const DP2 = { role: 'dispatcher', actor: 'dp-02' };
 export const SP = { role: 'courier', actor: 'sp-01' };
+export const SP2 = { role: 'courier', actor: 'sp-02' };
 export const KH = { role: 'customer', actor: 'khach' };
 export const CS = { role: 'care', actor: 'cskh-01' };
 export const QL = { role: 'manager', actor: 'ql-01' };
@@ -21,19 +22,38 @@ export function fresh(policyPatch = {}) {
 /** Ảnh chụp toàn bộ trạng thái để so sánh "không đổi gì" khi lệnh bị từ chối. */
 export const snapshot = (s) => JSON.stringify(s);
 
-/** Gán vào ca Sáng, tua tới 08:00 và bắt đầu giao: đơn ở OUT_FOR_DELIVERY. */
-export function outForDelivery(s, id, shiftId = 'SANG-15') {
+/** Mã OTP khách nhận cho lần giao đang mở: còn trong outbox (chưa gửi) hoặc đã nằm trong hộp tin của khách. */
+export function otpOf(s, id) {
+  const ev = s.events.filter((e) => e.orderId === id && e.transition === 3).at(-1);
+  if (!ev) return null;
+  return s.otpQueue[ev.seq] ?? s.mailbox.find((m) => m.eventSeq === ev.seq)?.otp ?? null;
+}
+
+/** Bằng chứng GD-26: vị trí cách địa chỉ khoảng 45 m và cuộc gọi lúc này (trong lần giao). */
+export const evidence = (s, id, { call = true } = {}) => ({ lat: s.orders[id].lat + 0.0004, lng: s.orders[id].lng, ...(call ? { calledAt: s.now } : {}) });
+
+/** Gán vào ca (mặc định Sáng 15/12), tua tới đầu ca và shipper `ctx` nhận hàng: đơn ở OUT_FOR_DELIVERY. */
+export function outForDelivery(s, id, shiftId = 'SANG-15', ctx = SP) {
   M.assignToShift(s, DP, shiftId, id);
   const start = s.shifts[shiftId].start;
   if (s.now < start) M.advanceClock(s, start);
-  M.startAttempt(s, SP, id);
+  M.startAttempt(s, ctx, id);
   return s.orders[id];
 }
 
+/** Giao thành công bằng OTP khách đọc. */
+export const deliver = (s, id, ctx = SP, extra = {}) => M.recordPod(s, ctx, id, { otpCode: otpOf(s, id), ...extra });
+
+/** Báo thất bại kèm bằng chứng hợp lệ. */
+export const failWith = (s, id, reasonCode = 'RC-ABSENT', ctx = SP) => M.recordFailure(s, ctx, id, { reasonCode, evidence: evidence(s, id) });
+
+/** Khách đặt lại qua liên kết (kèm token trong tin nhắn). */
+export const book = (s, id, body) => M.reschedule(s, KH, id, { ...body, token: s.orders[id].rescheduleToken });
+
 /** Một lần đi giao thất bại vì khách vắng, rồi khách đặt ca `nextShift`. */
 export function failAndBook(s, id, nextShift) {
-  M.recordFailure(s, SP, id, { reasonCode: 'RC-ABSENT' });
-  if (nextShift) M.reschedule(s, KH, id, { shiftId: nextShift });
+  failWith(s, id, 'RC-ABSENT');
+  if (nextShift) book(s, id, { shiftId: nextShift });
 }
 
 /** Đưa đơn tới AWAITING_DECISION bằng 3 lần đi giao thất bại (S3). */
@@ -45,6 +65,6 @@ export function toDecision(s, id = 'DH-007') {
   failAndBook(s, id, 'TOI-15');
   M.advanceClock(s, '2026-12-15T18:00');
   M.startAttempt(s, SP, id);
-  M.recordFailure(s, SP, id, { reasonCode: 'RC-ABSENT' });
+  failWith(s, id, 'RC-ABSENT');
   return s.orders[id];
 }

@@ -1,5 +1,5 @@
 // Test công cụ demo nhiều thiết bị: luồng SSE /api/stream, /api/demo/hosts, file PWA, và bộ sinh mã QR public/qr.js.
-// Không phải Application Service, nên không đụng tới 13 dịch vụ hay domain/.
+// Không phải Application Service, nên không đụng tới 14 dịch vụ hay domain/.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';

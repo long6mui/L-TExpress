@@ -19,7 +19,7 @@ if (!fs.existsSync(EDGE)) { console.error(`Không thấy Edge ở ${EDGE}`); pro
 
 process.chdir(PROTO); // server.js đọc data/ và config/ theo đường dẫn tương đối
 const { createApp } = await import(pathToFileURL(path.join(PROTO, 'server.js')).href);
-const { SCENARIOS, runStep } = await import(pathToFileURL(path.join(PROTO, 'public/scenarios.js')).href);
+const { SCENARIOS, runStep, newVars } = await import(pathToFileURL(path.join(PROTO, 'public/scenarios.js')).href);
 const sc = (id) => SCENARIOS.find((s) => s.id === id);
 
 const { server } = createApp();
@@ -27,10 +27,12 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 async function run(steps) {
+  const vars = newVars(); // OTP, token liên kết, giờ hệ thống: bước sau đọc từ bước trước, như test API
   for (const st of steps) {
-    const r = await runStep(st, { base });
+    const r = await runStep(st, { base, vars });
     if (r.problems.length) throw new Error(`${st.say}: ${r.problems.join('; ')}`);
   }
+  return vars;
 }
 // Chạy kịch bản tới (không gồm) bước đầu tiên có câu mô tả khớp mẫu
 const until = (id, re) => { const s = sc(id).steps; const k = s.findIndex((x) => re.test(x.say ?? '')); return s.slice(0, k < 0 ? s.length : k); };
@@ -59,21 +61,21 @@ const SHOTS = [
     },
   },
   {
-    // S5: khách vắng ca Sáng, mở liên kết trong SMS; ca Tối chỉ còn chỗ giữ riêng cho khách hẹn lại
+    // S5: khách vắng ca Sáng, mở liên kết trong SMS (kèm token như tin thật); ca Tối chỉ còn chỗ giữ riêng cho khách hẹn lại
     file: 'demo-khach.png', url: '/?tab=khach&order=DH-012', h: 820,
-    build: () => run(until('S5', /^Khách mở liên kết/)),
+    build: async () => `&token=${encodeURIComponent((await run(until('S5', /^Khách mở liên kết/))).token['DH-012'] ?? '')}`,
   },
   {
     // S3: lần đi giao thứ 3 thất bại, ngân sách 36.000đ đã dùng hết → chờ quản lý quyết định
     file: 'demo-quanly.png', url: '/?tab=quanly', h: 900,
-    build: () => run(until('S3', /không duyệt/)),
+    build: async () => { await run(until('S3', /không duyệt/)); },
   },
 ];
 
 try {
   for (const s of SHOTS) {
-    await s.build();
-    await shoot(s.file, s.url, s.h);
+    const extra = await s.build(); // phần thêm vào URL (token liên kết), nếu có
+    await shoot(s.file, s.url + (extra ?? ''), s.h);
   }
 } finally {
   server.close();

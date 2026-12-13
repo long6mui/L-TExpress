@@ -37,7 +37,7 @@ Hình~\ref{fig:v6} là view Implementation \& Migration: bốn plateau nối nha
 \textbf{Bước} & \textbf{Đóng} & \textbf{Giá trị nhận ngay} & \textbf{Điều kiện nghiệm thu} \\
 \midrule
 PL-1 · WP-01 & GAP-01, 02 & Một mã đơn thay tin nhắn Zalo; POD số; CSKH tra được nhật ký & 100\% đơn có mã và sự kiện; 0 đơn \code{DELIVERED} thiếu POD trong 2 tuần; đạt NFR-AV \\
-PL-2 · WP-02 & GAP-03, 04 & Hết xếp vượt ca; đơn tràn hiện trên hàng chờ có chủ & 0 vi phạm R1; gán lô 8.400 đơn dưới 5 phút trên PostgreSQL thật; 0 đơn tràn quá hạn \\
+PL-2 · WP-02 & GAP-03, 04 & Hết xếp vượt ca; đơn tràn hiện trên hàng chờ có chủ; đơn thất bại tạm về hàng chờ & 0 vi phạm R1; gán lô 8.400 đơn dưới 5 phút trên PostgreSQL thật; 0 đơn tràn quá hạn \\
 PL-3 · WP-03 & GAP-05 & Chi phí giao lại có trần; khách tự hẹn ca & Thí điểm đạt; NFR-B1, NFR-B3 đạt; hẹn đúng khung \(\ge\) 90\% \\
 PL-3 · WP-04 & GAP-06 & Đổi hàng có thu hồi; KPI hằng ngày & Kiện thu hồi 100\% có biên nhận; đo được KPI ở Bảng~\ref{tab:kpi} \\
 \bottomrule
@@ -63,7 +63,7 @@ RK-03 & Ngân sách quá chặt, tăng hoàn, mất shop (B) & TB/C & Hoàn/ngà
 RK-04 & Khách không mở liên kết hẹn (B) & TB/C & Tỷ lệ mở dưới 40\% ở thí điểm; đơn chuyển CSKH tăng & Quá 24h chuyển CSKH hẹn hộ (T-03.3); thí điểm trước; xem lại ADR-002. ROLE-CSKH \\
 RK-05 & Nhà cung cấp SMS/Zalo OA nghẽn (B) & TB/TB & Outbox tồn đọng; tin hẹn chậm quá 5 phút (NFR-B3) & Outbox (ADR-003) không chặn shipper, phát lại không trùng; nhà cung cấp dự phòng. Đội IT \\
 RK-06 & Phản kháng khi bỏ Excel và Zalo (CORE) & C/TB & Đơn chia ngoài hệ thống; POD vẫn gửi qua Zalo & PL-1 đi trước vì có lợi ngay (POD, tra cứu); chạy song song 2 tuần. Ban điều hành \\
-RK-07 & Lộ số điện thoại, ảnh POD (CORE) & T/C & Truy cập ảnh POD bất thường; khách khiếu nại & NFR-S1: che số khi đơn kết thúc, ảnh chụp kiện; quyền theo vai trò. Đội IT \\
+RK-07 & Lộ số điện thoại, ảnh POD (CORE) & T/C & Truy cập ảnh POD bất thường; khách khiếu nại & NFR-S1: shipper chỉ thấy số khi đang giao; OTP, liên kết chỉ khách thấy; ảnh chụp kiện. Đội IT \\
 RK-08 & Khóa dòng DO-LEDGER đầu ca (A) & T/TB & Gán lô quá 3 phút; p95 lệnh gán quá 300 ms & Mỗi đơn một giao dịch ngắn, lô 500; nếu vượt thì chia sổ theo quận (ADR-001). Đội IT \\
 \bottomrule
 \end{tabularx}

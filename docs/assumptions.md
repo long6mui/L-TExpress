@@ -24,14 +24,14 @@
 | GD-06 | Tỷ lệ giao thành công lần đầu (FADR), hiện trạng | 88% | B | Mô hình mục 3 |
 | GD-07 | Cơ cấu lý do thất bại | Khách vắng 60%, sai địa chỉ 25%, từ chối 15% | B | RC-* |
 | GD-08 | Tỷ lệ thành công của lần giao lại, hiện trạng (không hẹn trước) | 50% | B | Mô hình mục 3 |
-| GD-09 | Chi phí một lần giao | 18.000đ | B | DO-POLICY.costPerAttempt |
+| GD-09 | Chi phí một lần giao | 18.000đ: phần lương ca, xăng xe, lưu kho L&T phân bổ cho một điểm dừng (một ca 30 điểm); L&T chịu, không thu shop, không trả thêm shipper | B | DO-POLICY.costPerAttempt |
 | GD-10 | Ngân sách giao lại | 36.000đ/đơn (= 2 lần giao lại) | B | CON-02, ADR-002 |
-| GD-11 | Chi phí tin nhắn SMS/Zalo OA | 300đ/tin, 2 tin/đơn | B | Trade-off ADR-002 |
+| GD-11 | Chi phí tin nhắn SMS/Zalo OA | 300đ/tin, 2 tin/đơn: báo ca khi xếp ca, OTP khi shipper nhận hàng | B | Trade-off ADR-002 |
 | GD-12 | Thời hạn chờ khách hẹn lại | 24h, sau đó CSKH gọi thêm 24h | B | E-03.1, T-03.3 |
 | GD-13 | Hạn xử lý đơn tràn ca | Trước giờ bắt đầu ca kế tiếp | A×B | R4 |
 | GD-14 | Mức kỳ vọng khi có báo trước khung giờ | FADR 88% → 92% | B | OUT-01 |
 | GD-15 | Mức kỳ vọng khi khách tự hẹn lại | Thành công lần giao lại 50% → 80% | B | ADR-002 |
-| GD-16 | POD | OTP 4 số gửi khách, hoặc ảnh kiện tại cửa; không chụp mặt người nhận | CORE | R3, NFR-S1 |
+| GD-16 | POD | OTP 4 số sinh cho từng lần giao, gửi khách khi shipper nhận hàng, kiểm khi ghi POD (sai 5 lần thì khóa); hoặc ảnh kiện tại cửa, gắn cờ hậu kiểm. Đơn đổi bắt buộc OTP. Không chụp mặt người nhận | CORE | R3, NFR-S1 |
 | GD-17 | Độ dài một đợt cao điểm | Tối đa 2 ngày liên tiếp (flash sale, lễ), cách nhau ≥ 7 ngày | A | Ghi chú hấp thụ tràn ca, mục 3 |
 | GD-18 | Giữ lực lượng thời vụ sau cao điểm | 30 shipper thời vụ ở lại thêm 1 ngày sau mỗi đợt | A | Ghi chú hấp thụ tràn ca; RK dồn đơn |
 | GD-19 | Hạn quyết định ngoại lệ ngân sách | 4h kể từ khi đơn vào `AWAITING_DECISION`; quá hạn thì hệ thống tự yêu cầu hoàn | B | R2, R4, T-03.4 |
@@ -40,6 +40,8 @@
 | GD-22 | Khung giờ khách chọn khi hẹn lại | 70% đơn hẹn lại chọn Ca Tối, vì khách vắng trong giờ hành chính | A×B | AST-02, mục 3b |
 | GD-23 | Đơn mới yêu cầu giao Tối | 15% số đơn mới (shop chọn khung tối cho khách đi làm) | A | Mục 3b |
 | GD-24 | Hạn hẹn lại | Trang hẹn lại chỉ hiện các ca trong 2 ngày kế tiếp (`rescheduleHorizonDays = 2`) | B | AS-05 |
+| GD-25 | Mô hình chi phí và trả công (như các hãng giao hàng nội địa) | Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L&T chịu, nên 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại | B | CON-02, ADR-002, R2 |
+| GD-26 | Bằng chứng giao thất bại | Vị trí lúc báo thất bại cách địa chỉ ≤ 300 m (`evidenceRadiusM`); lý do khách vắng và sai địa chỉ phải đã gọi khách qua tổng đài ẩn số. Khách được khiếu nại "có ở nhà" một lần, đơn được bù một lượt; KPI theo dõi tỷ lệ thất bại và khiếu nại theo từng shipper | B | R3, AS-04, AS-05 |
 
 Tham số thiết kế (không phải giả định): `eveningRetryReserveRatio` mặc định = **0,25**, tức giữ 25% sức chứa ca Tối cho đơn giao lại. Giá trị này được chọn ở Chương 9 và có thể đổi qua AS-11.
 
@@ -153,4 +155,4 @@ Prototype dùng tỷ lệ thu nhỏ để demo dễ theo dõi. **Quy tắc giố
 | Ca mỗi ngày | SANG (sức chứa 5), CHIEU (5), TOI (4; với dự phòng 0,25 thì `retryReserve = 1`) |
 | Tuyến | TUY-DD (Đống Đa), TUY-HBT (Hai Bà Trưng) |
 | Đơn | DH-001 … DH-012, trong đó một số đơn có `preferredSlot = TOI` |
-| Chính sách | costPerAttempt 18.000, retryBudget 36.000, rescheduleTimeoutH 24, decisionTimeoutH 4, rescheduleHorizonDays 2, eveningRetryReserveRatio 0,25 |
+| Chính sách | costPerAttempt 18.000, retryBudget 36.000, rescheduleTimeoutH 24, decisionTimeoutH 4, rescheduleHorizonDays 2, eveningRetryReserveRatio 0,25, evidenceRadiusM 300 |

@@ -4,11 +4,11 @@
 - **Ngày:** 2026-12-09
 - **Người quyết định:** Nhóm 19
 - **Phạm vi:** CORE (nền cho A và B)
-- **Truy vết:** DRV-03, GOAL-03, PRI-01 · R3, R4 · NFR-T1, NFR-S1 · AC-01, AS-09, DO-ORDER, DO-EVENT · BP-01..03 (mọi task đổi trạng thái) · S1–S5
+- **Truy vết:** DRV-03, GOAL-03, PRI-01 · R3, R4 · NFR-T1, NFR-S1 · AC-01, AS-09, DO-ORDER, DO-EVENT · BP-01..03 (mọi task đổi trạng thái) · S1–S6
 
 ## Bối cảnh và vấn đề
 
-Ở hiện trạng, không ai trả lời được câu hỏi "vì sao đơn này chưa giao" (DRV-03). Thông tin rải trong Excel, nhóm Zalo và trí nhớ của shipper. Kiến trúc đích có 10 trạng thái, 16 chuyển trạng thái, và 9 trường hợp lệnh bị từ chối (glossary mục 5). Mỗi chuyển trạng thái có thể đổi người chịu trách nhiệm và hạn xử lý (R4).
+Ở hiện trạng, không ai trả lời được câu hỏi "vì sao đơn này chưa giao" (DRV-03). Thông tin rải trong Excel, nhóm Zalo và trí nhớ của shipper. Kiến trúc đích có 10 trạng thái, 18 chuyển trạng thái, và 14 trường hợp lệnh bị từ chối (glossary mục 5). Mỗi chuyển trạng thái có thể đổi người chịu trách nhiệm và hạn xử lý (R4).
 
 Câu hỏi cần trả lời: **lưu trạng thái đơn và lịch sử của nó theo cách nào** để vừa kiểm được điều kiện trước khi đổi trạng thái (R1, R2, R3), vừa giải thích được mọi thay đổi?
 
@@ -56,7 +56,7 @@ Chọn **PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao
 1. Mọi lệnh đổi trạng thái đi qua một hàm duy nhất. Hàm này kiểm vai trò, trạng thái nguồn và điều kiện, rồi ghi trạng thái và sự kiện cùng lúc. Lệnh bị từ chối ném `ERR_*` và không ghi gì (glossary mục 5.2).
 2. DO-EVENT chỉ được thêm, không được sửa hay xóa. `seq` tăng đơn điệu và là khóa để ADR-003 xử lý trùng.
 3. Đổi người chịu trách nhiệm (#11) cũng là một sự kiện. AS-04 sinh hai sự kiện vì gồm hai chuyển trạng thái (`OUT_FOR_DELIVERY → FAILED → …`).
-4. Dữ liệu cá nhân trong `data` của sự kiện chỉ lưu tham chiếu: mã OTP, mã ảnh. Không lưu số điện thoại hay ảnh (NFR-S1).
+4. Dữ liệu cá nhân trong `data` của sự kiện chỉ lưu tham chiếu: phương thức POD (OTP hoặc ảnh) và mã ảnh. Không lưu mã OTP, số điện thoại hay ảnh (NFR-S1).
 
 ### Hệ quả
 
@@ -70,6 +70,7 @@ Chọn **PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao
 
 - Test trong `domain/`: với mỗi lệnh thành công, số sự kiện tăng đúng 1 (riêng AS-04 tăng 2). Với mỗi lệnh bị từ chối, số sự kiện và trạng thái không đổi.
 - S1: nhật ký của đơn gốc và đơn đổi liên kết hai chiều với nhau qua hai trường `parentOrderId` và `exchangeOrderId`.
+- S6: lệnh ghi hộ shipper khác (`ERR_NOT_ATTEMPT_OWNER`) hay thiếu bằng chứng sinh 0 sự kiện; đối soát hết ca (#18) sinh đúng 1 sự kiện, ghi người đối soát và lần giao bị hủy.
 
 ## Điều kiện xem xét lại
 

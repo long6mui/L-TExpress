@@ -6,9 +6,10 @@
   "decisionTimeoutH": 4,
   "rescheduleHorizonDays": 2,
   "eveningRetryReserveRatio": 0.25,
+  "evidenceRadiusM": 300,
   "rules": [
-    { "reasonCode": "RC-ABSENT", "label": "Khách vắng nhà", "action": "RESCHEDULE", "owner": "customer" },
-    { "reasonCode": "RC-BAD-ADDRESS", "label": "Sai hoặc thiếu địa chỉ", "action": "RESCHEDULE", "owner": "care" },
+    { "reasonCode": "RC-ABSENT", "label": "Khách vắng nhà", "action": "RESCHEDULE", "owner": "customer", "callRequired": true },
+    { "reasonCode": "RC-BAD-ADDRESS", "label": "Sai hoặc thiếu địa chỉ", "action": "RESCHEDULE", "owner": "care", "callRequired": true },
     { "reasonCode": "RC-REFUSED", "label": "Khách từ chối nhận", "action": "RETURN" }
   ]
 }

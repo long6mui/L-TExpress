@@ -58,7 +58,7 @@ Chi phí giao lại & 15,4 triệu & 12,3 triệu & 3,1 triệu \\
 
 \textbf{Đánh đổi.} PA3 phức tạp nhất (TC-3 = 2). Nó thêm trang hẹn cho khách, cổng tin nhắn, hai bộ hẹn giờ và việc cho CSKH. Ngoài ra, nó phụ thuộc vào giả định GD-15 (khách tự hẹn thì lần giao lại thành công 80\%), một giả định chưa được đo.
 
-\textbf{Xem xét lại khi} thí điểm cho thấy dưới khoảng 40\% khách dùng liên kết hẹn. Khi đó PA3 mất lợi thế ở TC-1 và PA2 thắng vì đơn giản hơn. Một điều kiện khác là chi phí tin nhắn tăng khoảng gấp 3: tiết kiệm ròng 9,6 triệu/ngày sẽ về 0.
+\textbf{Xem xét lại khi} thí điểm cho thấy dưới khoảng 40\% khách dùng liên kết hẹn. Khi đó PA3 mất lợi thế ở TC-1 và PA2 thắng vì đơn giản hơn. Giá tin nhắn thì không phải điều kiện: tin báo ca và OTP là chung cho PA2 và PA3 (GD-25), riêng PA3 chỉ thêm tin liên kết khoảng 0,2 triệu/ngày.
 
 \section{ADR-003: Kiểu tích hợp giữa các thành phần (\AxB)}\label{sec:adr003}
 \textbf{Bối cảnh.} Ghi giao thất bại kéo theo gửi tin hẹn qua nhà cung cấp bên ngoài; gán đơn kéo theo sắp lại tuyến; mọi chuyển trạng thái kéo theo cập nhật KPI. Gate là NFR-B3: liên kết hẹn đến khách trong vòng 5 phút. Phạm vi quyết định chỉ là các tác động phụ giữa thành phần. Lệnh của người dùng luôn là REST đồng bộ, vì người gọi cần kết quả ngay.
@@ -72,7 +72,7 @@ Chi phí giao lại & 15,4 triệu & 12,3 triệu & 3,1 triệu \\
 \textbf{Xem xét lại khi} đội IT không vận hành nổi broker. Khi đó chuyển sang PA3, đọc chính bảng outbox, nên chi phí chuyển thấp.
 
 \section{ADR-004: Lưu trạng thái đơn kèm nhật ký sự kiện (CORE)}\label{sec:adr004}
-\textbf{Bối cảnh.} DRV-03: không ai biết vì sao một đơn chưa giao. Kiến trúc đích có 10 trạng thái, 17 chuyển trạng thái và 9 quy tắc từ chối. Gate là NFR-T1: đúng 1 sự kiện cho mỗi chuyển trạng thái, 0 sự kiện cho lệnh bị từ chối.
+\textbf{Bối cảnh.} DRV-03: không ai biết vì sao một đơn chưa giao. Kiến trúc đích có 10 trạng thái, 18 chuyển trạng thái và 14 quy tắc từ chối. Gate là NFR-T1: đúng 1 sự kiện cho mỗi chuyển trạng thái, 0 sự kiện cho lệnh bị từ chối.
 
 \textbf{Phương án.} PA1 dùng CRUD, ghi audit bằng trigger CSDL. PA2 lưu trạng thái hiện tại kèm nhật ký sự kiện, ghi cùng giao dịch, và kiểm điều kiện tại một bảng chuyển trạng thái. PA3 dùng event sourcing thuần.
 

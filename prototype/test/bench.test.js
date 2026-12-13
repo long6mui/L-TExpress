@@ -91,7 +91,7 @@ test('NFR-A2: gán lô 8.400 đơn ≤ 5 phút, lệnh gán đơn lẻ p95 ≤ 3
   const routeMs = performance.now() - tr;
   // (1b) Tua đồng hồ qua hết ca Sáng: 3.300 đơn chưa nhận hàng cùng đến hạn, bộ hẹn giờ chạy #16 cho từng đơn
   const tc = performance.now();
-  const clock = await A.post('/api/demo/clock', { to: '2026-12-15T12:00' });
+  const clock = await A.post('/api/demo/clock', { to: '2026-12-15T12:00' }, 'manager');
   const shiftEnd = { orders: clock.fired.length, ms: round(performance.now() - tc) };
   assert.equal(clock.fired.length, 3300);
   assert.ok(clock.fired.every((e) => e.transition === 16));

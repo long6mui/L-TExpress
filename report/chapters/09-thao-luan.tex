@@ -26,10 +26,18 @@ Ba điều rút ra. Thứ nhất, \textbf{dự phòng không tạo thêm chỗ}:
 
 Nhóm chọn \textbf{0,25 làm mặc định} và coi đây là quyết định có thời hạn: đủ để không đơn giao lại nào bị đẩy ở ngày thường (ca Tối còn dư 107 chỗ), giới hạn rủi ro bỏ trống ở mức 360 chỗ, và được chỉnh lại sau thí điểm khi có số đo thật (Mục~\ref{sec:roadmap}). Quyết định này đúng tinh thần PRI-02: điều chưa chắc chắn được đưa ra thành tham số cấu hình, không chôn vào code.
 
+\section{Nghĩa vụ shipper và chống gian lận}\label{sec:chonggianlan}
+Một lần báo thất bại giả tốn hai lần: đốt 18.000đ ngân sách (B) và chiếm thêm một điểm dừng ở ca sau (A). Vì vậy chống gian lận cũng thuộc vòng \AxB. Shipper đã nhận hàng có nghĩa vụ hoàn thành đơn và không có tiền công theo lượt giao lại (GD-25), nên treo đơn không có lợi; điều cần chặn là báo thất bại ``cho xong''. Kiến trúc chặn ở ba lớp:
+\begin{enumerate}
+\item \textbf{Bằng chứng lúc ghi (GD-26).} AS-04 chỉ nhận từ đúng shipper của lần giao, kèm vị trí cách địa chỉ không quá 300\,m; khách vắng hoặc sai địa chỉ phải có cuộc gọi qua tổng đài ẩn số trong lần giao đó. Thiếu thì bị \code{ERR_EVIDENCE_REQUIRED}.
+\item \textbf{Khách được khiếu nại.} Trang hẹn lại có ô ``tôi có ở nhà'': lần giao bị gắn cờ và đơn được bù một lượt vào ngân sách, nên khách không chịu thiệt vì lỗi của shipper.
+\item \textbf{KPI theo từng shipper.} AC-07 đếm số thất bại, số bị khiếu nại, số đơn hết ca chưa báo và POD bằng ảnh cần hậu kiểm. OTP do hệ thống sinh và chỉ khách thấy, nên shipper không tự ghi ``đã giao'' được.
+\end{enumerate}
+
 \section{Khi nào kiến trúc này sai}\label{sec:khinaosai}
 Một kiến trúc chỉ đáng tin khi nói được điều kiện làm nó sai. Bốn điều kiện sau, nếu xảy ra, buộc phải mở lại quyết định tương ứng:
 \begin{enumerate}
-\item \textbf{Dưới khoảng 40\% khách dùng liên kết hẹn lại.} \(q\) không giảm như GD-15 kỳ vọng; ADR-002 vốn đã thắng trong vùng hòa (Mục~\ref{sec:adr-donhay}) sẽ chuyển sang PA2 đơn giản hơn. Phần ngân sách, DO-BUDGET và hàng chờ có chủ vẫn giữ nguyên; chỉ bỏ trang hẹn và cổng tin nhắn.
+\item \textbf{Dưới khoảng 40\% khách dùng liên kết hẹn lại.} \(q\) không giảm như GD-15 kỳ vọng; ADR-002 vốn đã thắng trong vùng hòa (Mục~\ref{sec:adr-donhay}) sẽ chuyển sang PA2 đơn giản hơn. Phần ngân sách, DO-BUDGET và hàng chờ có chủ vẫn giữ nguyên; chỉ bỏ trang hẹn và tin liên kết; tin báo ca và OTP vẫn giữ.
 \item \textbf{Không giữ được shipper thời vụ thêm một ngày (GD-18).} Đơn tràn sau đợt cao điểm cần 12--13 ngày để hấp thụ, dài hơn khoảng cách giữa hai đợt. ``Tràn ca là tạm thời'' không còn đúng; R4 phải nâng thành cảnh báo tồn đọng nhiều ngày và RK-01 tăng mức tác động.
 \item \textbf{Quy mô vượt khoảng 30.000 đơn/ngày, hoặc shop yêu cầu cửa sổ giờ cứng.} Một dòng DO-LEDGER mỗi ca trở thành điểm tranh chấp (RK-08), và tối ưu tuyến cục bộ trong ca không còn đủ. Khi đó cần chia sổ theo cụm quận và chuyển sang bài toán định tuyến có cửa sổ thời gian (ADR-001, điều kiện xem xét lại).
 \item \textbf{Shipper mất kết nối kéo dài.} Mọi lệnh ghi POD và thất bại hiện đi qua server để giữ R1 và NFR-T1. Hoạt động ngoại tuyến (biến thể VI-C) cần hàng đợi lệnh trên máy và giải xung đột khi đồng bộ, nằm ngoài phạm vi bài này.

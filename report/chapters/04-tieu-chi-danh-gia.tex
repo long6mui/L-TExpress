@@ -1,6 +1,6 @@
 \chapter{Tiêu chí đánh giá kiến trúc}\label{ch:tieuchi}
 
-Chương này khóa cách đánh giá \emph{trước khi} nêu bất kỳ phương án nào; các chương sau không đổi tiêu chí hay trọng số sau khi đã thấy điểm. Kiến trúc được đánh giá ở bốn tầng: NFR có ngưỡng đo được (Bảng~\ref{tab:nfr}), cũng là nguồn của gate cho ADR; kịch bản chất lượng kiểm trên prototype; KPI nghiệp vụ so với hiện trạng; và tiêu chí có trọng số để chấm ADR.
+Chương này khóa cách đánh giá \emph{trước khi} nêu phương án; các chương sau không đổi tiêu chí hay trọng số. Bốn tầng đánh giá: NFR có ngưỡng đo được (Bảng~\ref{tab:nfr}), cũng là gate của ADR; kịch bản chất lượng trên prototype; KPI nghiệp vụ; tiêu chí có trọng số để chấm ADR.
 
 \section{Yêu cầu phi chức năng}
 
@@ -21,13 +21,13 @@ NFR-B4 & Thay đổi: đổi ngân sách, chi phí, hạn chờ, tỷ lệ dự 
 NFR-AB1 & Đúng khung: ngày thường \(\ge\) 90\% hẹn đúng khung; phần dư vào hàng chờ có \code{preferredSlot} & \AxB \\
 NFR-T1 & Truy vết: mỗi chuyển trạng thái đúng 1 sự kiện; lệnh bị từ chối 0 sự kiện & CORE \\
 NFR-AV & Sẵn sàng: app shipper hoạt động 99,5\% thời gian trong ca & CORE \\
-NFR-S1 & Riêng tư: POD không có ảnh mặt; số điện thoại bị che khi đơn kết thúc & CORE \\
+NFR-S1 & Riêng tư: POD không ảnh mặt; số khách chỉ hiện khi giao; OTP chỉ khách thấy & CORE \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Kịch bản chất lượng và phép thử chấp nhận}
-Mỗi NFR then chốt được viết theo mẫu ``kích thích \(\to\) phản hồi đo được''~\cite{bass} và gắn với một kịch bản S1--S5 có kiểm thử tự động (Bảng~\ref{tab:kichban}, kết quả ở Chương~\ref{ch:kiemchung}). NFR-A2 được đo riêng trên dữ liệu sinh 8.400 đơn.
+Mỗi NFR then chốt được viết theo mẫu ``kích thích \(\to\) phản hồi đo được''~\cite{bass} và gắn với một kịch bản S1--S6 có kiểm thử tự động (Bảng~\ref{tab:kichban}, kết quả ở Chương~\ref{ch:kiemchung}). NFR-A2 được đo riêng trên dữ liệu sinh 8.400 đơn.
 
 \begin{table}[!htb]
 \centering
@@ -41,6 +41,7 @@ S2 & R1, R4, A1, A3 & Đơn mới thứ 6 vào SANG (sức chứa 5) \(\to\) hà
 S3 & R2, R4, B1 & Khách vắng cả 3 lần đi giao \(\to\) \code{retrySpent} dừng ở 36.000, \code{AWAITING_DECISION}; không duyệt \(\to\) hoàn, \code{RETURNED} khi có biên nhận \\
 S4 & B4 & Đổi qua AS-11: sức chứa \(-20\%\); ngân sách 18.000đ; dự phòng 0 so với 0,25 \(\to\) chạy lại S2, S3, S5, KPI đổi đúng hướng mô hình, không sửa code \\
 S5 & R1, R4, AB1 & Chỉ hiện ca còn chỗ; chọn Tối đúng lúc vừa hết \(\to\) \code{QUEUED}, \code{preferredSlot} = TOI; gán vào ca Tối hôm sau nhờ dự phòng \\
+S6 & R2, R3, R4 & Báo thất bại thiếu bằng chứng hoặc ghi hộ \(\to\) bị từ chối; khiếu nại \(\to\) bù lượt; sai địa chỉ chỉ CSKH đặt ca; hết ca, hàng về kho \(\to\) hàng chờ \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -87,4 +88,4 @@ TC-5 & Khả năng truy vết và kiểm chứng (NFR-T1, kiểm thử được 
 \end{tabularx}
 \end{table}
 
-\textbf{Không có phương án bù nhìn.} Gate không được tự quyết định kết quả, nên cả ba ứng viên của ADR-001 đều \emph{thỏa R1}: (1) khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh; (2) sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger); (3) bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng. Chúng khác nhau ở độ linh hoạt với đơn giao lại trong ngày, độ phức tạp vận hành và hiệu năng, nên ADR-001 được quyết định bởi TC-2 đến TC-5. Các ADR khác theo cùng nguyên tắc.
+\textbf{Không có phương án bù nhìn.} Gate không được tự quyết định kết quả, nên cả ba ứng viên của ADR-001 đều \emph{thỏa R1}: (1) khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh; (2) sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger); (3) bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng. Chúng khác nhau ở độ linh hoạt với đơn giao lại trong ngày, độ phức tạp và hiệu năng, nên được quyết định bởi TC-2 đến TC-5; các ADR khác cũng vậy.

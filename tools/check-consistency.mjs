@@ -4,7 +4,8 @@
 //      glossary.md / requirements.md / assumptions.md;
 //   2. Mã thừa: mã có trong glossary nhưng không hiện vật nào dùng;
 //   3. Báo cáo không có trang xoay ngang (sidewaysfigure, gói rotating/pdflscape);
-//   4. Không còn tên cũ: "giao hỏng", "LMX".
+//   4. Không còn tên cũ: "giao hỏng", "LMX";
+//   5. Số đếm "N chuyển", "N dịch vụ" khớp bảng chuyển trạng thái trong code và số AS trong glossary.
 // Hiện vật quét: README, docs/ (trừ nguồn mã và plan-goc), adr/, models/, prototype/ (trừ node_modules),
 // report/main.tex + chapters + figures/gen, slides/build-slides.mjs.
 // Chạy: node tools/check-consistency.mjs        Mã thoát 1 nếu có lỗi.
@@ -53,6 +54,16 @@ const files = [
   path.join(ROOT, 'slides/build-slides.mjs'),
 ];
 
+// ---------- Số đếm phải khớp code ----------
+// "N chuyển" khớp số dòng của bảng TRANSITIONS; "N dịch vụ" khớp số Application Service AS-xx trong glossary.
+// Bỏ qua các dòng nhật ký có ngày (docs/traceability.md mục 3), vì đó là lịch sử.
+const nTransitions = (read(path.join(ROOT, 'prototype/domain/orderStateMachine.js')).match(/^\s+\d+: \{ from:/gm) ?? []).length;
+const nServices = [...known].filter((c) => /^AS-\d+$/.test(c)).length;
+const COUNTS = [
+  [/(?<![#\d.,-])(\d+)[ ~]chuyển\b/g, nTransitions, 'chuyển trạng thái'],
+  [/(?<![#\d.,-])(\d+)[ ~](?:Application Service|dịch vụ(?! (?:nghiệp vụ|cho|bên ngoài)))/g, nServices, 'Application Service'],
+];
+
 // ---------- Quét ----------
 const errors = [];
 const used = new Set();
@@ -70,6 +81,11 @@ for (const f of files) {
     for (const w of WORDS) if (!used.has(w) && new RegExp(`\\b${w}\\b`).test(line)) used.add(w);
     if (/giao hỏng|\bLMX\b/i.test(line)) errors.push(`${rel(f)}:${i + 1}: còn tên cũ "${line.match(/giao hỏng|LMX/i)[0]}"`);
     if (rel(f).startsWith('report/') && /sidewaysfigure|sidewaystable|\{rotating\}|\{pdflscape\}|\{lscape\}/.test(line)) errors.push(`${rel(f)}:${i + 1}: có trang xoay ngang`);
+    if (!/^\| 20\d\d-\d\d-\d\d \|/.test(line)) {
+      for (const [re, want, what] of COUNTS) {
+        for (const m of line.matchAll(re)) if (+m[1] !== want) errors.push(`${rel(f)}:${i + 1}: ghi "${m[0]}" nhưng code có ${want} ${what}`);
+      }
+    }
   });
 }
 for (const [code, where] of unknown) errors.push(`mã lạ ${code} (không có trong glossary): ${where.slice(0, 3).join(', ')}${where.length > 3 ? ` … (+${where.length - 3})` : ''}`);

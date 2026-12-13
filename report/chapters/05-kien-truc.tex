@@ -61,7 +61,7 @@ Hình~\ref{fig:v3} là kiến trúc nghiệp vụ đích PL-3. Ba thay đổi ch
 \end{figure}
 
 \section{Kiến trúc ứng dụng và dữ liệu}\label{sec:app}
-Hình~\ref{fig:v4} xếp ba cột từ trái sang phải: thành phần ứng dụng, dịch vụ ứng dụng, đối tượng dữ liệu. Có bảy thành phần nội bộ AC-01..07 và hai hệ thống bên ngoài. Mười ba dịch vụ AS-01..13 khớp 1--1 với endpoint của prototype (Phụ lục~\ref{app:api}). Ứng dụng shipper AC-04 chỉ \emph{dùng} ba dịch vụ AS-02, AS-03, AS-04, không chứa logic nghiệp vụ. Nhờ vậy, mọi kiểm tra điều kiện nằm phía máy chủ (PRI-01).
+Hình~\ref{fig:v4} xếp ba cột từ trái sang phải: thành phần ứng dụng, dịch vụ ứng dụng, đối tượng dữ liệu. Có bảy thành phần nội bộ AC-01..07 và hai hệ thống bên ngoài. Mười bốn dịch vụ AS-01..14 khớp 1--1 với endpoint của prototype (Phụ lục~\ref{app:api}). Ứng dụng shipper AC-04 chỉ \emph{dùng} ba dịch vụ AS-02, AS-03, AS-04, không chứa logic nghiệp vụ. Nhờ vậy, mọi kiểm tra điều kiện nằm phía máy chủ (PRI-01).
 
 Đọc hình theo các cạnh \emph{access} cho thấy ba đối tượng dữ liệu mang ràng buộc của hệ thống (Bảng~\ref{tab:do-rang-buoc}). Riêng DO-EVENT được mọi dịch vụ đổi trạng thái ghi vào. Để hình đọc được, các cạnh ghi DO-EVENT không vẽ ra; quy tắc này được kiểm bằng test ở Chương~\ref{ch:kiemchung}.
 
@@ -72,8 +72,8 @@ Hình~\ref{fig:v4} xếp ba cột từ trái sang phải: thành phần ứng d�
 \toprule
 \textbf{Đối tượng} & \textbf{Được ghi bởi} & \textbf{Bất biến} & \textbf{ADR} \\
 \midrule
-DO-LEDGER & chỉ AS-01, AS-05 & \code{reservedNew + reservedRetry <= capacity}; đơn mới không dùng phần dự phòng ca Tối & 001 \\
-DO-POLICY, DO-BUDGET & AS-11; AS-04, AS-06 & Giao lại chỉ khi \code{limit - spent >= costPerAttempt}; mỗi đơn tối đa một ngoại lệ & 002 \\
+DO-LEDGER & AS-01, AS-05; AS-11 & \code{reservedNew + reservedRetry <= capacity}; đơn mới không dùng phần dự phòng ca Tối & 001 \\
+DO-POLICY, DO-BUDGET & AS-11; AS-02, 04, 05, 06, 14 & Giao lại chỉ khi \code{limit - spent >= costPerAttempt}, \code{limit} chốt lúc đánh giá; mỗi đơn tối đa một ngoại lệ & 002 \\
 DO-EVENT & mọi lệnh đổi trạng thái & Chỉ thêm, không sửa; đúng 1 sự kiện mỗi chuyển trạng thái, 0 khi bị từ chối & 004 \\
 \bottomrule
 \end{tabularx}

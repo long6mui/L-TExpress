@@ -36,7 +36,7 @@ export const ARCHI_TYPES = {
   BusinessService: seq('BS-', 1, 4),
   Representation: ['BL-06'],
   ApplicationComponent: [...seq('AC-', 1, 7), 'AC-EXT-01', 'AC-EXT-02', 'BL-04', 'BL-05'],
-  ApplicationService: seq('AS-', 1, 13),
+  ApplicationService: seq('AS-', 1, 14),
   DataObject: ['DO-ORDER', 'DO-SHIFT', 'DO-LEDGER', 'DO-ROUTE', 'DO-ATTEMPT', 'DO-POD', 'DO-COLLECT',
     'DO-BUDGET', 'DO-POLICY', 'DO-EVENT', 'DO-RECEIPT'],
   Node: ['TN-01', 'TN-05'],
@@ -176,28 +176,33 @@ V.push(view('id-view-3', 'V3 Business đích – Vai trò, quy trình, dịch v�
 
 // ---- V4 Application Cooperation + Data Object ----
 const AC_ROW = ['AC-EXT-01', 'AC-01', 'AC-04', 'AC-03', 'AC-02', 'AC-05', 'AC-06', 'AC-EXT-02', 'AC-07'];
-const AS_ROW = ['AS-13', 'AS-07', 'AS-08', 'AS-09', 'AS-02', 'AS-03', 'AS-12', 'AS-01', 'AS-04', 'AS-11', 'AS-05', 'AS-06', 'AS-10'];
+const AS_ROW = ['AS-13', 'AS-07', 'AS-08', 'AS-09', 'AS-02', 'AS-03', 'AS-14', 'AS-12', 'AS-01', 'AS-04', 'AS-11', 'AS-05', 'AS-06', 'AS-10'];
 const DO_ROW = ['DO-ORDER', 'DO-RECEIPT', 'DO-COLLECT', 'DO-EVENT', 'DO-ATTEMPT', 'DO-POD', 'DO-ROUTE', 'DO-LEDGER',
   'DO-SHIFT', 'DO-BUDGET', 'DO-POLICY'];
 const REALIZE = { // AS ← AC theo cột Component của glossary mục 3.2
   'AS-01': ['AC-02'], 'AS-02': ['AC-01'], 'AS-03': ['AC-01'], 'AS-04': ['AC-01', 'AC-05'], 'AS-05': ['AC-05', 'AC-02'],
   'AS-06': ['AC-05'], 'AS-07': ['AC-01'], 'AS-08': ['AC-01'], 'AS-09': ['AC-01'], 'AS-10': ['AC-07'],
-  'AS-11': ['AC-05', 'AC-02'], 'AS-12': ['AC-03'], 'AS-13': ['AC-01'],
+  'AS-11': ['AC-05', 'AC-02'], 'AS-12': ['AC-03'], 'AS-13': ['AC-01'], 'AS-14': ['AC-01'],
 };
+// Cạnh truy cập theo lệnh ghi thật của prototype (domain/orderStateMachine.js): ai đổi trạng thái đơn thì ghi DO-ORDER,
+// ai cộng/trừ chi phí giao lại thì ghi DO-BUDGET (AS-02 trừ lượt, AS-05 hoàn lượt khi khách khiếu nại, AS-14 hoàn lượt hủy).
 const ACCESS = [
   ['AS-01', 'DO-LEDGER', RW], ['AS-01', 'DO-ORDER'], ['AS-01', 'DO-SHIFT', READ],
-  ['AS-02', 'DO-ORDER'], ['AS-02', 'DO-ATTEMPT'],
+  ['AS-02', 'DO-ORDER'], ['AS-02', 'DO-ATTEMPT'], ['AS-02', 'DO-BUDGET', RW],
   ['AS-03', 'DO-POD'], ['AS-03', 'DO-COLLECT'], ['AS-03', 'DO-ORDER'],
-  ['AS-04', 'DO-ATTEMPT'], ['AS-04', 'DO-BUDGET', RW], ['AS-04', 'DO-POLICY', READ],
-  ['AS-05', 'DO-LEDGER', RW], ['AS-05', 'DO-ORDER'],
-  ['AS-06', 'DO-BUDGET'], ['AS-07', 'DO-ORDER'], ['AS-08', 'DO-RECEIPT'], ['AS-08', 'DO-COLLECT'],
-  ['AS-09', 'DO-EVENT', READ], ['AS-10', 'DO-LEDGER', READ], ['AS-10', 'DO-EVENT', READ],
-  ['AS-11', 'DO-POLICY'], ['AS-11', 'DO-SHIFT'], ['AS-12', 'DO-ROUTE'], ['AS-13', 'DO-ORDER'],
+  ['AS-04', 'DO-ORDER'], ['AS-04', 'DO-ATTEMPT'], ['AS-04', 'DO-BUDGET', RW], ['AS-04', 'DO-POLICY', READ],
+  ['AS-05', 'DO-LEDGER', RW], ['AS-05', 'DO-ORDER'], ['AS-05', 'DO-ATTEMPT'], ['AS-05', 'DO-BUDGET', RW],
+  ['AS-06', 'DO-ORDER'], ['AS-06', 'DO-BUDGET', RW], ['AS-07', 'DO-ORDER'],
+  ['AS-08', 'DO-ORDER'], ['AS-08', 'DO-RECEIPT'], ['AS-08', 'DO-COLLECT'],
+  ['AS-09', 'DO-EVENT', READ], ['AS-10', 'DO-ORDER', READ], ['AS-10', 'DO-ATTEMPT', READ], ['AS-10', 'DO-BUDGET', READ],
+  ['AS-10', 'DO-LEDGER', READ], ['AS-10', 'DO-EVENT', READ],
+  ['AS-11', 'DO-POLICY'], ['AS-11', 'DO-SHIFT'], ['AS-11', 'DO-LEDGER'], ['AS-12', 'DO-ROUTE'], ['AS-13', 'DO-ORDER'],
+  ['AS-14', 'DO-ORDER'], ['AS-14', 'DO-ATTEMPT'], ['AS-14', 'DO-BUDGET', RW],
 ];
 V.push(view('id-view-4', 'V4 Application Cooperation – Thành phần, dịch vụ ứng dụng, dữ liệu', {
   // Ba lớp thành ba cột dọc (thành phần | dịch vụ | dữ liệu) để hình gần vuông, đặt vừa trang A4 dọc
   transpose: true, cx: 100, ry: 480,
-  rows: [stretch(AC_ROW, 13), stretch(AS_ROW, 13), stretch(DO_ROW, 13)],
+  rows: [stretch(AC_ROW, 14), stretch(AS_ROW, 14), stretch(DO_ROW, 14)],
   links: [
     rel('flow', 'AC-EXT-01', 'AC-01'), rel('flow', 'AC-05', 'AC-06'), rel('serve', 'AC-EXT-02', 'AC-06'),
     ...Object.entries(REALIZE).flatMap(([as, acs]) => acs.map((ac) => rel('real', ac, as))),
@@ -419,7 +424,7 @@ export const BPMN_SPECS = [
       ['EV-01.1', 'T-01.1'], ['T-01.1', 'M-01.1'], ['EV-01.2', 'T-01.6'], ['T-01.6', 'M-01.1'],
       ['T-01.4', 'M-01.1', { mode: 'hv' }],
       ['M-01.1', 'T-01.2'], ['T-01.2', 'G-01.1'],
-      ['G-01.1', 'T-01.5', { name: 'Còn chỗ', cond: '${reserved < capacity}' }],
+      ['G-01.1', 'T-01.5', { name: 'Còn chỗ', cond: '${reservationSucceeded}' }],
       ['G-01.1', 'T-01.3', { name: 'Hết chỗ', def: true }],
       ['T-01.3', 'M-01.2'], ['EV-01.3', 'M-01.2'], ['M-01.2', 'T-01.4'], ['T-01.5', 'EV-01.4'],
     ],
@@ -429,7 +434,7 @@ export const BPMN_SPECS = [
     file: 'BPMN-02-giao-hang-pod.bpmn', bp: 'BP-02', ext: 'ACT-KH',
     // khe T-02.6 → G-02.1 đủ rộng để nhãn timer EV-02.7 (dưới T-02.6) không chạm luồng xuống T-02.3
     minStep: { 3: 320 },
-    lanes: [{ code: 'ROLE-SP', rows: 3 }, { code: 'ROLE-KHO', rows: 2 }],
+    lanes: [{ code: 'ROLE-SP', rows: 3 }, { code: 'ROLE-KHO', rows: 2 }, { code: 'ROLE-DP', rows: 2 }],
     nodes: [
       // T-02.4 (thu hồi kiện cũ) đứng ngay dưới cổng gộp M-02.1 nên nhánh đơn đổi không cần cột riêng
       ['EV-02.1', 'start', 'ROLE-SP', 0, 0], ['T-02.1', 'userTask', 'ROLE-SP', 0, 1], ['T-02.6', 'userTask', 'ROLE-SP', 0, 2],
@@ -441,9 +446,10 @@ export const BPMN_SPECS = [
       // #16: hết ca mà shipper chưa nhận hàng thì ngắt T-02.1, đơn về hàng chờ phân lại của BP-01
       ['EV-02.5', 'boundaryTimer', 'ROLE-SP', 0, 1, { attachedTo: 'T-02.1', date: '${shiftEnd}' }],
       ['EV-02.6', 'end', 'ROLE-SP', 1, 0],
-      // #17: hết ca mà đơn đang giao chưa có kết quả thì báo điều phối; timer không ngắt nên T-02.6 vẫn tiếp tục
+      // #17: hết ca mà đơn đang giao chưa có kết quả thì điều phối đối soát (AS-14); timer không ngắt nên T-02.6 vẫn tiếp tục
       ['EV-02.7', 'boundaryTimer', 'ROLE-SP', 0, 2, { attachedTo: 'T-02.6', date: '${shiftEnd}', nonInterrupting: true }],
-      ['EV-02.8', 'end', 'ROLE-SP', 1, 2],
+      ['T-02.7', 'userTask', 'ROLE-DP', 0, 3], ['G-02.4', 'xor', 'ROLE-DP', 0, 4], ['EV-02.9', 'end', 'ROLE-DP', 0, 5],
+      ['EV-02.8', 'end', 'ROLE-DP', 1, 4],
     ],
     flows: [
       ['EV-02.1', 'T-02.1'], ['T-02.1', 'T-02.6'], ['T-02.6', 'G-02.1'],
@@ -457,28 +463,34 @@ export const BPMN_SPECS = [
       ['G-02.3', 'T-02.5', { name: 'Có (đơn đổi)', cond: '${collectedParcelId != null}' }],
       ['T-02.3', 'EV-02.3'], ['T-02.5', 'EV-02.4'],
       ['EV-02.5', 'EV-02.6', { mode: 'vh' }],
-      ['EV-02.7', 'EV-02.8', { mode: 'vh' }],
+      ['EV-02.7', 'T-02.7', { mode: 'vh' }], ['T-02.7', 'G-02.4'],
+      ['G-02.4', 'EV-02.9', { name: 'Có (hàng về kho)', cond: "${outcome == 'NOT_REACHED'}" }],
+      ['G-02.4', 'EV-02.8', { name: 'Không', def: true }],
     ],
-    msgs: [['ACT-KH', 'T-02.2', 'Mã OTP']],
+    // T-02.1 sinh OTP, AC-06 nhắn cho khách; khách đọc mã cho shipper ở T-02.2
+    msgs: [['T-02.1', 'ACT-KH', 'Mã OTP (AC-06)'], ['ACT-KH', 'T-02.2', 'Khách đọc OTP']],
   },
   {
     file: 'BPMN-03-xu-ly-giao-that-bai.bpmn', bp: 'BP-03', ext: 'ACT-KH',
-    // khe T-03.1 → G-03.3 đủ rộng để nhãn "Khách từ chối nhận?" nằm ngay trên G-03.3, không lệch sang G-03.1
-    minStep: { 2: 172 },
-    // Hai sự kiện chờ (EV-03.3, EV-03.5) gập xuống hàng 2 của làn hệ thống; bước CSKH lùi sang trái đứng dưới
-    // T-03.2; hoàn hàng (T-03.5 → T-03.6 → EV-03.7) đi thẳng xuống thay vì kéo dài sang phải.
-    lanes: [{ code: 'SYS', rows: 2, suffix: ' (AC-05, AC-06)' }, { code: 'ROLE-CSKH', rows: 1 },
+    // khe T-03.1 → G-03.3 đủ rộng để nhãn "Khách từ chối nhận?" nằm ngay trên G-03.3, không lệch sang G-03.1;
+    // khe EV-03.5 → T-03.5 đủ rộng cho đường đứng của luồng M-03.2 → T-03.5
+    minStep: { 2: 172, 6: 175, 7: 175, 9: 240 },
+    // G-03.5 tách đơn sai địa chỉ (owner = care) xuống M-03.3, gộp với nhánh quá 24h rồi tới CSKH. Hai sự kiện chờ
+    // (EV-03.3, EV-03.5) và cổng gộp M-03.3 ở hàng 2 của làn hệ thống. Bốn đường hoàn hàng gộp ở M-03.2 (làn quản lý),
+    // rồi hệ thống ghi yêu cầu hoàn (T-03.5, làn hệ thống) và kho xác nhận ngay bên dưới.
+    lanes: [{ code: 'SYS', rows: 2, suffix: ' (AC-05, AC-06)' }, { code: 'ROLE-CSKH', rows: 2 },
       { code: 'ROLE-QL', rows: 2 }, { code: 'ROLE-KHO', rows: 2 }],
     nodes: [
       ['EV-03.1', 'start', 'SYS', 0, 0], ['T-03.1', 'businessRuleTask', 'SYS', 0, 1], ['G-03.3', 'xor', 'SYS', 0, 2],
-      ['G-03.1', 'xor', 'SYS', 0, 3], ['M-03.1', 'xor', 'SYS', 0, 4], ['T-03.2', 'sendTask', 'SYS', 0, 5],
-      ['E-03.1', 'eventGw', 'SYS', 0, 6], ['EV-03.2', 'msgCatch', 'SYS', 0, 7], ['EV-03.5', 'end', 'SYS', 1, 7],
-      ['EV-03.3', 'timerCatch', 'SYS', 1, 6, { duration: 'PT24H' }],
-      ['T-03.3', 'userTask', 'ROLE-CSKH', 0, 5], ['G-03.4', 'xor', 'ROLE-CSKH', 0, 6], ['EV-03.6', 'end', 'ROLE-CSKH', 0, 7],
+      ['G-03.1', 'xor', 'SYS', 0, 3], ['M-03.1', 'xor', 'SYS', 0, 4], ['G-03.5', 'xor', 'SYS', 0, 5],
+      ['T-03.2', 'sendTask', 'SYS', 0, 6], ['E-03.1', 'eventGw', 'SYS', 0, 7], ['EV-03.2', 'msgCatch', 'SYS', 0, 8],
+      ['M-03.3', 'xor', 'SYS', 1, 5], ['EV-03.3', 'timerCatch', 'SYS', 1, 7, { duration: 'PT24H' }],
+      ['EV-03.5', 'end', 'SYS', 1, 8], ['T-03.5', 'serviceTask', 'SYS', 1, 9],
+      ['T-03.3', 'userTask', 'ROLE-CSKH', 0, 5], ['G-03.4', 'xor', 'ROLE-CSKH', 0, 6], ['T-03.7', 'userTask', 'ROLE-CSKH', 0, 7],
+      ['EV-03.6', 'end', 'ROLE-CSKH', 0, 8],
       ['T-03.4', 'userTask', 'ROLE-QL', 0, 3], ['G-03.2', 'xor', 'ROLE-QL', 0, 4], ['M-03.2', 'xor', 'ROLE-QL', 0, 6],
-      ['T-03.5', 'userTask', 'ROLE-QL', 0, 7],
       ['EV-03.4', 'boundaryTimer', 'ROLE-QL', 0, 3, { attachedTo: 'T-03.4', duration: 'PT4H' }],
-      ['T-03.6', 'userTask', 'ROLE-KHO', 0, 7], ['EV-03.7', 'end', 'ROLE-KHO', 1, 7],
+      ['T-03.6', 'userTask', 'ROLE-KHO', 0, 9], ['EV-03.7', 'end', 'ROLE-KHO', 1, 9],
     ],
     flows: [
       ['EV-03.1', 'T-03.1'], ['T-03.1', 'G-03.3'],
@@ -486,15 +498,18 @@ export const BPMN_SPECS = [
       ['G-03.3', 'G-03.1', { name: 'Không', def: true }],
       ['G-03.1', 'M-03.1', { name: 'Còn ngân sách', cond: '${budgetLimit - retrySpent >= costPerAttempt}' }],
       ['G-03.1', 'T-03.4', { name: 'Hết ngân sách', def: true }],
-      ['M-03.1', 'T-03.2'], ['T-03.2', 'E-03.1'], ['E-03.1', 'EV-03.2'], ['E-03.1', 'EV-03.3'],
-      ['EV-03.2', 'EV-03.5'], ['EV-03.3', 'T-03.3'], ['T-03.3', 'G-03.4'],
-      ['G-03.4', 'EV-03.6', { name: 'Có', cond: '${customerReached}' }],
+      ['M-03.1', 'G-03.5'],
+      ['G-03.5', 'M-03.3', { name: 'Có (sai địa chỉ)', cond: "${reasonCode == 'RC-BAD-ADDRESS'}" }],
+      ['G-03.5', 'T-03.2', { name: 'Không', def: true }],
+      ['T-03.2', 'E-03.1'], ['E-03.1', 'EV-03.2'], ['E-03.1', 'EV-03.3'],
+      ['EV-03.2', 'EV-03.5'], ['EV-03.3', 'M-03.3', { mode: 'h' }], ['M-03.3', 'T-03.3'], ['T-03.3', 'G-03.4'],
+      ['G-03.4', 'T-03.7', { name: 'Có', cond: '${customerReached}' }], ['T-03.7', 'EV-03.6'],
       ['G-03.4', 'M-03.2', { name: 'Không', def: true }],
       ['T-03.4', 'G-03.2'],
       ['G-03.2', 'M-03.1', { name: 'Duyệt', cond: '${approved}' }],
       ['G-03.2', 'M-03.2', { name: 'Không duyệt', def: true }],
       ['EV-03.4', 'M-03.2', { mode: 'vhv', y: (L, s) => s.y + s.h + 30 }],
-      ['M-03.2', 'T-03.5'], ['T-03.5', 'T-03.6'], ['T-03.6', 'EV-03.7'],
+      ['M-03.2', 'T-03.5', { mode: 'hvh', x: (L, S, T) => T.left - 40 }], ['T-03.5', 'T-03.6'], ['T-03.6', 'EV-03.7'],
     ],
     msgs: [['T-03.2', 'ACT-KH', 'Liên kết hẹn lại'], ['ACT-KH', 'EV-03.2', 'Khách chọn ca (AS-05)']],
   },
@@ -511,6 +526,13 @@ function route(s0, t0, o, L) {
   }
   if (o.mode === 'hv') {
     return [[T.cx > S.cx ? S.right : S.left, S.cy], [T.cx, S.cy], [T.cx, T.cy > S.cy ? T.top : T.bottom]];
+  }
+  if (o.mode === 'h') { // cùng hàng, kể cả đi sang trái
+    return T.cx > S.cx ? [[S.right, S.cy], [T.left, T.cy]] : [[S.left, S.cy], [T.right, T.cy]];
+  }
+  if (o.mode === 'hvh') { // ra mép phải, đứng ở khe x, vào mép trái đích
+    const x = typeof o.x === 'function' ? o.x(L, S, T) : o.x;
+    return [[S.right, S.cy], [x, S.cy], [x, T.cy], [T.left, T.cy]];
   }
   if (o.mode === 'vh') {
     return [[S.cx, T.cy > S.cy ? S.bottom : S.top], [S.cx, T.cy], [T.cx > S.cx ? T.left : T.right, T.cy]];
