@@ -4,7 +4,7 @@
 - **Ngày:** 2026-12-09
 - **Người quyết định:** Nhóm 19, Quản lý vận hành (SH-07) và CSKH (SH-06) tham vấn
 - **Phạm vi:** Biến thể B, có hệ quả A×B
-- **Truy vết:** DRV-02, AST-01, AST-02, GOAL-02, OUT-01, PRI-02, CON-02 · R2, R4 · NFR-B1, NFR-B2, NFR-B4, NFR-AB1 · AC-05, AC-06, AS-04, AS-05, AS-06, AS-07, AS-11, DO-POLICY, DO-BUDGET · BP-03 (T-03.1, G-03.3, G-03.1, T-03.2, E-03.1, T-03.3, G-03.4, T-03.4) · S3, S4, S5
+- **Truy vết:** DRV-02, AST-01, AST-02, GOAL-02, OUT-01, PRI-02, CON-02 · R2, R4 · NFR-B1, NFR-B2, NFR-B4, NFR-AB1 · AC-05, AC-06, AS-04, AS-05, AS-06, AS-07, AS-11, DO-POLICY, DO-BUDGET · BP-03 (T-03.1, G-03.3, G-03.1, T-03.2, E-03.1, T-03.3, G-03.4, G-03.5, T-03.4, T-03.7) · S3, S4, S5, S6
 
 ## Bối cảnh và vấn đề
 
@@ -15,6 +15,7 @@ Câu hỏi cần trả lời: **khi một lần giao thất bại, hệ thống 
 ## Yếu tố quyết định
 
 - **Gate:** R2 / NFR-B1, tức chi phí giao lại của mỗi đơn ≤ 36.000đ, trừ ngoại lệ có người duyệt. Cả ba phương án dưới đây đều qua gate với `costPerAttempt = 18.000đ`.
+- **Ai trả (GD-25):** cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại, nên 18.000đ/lần là chi phí L&T tự chịu và 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn; lần giao thứ ba chỉ khi shop yêu cầu, phí tính cho shop. Shipper không được trả công theo lượt giao lại, và báo thất bại phải có bằng chứng (GD-26).
 - Giảm tỷ lệ thất bại của lần giao lại mới làm giảm cả chi phí (B) lẫn điểm dừng bị chiếm (A).
 - Khách vắng giờ hành chính muốn được giao buổi tối (AST-02, GD-22), nhưng ca Tối nhỏ nhất (GD-21).
 - Quản lý muốn đổi ngân sách và thời hạn mà không sửa code (PRI-02, NFR-B4).
@@ -90,10 +91,12 @@ Tham số mặc định: `costPerAttempt` 18.000đ, `retryBudget` 36.000đ, `res
 - S3: thất bại ở lần đi giao thứ 1, 2 và 3. Sau lần thứ 3, `retrySpent = 36.000`, đơn sang `AWAITING_DECISION`; Quản lý không duyệt thì sang `RETURN_REQUESTED`, sau đó nhập kho có biên nhận.
 - S4: gọi AS-11 hạ ngân sách còn 18.000đ, chạy lại S3 và thấy đơn chờ quyết định sau lần thất bại thứ 2. Không sửa code (NFR-B4).
 - S5: khách hẹn ca Tối đã hết chỗ thì kết quả là `QUEUED`, không bị từ chối.
+- S6: báo thất bại thiếu vị trí hoặc chưa gọi khách bị `ERR_EVIDENCE_REQUIRED`; khách khiếu nại thì ngân sách được bù một lượt; đơn sai địa chỉ không nhận liên kết, CSKH sửa địa chỉ rồi đặt ca hộ.
 
 ## Điều kiện xem xét lại
 
-- Chi phí tin nhắn tăng khoảng gấp 3 (≈ 15 triệu/ngày): lợi ích ròng bằng 0. Cân nhắc chỉ gửi tin cho đơn thất bại, hoặc quay về PA2.
+- Giá tin nhắn *không* phải điều kiện xem xét lại: tin báo ca và tin OTP (2 tin/đơn) là chung cho PA2 và PA3; riêng PA3 chỉ thêm tin liên kết hẹn, khoảng 0,2 triệu/ngày. Nếu giá tin tăng mạnh, câu hỏi là có nên báo trước cho mọi đơn hay không, không phải chọn PA2 hay PA3.
+- Tỷ lệ lần giao bị khách khiếu nại "tôi có ở nhà" vượt 5% ở một shipper hay một quận: báo thất bại giả đang đốt ngân sách và chiếm sức chứa; siết bằng chứng (GD-26) trước khi đổi ngân sách.
 - Thí điểm cho thấy dưới khoảng 40% khách dùng liên kết hẹn, khiến *q* gần như không giảm: PA3 mất lợi thế ở TC-1 và PA2 thắng nhờ đơn giản hơn.
 - Số đơn hoàn/ngày vượt 124 trong 2 tuần liên tiếp: xem lại ngân sách hoặc quy tắc `RC-BAD-ADDRESS`.
 

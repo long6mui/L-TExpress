@@ -1,7 +1,7 @@
 // AC-07 Bảng điều hành KPI (AS-10). Chỉ đọc; số liệu tính lại từ trạng thái và nhật ký sự kiện (FR-10).
 import { reserved } from './capacityLedger.js';
 import { STATUSES } from './orderStateMachine.js';
-import { limitOf } from './retryPolicy.js';
+import { outboxPending } from './notificationGateway.js';
 
 const ratio = (a, b) => (b ? Math.round((a / b) * 1000) / 1000 : null);
 
@@ -9,14 +9,14 @@ export function computeKpi(s) {
   const orders = Object.values(s.orders);
   const budgets = Object.values(s.budgets);
 
-  // FADR (NFR-B2): tỷ lệ lần đi giao thứ nhất thành công, trên các lần đầu đã có kết quả
-  const first = s.attempts.filter((a) => a.no === 1 && a.result);
+  // FADR (NFR-B2): tỷ lệ lần đi giao thứ nhất thành công, trên các lần đầu đã có kết quả (lần bị hủy nội bộ #18 không tính)
+  const first = s.attempts.filter((a) => a.no === 1 && a.result && a.result !== 'CANCELLED');
   const firstOk = first.filter((a) => a.result === 'DELIVERED').length;
 
-  // Chi phí giao lại (NFR-B1): đơn vượt ngân sách mà không có ngoại lệ phải luôn bằng 0
+  // Chi phí giao lại (NFR-B1): so với trần đã chốt của chính đơn (không hồi tố khi đổi chính sách); phải luôn bằng 0
   const spentTotal = budgets.reduce((t, b) => t + b.spent, 0);
   const withRetry = budgets.filter((b) => b.spent > 0);
-  const overBudget = budgets.filter((b) => b.spent > limitOf(b, s.policy) || (b.spent > s.policy.retryBudget && !b.exceptionApprovedBy)).length;
+  const overBudget = budgets.filter((b) => b.limit !== null && b.spent > b.limit).length;
 
   // Mức lấp đầy từng ca, tách phần dự phòng ca Tối (FR-10); R1: reserved > capacity phải bằng 0 (NFR-A1)
   const shifts = s.shiftOrder.map((id) => {
@@ -47,6 +47,25 @@ export function computeKpi(s) {
   const placed = s.events.filter((e) => e.data && e.data.slotMatch !== undefined && (e.transition === 9 || e.transition === 1));
   const matched = placed.filter((e) => e.data.slotMatch).length;
 
+  // Theo từng shipper (GD-26): tỷ lệ thất bại, số lần bị khách khiếu nại, số đơn hết ca chưa báo (#17), POD bằng ảnh chờ hậu kiểm
+  const byCourier = {};
+  const row = (id) => (byCourier[id] ??= { courierId: id, attempts: 0, delivered: 0, failed: 0, cancelled: 0, disputed: 0, unreported: 0, photoPod: 0 });
+  for (const a of s.attempts) {
+    const c = row(a.courierId);
+    c.attempts += 1;
+    if (a.result === 'DELIVERED') c.delivered += 1;
+    if (a.result === 'FAILED') c.failed += 1;
+    if (a.result === 'CANCELLED') c.cancelled += 1;
+    if (a.disputed) c.disputed += 1;
+  }
+  for (const e of s.events) {
+    if (e.transition === 17 && e.data.courierId) row(e.data.courierId).unreported += 1;
+    if (e.transition === 4 && e.data.pod === 'PHOTO') row(e.actorId ?? 'courier').photoPod += 1;
+  }
+  const couriers = Object.values(byCourier)
+    .map((c) => ({ ...c, failRate: ratio(c.failed, c.delivered + c.failed) }))
+    .sort((a, b) => a.courierId.localeCompare(b.courierId));
+
   const statusCounts = Object.fromEntries(STATUSES.map((st) => [st, 0]));
   for (const o of orders) statusCounts[o.status] += 1;
 
@@ -64,7 +83,10 @@ export function computeKpi(s) {
       budget: s.policy.retryBudget,
       overBudget,
       exceptionsApproved: budgets.filter((b) => b.exceptionApprovedBy).length,
+      disputesCredited: budgets.filter((b) => b.disputed).length,
     },
+    couriers,
+    podAudit: Object.values(s.pods).filter((p) => p.audit).length,
     shifts,
     r1Violations,
     overflow: { pending: pending.length, bySlot, overdue: overdue.length, overdueOrders: overdue },
@@ -80,7 +102,7 @@ export function computeKpi(s) {
       collected: Object.values(s.collects).filter((c) => c.status === 'COLLECTED').length,
       receivedAtHub: Object.values(s.collects).filter((c) => c.status === 'RECEIVED_AT_HUB').length,
     },
-    notifications: { sent: s.mailbox.length, outboxPending: s.events.length - s.outbox.cursor, providerDown: s.notifier.down },
+    notifications: { sent: s.mailbox.length, outboxPending: outboxPending(s), providerDown: s.notifier.down },
     events: s.events.length,
   };
 }

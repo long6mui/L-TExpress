@@ -8,4 +8,4 @@ services:
     dockerfilePath: ./Dockerfile
     region: singapore
     plan: free
-    healthCheckPath: /api/state
+    healthCheckPath: /healthz

@@ -1,7 +1,7 @@
 // Giao diện vận hành L&T Express. Chỉ là lớp trình bày: mọi thay đổi đi qua REST API của server.js,
 // gửi kèm vai trò của màn hình đang mở (header X-Role), nên quy tắc phân quyền vẫn được kiểm ở server.
 // Mặc định giao diện chỉ dùng ngôn ngữ nghiệp vụ; công tắc "Chi tiết kỹ thuật" hiện thêm mã dịch vụ, endpoint và JSON.
-import { SCENARIOS, runStep } from './scenarios.js';
+import { SCENARIOS, runStep, newVars } from './scenarios.js';
 import { qrSvg } from './qr.js';
 
 // ================================================================ từ điển hiển thị
@@ -46,15 +46,18 @@ const REASON_HINT = {
   'RC-BAD-ADDRESS': 'Không tìm thấy địa chỉ, cần CSKH xác minh',
   'RC-REFUSED': 'Khách không nhận hàng, hoàn về shop',
 };
+const CARE_RETURN = { CUSTOMER_CANCELLED: 'Khách báo hủy, không nhận nữa', OUT_OF_AREA: 'Địa chỉ ngoài vùng phục vụ' };
+const SMS_KIND = { SHIFT: 'Báo ca giao', OTP: 'Mã nhận hàng', LINK: 'Mời chọn lịch giao lại', CARE: 'CSKH sẽ gọi', REQUEUE: 'Dời ca' };
 const OWNER = { dispatcher: 'Điều phối', courier: 'Shipper', customer: 'Khách', care: 'CSKH', manager: 'Quản lý', hub: 'Thủ kho', system: 'Hệ thống' };
 const RECEIPT_KIND = { RETURN: 'Hàng hoàn', COLLECT: 'Kiện thu hồi (đổi hàng)' };
 const POLICY_FIELDS = [
-  ['costPerAttempt', 'Chi phí mỗi lượt giao lại', 'Trừ vào ngân sách từ lượt giao thứ 2', 'đ', 1000],
-  ['retryBudget', 'Ngân sách giao lại tối đa mỗi đơn', 'Hết ngân sách thì cần Quản lý duyệt', 'đ', 1000],
+  ['costPerAttempt', 'Chi phí mỗi lượt giao lại', 'L&T tự chịu từ lượt thứ 2; không thu shop, không trả thêm shipper', 'đ', 1000],
+  ['retryBudget', 'Trần chi phí giao lại mỗi đơn', 'Cước shop trả gồm 2 lần giao lại; hết trần thì cần Quản lý duyệt', 'đ', 1000],
   ['rescheduleTimeoutH', 'Thời gian chờ khách chọn lịch', 'Quá hạn thì chuyển CSKH gọi hỗ trợ', 'giờ', 1],
   ['decisionTimeoutH', 'Thời hạn Quản lý duyệt thêm lượt', 'Quá hạn thì tự động chuyển hoàn', 'giờ', 1],
   ['rescheduleHorizonDays', 'Khách được hẹn trước tối đa', 'Tính từ ngày hiện tại', 'ngày', 1],
   ['eveningRetryReserveRatio', 'Giữ chỗ Ca Tối cho khách hẹn lại', 'Tỷ lệ trên tổng số chỗ của Ca Tối', '%', 5],
+  ['evidenceRadiusM', 'Bán kính xác nhận vị trí', 'Shipper phải ở gần địa chỉ khi báo giao không thành công', 'm', 50],
 ];
 const POLICY_LABEL = Object.fromEntries(POLICY_FIELDS.map(([k, l]) => [k, l]));
 const ERR_MSG = {
@@ -66,6 +69,11 @@ const ERR_MSG = {
   ERR_EXCEPTION_USED: 'Đơn này đã được duyệt giao thêm 1 lần, không thể duyệt tiếp. Hãy chuyển hoàn về shop.',
   ERR_EXCHANGE_EXISTS: 'Đơn này đã có đơn đổi hàng.',
   ERR_RECEIPT_REQUIRED: 'Cần nhập mã phiếu nhập kho.',
+  ERR_EVIDENCE_REQUIRED: 'Cần vị trí trước cửa nhà khách, và với lý do khách vắng hoặc sai địa chỉ thì phải gọi khách trước khi báo không giao được.',
+  ERR_OTP_INVALID: 'Không xác nhận được bằng mã OTP: mã sai, đã khóa sau 5 lần sai, hoặc đơn đổi hàng chưa nhập OTP.',
+  ERR_NOT_ATTEMPT_OWNER: 'Lượt giao này do shipper khác nhận, bạn không ghi kết quả thay được.',
+  ERR_ADDRESS_UNVERIFIED: 'Địa chỉ đơn này đang chờ CSKH xác minh, chưa đặt ca được.',
+  ERR_LINK_INVALID: 'Liên kết hẹn không hợp lệ hoặc đã dùng. Hãy mở liên kết trong tin nhắn mới nhất.',
   ERR_NOT_FOUND: 'Không tìm thấy dữ liệu yêu cầu.',
   ERR_BAD_REQUEST: 'Thông tin chưa hợp lệ.',
 };
@@ -73,17 +81,20 @@ const ERR_SHORT = {
   ERR_ROLE: 'sai vai trò', ERR_STATE: 'đơn không ở bước phù hợp', ERR_CAPACITY_FULL: 'ca đã kín chỗ', ERR_SHIFT_UNKNOWN: 'không có ca này',
   ERR_POD_REQUIRED: 'chưa có OTP hoặc ảnh xác nhận', ERR_COLLECT_REQUIRED: 'chưa quét kiện cũ thu hồi', ERR_EXCEPTION_USED: 'đã hết lượt duyệt thêm',
   ERR_EXCHANGE_EXISTS: 'đơn đã có đơn đổi', ERR_RECEIPT_REQUIRED: 'thiếu mã phiếu nhập kho', ERR_NOT_FOUND: 'không tìm thấy', ERR_BAD_REQUEST: 'thông tin chưa hợp lệ',
+  ERR_EVIDENCE_REQUIRED: 'thiếu bằng chứng vị trí hoặc cuộc gọi', ERR_OTP_INVALID: 'OTP sai hoặc không dùng OTP', ERR_NOT_ATTEMPT_OWNER: 'không phải shipper của lượt giao',
+  ERR_ADDRESS_UNVERIFIED: 'địa chỉ chưa được CSKH xác minh', ERR_LINK_INVALID: 'liên kết hẹn không hợp lệ',
 };
 // Chỉ hiện khi bật "Chi tiết kỹ thuật": số chuyển trạng thái → dịch vụ ứng dụng
-const TRANSITION_AS = { 1: 'AS-01', 2: 'AS-01', 3: 'AS-02', 4: 'AS-03', 5: 'AS-04', 6: 'T-03.1', 7: 'T-03.1', 8: 'AS-07', 9: 'AS-05', 10: 'AS-05', 11: 'hẹn giờ', 12: 'AS-07', 13: 'AS-06', 14: 'AS-07', 15: 'AS-08', 16: 'hẹn giờ hết ca', 17: 'hẹn giờ hết ca', EXCHANGE_CREATED: 'AS-13', COLLECT_RECEIVED: 'AS-08' };
+const TRANSITION_AS = { 1: 'AS-01', 2: 'AS-01', 3: 'AS-02', 4: 'AS-03', 5: 'AS-04', 6: 'T-03.1', 7: 'T-03.1', 8: 'AS-07', 9: 'AS-05', 10: 'AS-05', 11: 'hẹn giờ', 12: 'AS-07', 13: 'AS-06', 14: 'AS-07', 15: 'AS-08', 16: 'hẹn giờ hết ca', 17: 'hẹn giờ hết ca', 18: 'AS-14', EXCHANGE_CREATED: 'AS-13', COLLECT_RECEIVED: 'AS-08', ADDRESS_VERIFIED: 'AS-05', DELIVERY_DISPUTED: 'AS-05' };
 const SC_TEXT = {
-  S1: ['Giao thành công và đổi hàng 1–1', 'Shipper phải có mã OTP hoặc ảnh tại cửa mới xác nhận được giao thành công. Sau đó shop yêu cầu đổi hàng: shipper giao đơn đổi phải quét kiện cũ thu hồi, và kiện cũ chỉ được ghi nhận về kho khi có phiếu nhập kho.'],
+  S1: ['Giao thành công và đổi hàng 1–1', 'Khách nhận tin báo ca, rồi nhận mã OTP khi shipper nhận hàng. Shipper nhập sai mã thì bị chặn, nhập đúng mã khách đọc mới xác nhận được giao. Shop yêu cầu đổi hàng: đơn đổi bắt buộc dùng OTP và quét đúng tem trên kiện cũ; kiện cũ chỉ về kho khi có phiếu nhập kho.'],
   S2: ['Ca giao kín chỗ', 'Ca Sáng 15/12 chỉ có 5 chỗ. Đơn thứ 6 không bị nhét vượt tải mà vào danh sách chờ xếp lại, có người phụ trách và hạn xử lý. Điều phối xếp nó sang Ca Chiều còn chỗ.'],
-  S3: ['Khách vắng 3 lần, hoàn về kho', 'Mỗi lượt giao lại tốn 18.000đ, ngân sách tối đa 36.000đ mỗi đơn. Khách vắng cả 3 lần (giữa chừng cổng SMS mất kết nối, tin nhắn được gửi bù). Hết ngân sách thì chờ Quản lý quyết định; Quản lý từ chối, Thủ kho nhập hàng hoàn.'],
+  S3: ['Khách vắng 3 lần, hoàn về kho', 'Mỗi lượt giao lại L&T tự chịu 18.000đ (cước shop trả đã gồm 2 lần giao lại, shipper không được trả thêm), trần 36.000đ mỗi đơn. Khách vắng cả 3 lần (giữa chừng cổng SMS mất kết nối, tin nhắn được gửi bù). Hết ngân sách thì chờ Quản lý quyết định; Quản lý từ chối, Thủ kho nhập hàng hoàn.'],
   S4a: ['Bớt 1 shipper Ca Sáng', 'Quản lý giảm số shipper Ca Sáng 15/12 từ 5 xuống 4 ngay trên màn hình định mức, không sửa phần mềm. Chỉ 4 đơn vào được ca, đơn thứ 5 chờ xếp lại.'],
-  S4b: ['Hạ ngân sách giao lại còn 18.000đ', 'Đơn hết ngân sách sớm hơn một lượt. Quản lý được duyệt giao thêm đúng một lần; lần thứ hai hệ thống từ chối.'],
+  S4b: ['Hạ ngân sách giao lại còn 18.000đ', 'Đơn hết ngân sách sớm hơn một lượt. Shop yêu cầu giao thêm, Quản lý được duyệt đúng một lần (phí tính shop); lần thứ hai hệ thống từ chối.'],
   S4c: ['Bỏ giữ chỗ Ca Tối cho khách hẹn lại', 'Chạy lại tình huống Ca Tối với mức giữ chỗ 0%: đơn mới lấy hết chỗ, khách hẹn lại buổi tối bị đẩy sang buổi chiều. Giữ chỗ không tạo thêm chỗ, chỉ quyết định ai phải chờ.'],
   S5: ['Khách hẹn buổi tối khi Ca Tối vừa kín', 'Ca Tối có 4 chỗ, giữ riêng 1 chỗ cho khách hẹn lại. Hai khách vắng buổi sáng cùng hẹn tối nay: người sau thấy ca vừa kín nên được ghi nhận mong muốn "Buổi tối", và điều phối xếp vào Ca Tối hôm sau nhờ chỗ giữ riêng.'],
+  S6: ['Chống gian lận và đối soát hết ca', 'Shipper báo "khách vắng" mà không ở gần nhà khách hoặc chưa gọi khách thì bị chặn; shipper khác không ghi hộ được. Khách báo "tôi có ở nhà" thì đơn được bù một lượt và shipper bị ghi nhận. Đơn hết ca chưa báo kết quả, hàng chưa tới khách thì Điều phối đối soát: về kho, khách không mất lượt. Đơn sai địa chỉ do CSKH xác minh rồi hẹn hộ.'],
 };
 
 // ================================================================ trạng thái giao diện
@@ -92,7 +103,7 @@ const ui = {
   tab: 'dieuphoi', st: null, kpi: null, tech: localStorage.getItem('lt-tech') === '1',
   drawer: false, scId: 'S1', run: {}, busy: false, stopReq: false, fast: false,
   filter: 'all', picked: new Set(), shipperShift: null, shipperAuto: true, pod: {}, panel: {},
-  custOrder: null, custOptions: null, custResult: null, careOptions: {}, inputs: {}, focus: null, modal: null, tlAsc: false,
+  custOrder: null, custOptions: null, custResult: null, custError: null, custToken: {}, connTokens: {}, custDispute: false, careOptions: {}, inputs: {}, focus: null, modal: null, tlAsc: false,
   // nhiều thiết bị: chế độ điện thoại, vai trò đã khóa, luồng đồng bộ, hộp thoại kết nối
   mode: 'desk', mrole: null, live: false, online: null, remote: [], deferRender: false,
   routeFilter: 'all', courierPane: 'todo', hosts: null, connBase: null, connOrder: '',
@@ -122,6 +133,10 @@ const statusPill = (s) => `<span class="pill ${STATUS[s]?.[1] ?? ''}">${esc(STAT
 const oidBtn = (id) => `<button class="oid" data-act="order" data-id="${esc(id)}" title="Xem chi tiết & hành trình đơn">${esc(id)}</button>`;
 const street = (addr) => String(addr ?? '').split(',')[0];
 const kindOf = (o) => (o.attemptCount >= 1 ? 'retry' : 'new');
+/** Token liên kết hẹn của đơn: lấy từ liên kết khách đã mở, hoặc tin LINK mới nhất trong hộp tin. */
+const realToken = (m) => { const t = m.link ? new URL(m.link, location.origin).searchParams.get('token') : null; return t && !t.includes('•') ? t : null; }; // vai trò khác khách chỉ thấy token đã che
+const linkToken = (id) => ui.custToken[id] ?? (ui.st?.mailbox ?? []).filter((m) => m.orderId === id && m.kind === 'LINK').map(realToken).filter(Boolean).pop() ?? null;
+const ruleOf = (rc) => ui.st.policy.rules.find((r) => r.reasonCode === rc);
 const freeFor = (L, kind) => Math.max(0, kind === 'retry' ? L.capacity - L.reserved : Math.min(L.capacity - L.reserved, L.capacity - L.retryReserve - L.reservedNew));
 
 function dayLabel(date) {
@@ -202,7 +217,7 @@ function errorToast(r) {
     const m = e.message.match(/trạng thái ([A-Z_]+)/);
     title = /không đang chạy/.test(e.message) ? 'Ca giao của đơn chưa tới giờ chạy hoặc đã kết thúc.'
       : m ? `Đơn đang ở bước "${STATUS[m[1]]?.[0] ?? m[1]}", không thực hiện được thao tác này.` : 'Đơn không ở bước phù hợp cho thao tác này.';
-  } else if (e.code === 'ERR_BAD_REQUEST' || e.code === 'ERR_NOT_FOUND') {
+  } else if (['ERR_BAD_REQUEST', 'ERR_NOT_FOUND', 'ERR_OTP_INVALID', 'ERR_EVIDENCE_REQUIRED'].includes(e.code)) {
     text = esc(humanize(e.message));
   }
   toast({ kind: 'err', title, text, techText: `${chip(`${e.code} · HTTP ${r.http}`)} ${esc(e.message)}` });
@@ -342,7 +357,7 @@ function applyFocus() {
   const f = ui.focus;
   ui.focus = null;
   if (!f) return;
-  const sel = [...(f.orders ?? []).map((id) => `[data-oid="${id}"]`), ...(f.shifts ?? []).map((id) => `[data-sid="${id}"]`), ...(f.collects ?? []).map((id) => `[data-cid="${id}"]`), ...(f.sel ?? [])];
+  const sel = [...(f.orders ?? []).map((id) => `[data-oid="${esc(CSS.escape(id))}"]`), ...(f.shifts ?? []).map((id) => `[data-sid="${esc(CSS.escape(id))}"]`), ...(f.collects ?? []).map((id) => `[data-cid="${esc(CSS.escape(id))}"]`), ...(f.sel ?? [])];
   if (!sel.length) return;
   const els = [...$('#main').querySelectorAll(sel.join(','))];
   for (const el of els) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
@@ -350,7 +365,8 @@ function applyFocus() {
 }
 
 const syncUrl = () => {
-  const order = ui.tab === 'khach' && ui.custOrder ? `&order=${ui.custOrder}` : '';
+  const tk = ui.custOrder ? linkToken(ui.custOrder) : null;
+  const order = ui.tab === 'khach' && ui.custOrder ? `&order=${encodeURIComponent(ui.custOrder)}${tk ? `&token=${encodeURIComponent(tk)}` : ''}` : '';
   history.replaceState(null, '', ui.mode === 'mobile' ? `?mode=mobile${ui.mrole ? `&role=${ui.mrole}` : ''}${order}` : `?tab=${ui.tab}${order}`);
 };
 
@@ -367,10 +383,10 @@ function shiftCard(sh, { routes = false } = {}) {
   const assigned = orders().filter((o) => o.shiftId === sh.id && o.status === 'ASSIGNED').length;
   const plan = ui.st.routes[sh.id];
   const stale = ui.st.routeStale[sh.id] && plan;
-  const routeHtml = routes && plan ? (plan.routes.length ? plan.routes.map((r) => `<div class="route"><div class="route-h"><span>Tuyến ${esc(DISTRICT[r.district] ?? r.district)}${tech(` ${chip(r.id, true)}`)}</span><span>${String(r.distanceKm).replace('.', ',')} km · ${r.stops.length} điểm</span></div>
+  const routeHtml = routes && plan ? (plan.routes.length ? plan.routes.map((r) => `<div class="route"><div class="route-h"><span>Tuyến ${esc(DISTRICT[r.district] ?? r.district)}${(r.wave ?? 1) > 1 ? ` <span class="pill yellow">Đợt bổ sung ${r.wave}</span>` : ''}${tech(` ${chip(r.id, true)}`)}</span><span>${String(r.distanceKm).replace('.', ',')} km · ${r.stops.length} điểm</span></div>
       <ol>${r.stops.map((x) => { const o = order(x.orderId); return `<li>${esc(street(o?.address))} <span class="muted">· ${esc(o?.customer)}</span>${tech(` ${chip(x.orderId, true)}`)}</li>`; }).join('')}</ol></div>`).join('')
     : '<div class="route muted">Chưa có đơn nào trong lộ trình.</div>') : '';
-  return `<div class="shift ${running ? 'running' : ''} ${ended ? 'ended' : ''}" data-sid="${sh.id}">
+  return `<div class="shift ${running ? 'running' : ''} ${ended ? 'ended' : ''}" data-sid="${esc(sh.id)}">
     <div class="shift-top"><div><div class="shift-name">Ca ${SLOT_NAME[sh.slot]}${tech(` ${chip(sh.id, true)}`)}</div><div class="shift-time">${hm(sh.start)}–${hm(sh.end)} · ${sh.courierCount} shipper</div></div>
       ${running ? '<span class="pill green">● Đang chạy</span>' : ended ? '<span class="pill">Đã kết thúc</span>' : '<span class="pill blue">Sắp tới</span>'}</div>
     <div class="bar" title="Đơn mới ${L.reservedNew} · Đơn giao lại ${L.reservedRetry}">
@@ -379,7 +395,7 @@ function shiftCard(sh, { routes = false } = {}) {
     <div class="shift-nums"><span>Đã xếp <b>${L.reserved}</b>/${L.capacity} chỗ</span>${free ? `<span>Còn trống <b>${free}</b></span>` : '<span class="full">Kín chỗ</span>'}</div>
     <div class="small muted">${L.reservedNew} đơn mới · ${L.reservedRetry} đơn giao lại</div>
     ${L.retryReserve ? `<div class="shift-note">Giữ riêng ${L.retryReserve} chỗ cho khách hẹn lại${tech(` ${chip(`retryReserve=${L.retryReserve}`)}`)}</div>` : ''}
-    ${routes && !ended && (assigned || plan) ? `<div class="shift-foot"><button class="btn ghost sm" data-act="routePlan" data-id="${sh.id}" ${assigned ? '' : 'disabled'}>🧭 Tối ưu lộ trình</button>${stale ? '<span class="pill yellow">Có đơn mới, nên tối ưu lại</span>' : ''}${tech(chip('AS-12'))}</div>` : ''}
+    ${routes && !ended && (assigned || plan) ? `<div class="shift-foot"><button class="btn ghost sm" data-act="routePlan" data-id="${esc(sh.id)}" ${assigned ? '' : 'disabled'}>🧭 Tối ưu lộ trình</button>${stale ? '<span class="pill yellow">Có đơn mới, nên tối ưu lại</span>' : ''}${tech(chip('AS-12'))}</div>` : ''}
     ${routeHtml}
   </div>`;
 }
@@ -411,24 +427,24 @@ function viewDispatcher() {
     const pick = bookableShifts().some((s) => s.id === kept) ? kept : auto;
     return bookableShifts().map((s) => { const f = freeFor(s.ledger, kind); return `<option value="${s.id}" ${s.id === pick ? 'selected' : ''}>${shiftName(s)} · ${f ? `còn ${f} chỗ` : 'kín chỗ'}</option>`; }).join('');
   };
-  const rows = list.map((o) => `<tr data-oid="${o.id}" class="${o.status === 'PENDING_REASSIGN' ? 'hl-row' : ''}">
-      <td><input type="checkbox" data-pick="${o.id}" ${ui.picked.has(o.id) ? 'checked' : ''} aria-label="Chọn ${o.id}"></td>
+  const rows = list.map((o) => `<tr data-oid="${esc(o.id)}" class="${o.status === 'PENDING_REASSIGN' ? 'hl-row' : ''}">
+      <td><input type="checkbox" data-pick="${esc(o.id)}" ${ui.picked.has(o.id) ? 'checked' : ''} aria-label="Chọn ${esc(o.id)}"></td>
       <td>${oidBtn(o.id)}${o.status === 'PENDING_REASSIGN' ? '<div><span class="pill orange">Chờ xếp lại</span></div>' : ''}</td>
       <td class="cust"><b>${esc(o.customer)}</b><span>${esc(o.address)}</span></td>
       <td>${esc(DISTRICT[o.district] ?? o.district)}</td>
       <td>${o.orderType === 'EXCHANGE' ? `<span class="tag ex">Đơn đổi hàng</span><div class="small muted">đổi cho ${esc(o.parentOrderId)}</div>` : o.attemptCount ? `<span class="tag re">Giao lại</span><div class="small muted">đã đi giao ${o.attemptCount} lần</div>` : '<span class="tag nw">Đơn mới</span>'}</td>
       <td>${o.preferredSlot && o.preferredSlot !== 'ANY' ? `<span class="want">${SLOT_PREF[o.preferredSlot]}</span>` : '<span class="muted">Linh hoạt</span>'}</td>
       <td>${dueCell(o.deadline)}</td>
-      <td><div class="row"><select id="sel-${o.id}" data-keep="1" aria-label="Chọn ca cho ${o.id}">${opts(o)}</select><button class="btn sm primary" data-act="assign" data-id="${o.id}">Xếp ca</button></div></td></tr>`).join('');
+      <td><div class="row"><select id="sel-${esc(o.id)}" data-keep="1" aria-label="Chọn ca cho ${esc(o.id)}">${opts(o)}</select><button class="btn sm primary" data-act="assign" data-id="${esc(o.id)}">Xếp ca</button></div></td></tr>`).join('');
   const nPick = ui.picked.size;
   // Đơn đang giao mà ca đã hết, shipper chưa báo kết quả (#17): Điều phối gọi shipper để chốt
   const unreported = orders().filter((o) => o.status === 'OUT_FOR_DELIVERY' && o.owner === 'dispatcher');
   const lastAttempt = (id) => ui.st.attempts.filter((a) => a.orderId === id).at(-1);
   const unreportedCard = unreported.length ? `<div class="card section">
-      <div class="card-h"><h3>Hết ca nhưng chưa báo kết quả <span class="badge hot">${unreported.length}</span></h3><span class="muted small">Gọi shipper chốt: đã giao (nhập OTP hoặc ảnh) hay giao không thành công</span>${tech(chip('#17 · R4'))}</div>
-      <div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ca</th><th>Shipper</th><th>Lần giao</th><th>Hạn đối soát</th></tr></thead><tbody>${unreported.map((o) => {
+      <div class="card-h"><h3>Hết ca nhưng chưa báo kết quả <span class="badge hot">${unreported.length}</span></h3><span class="muted small">Gọi shipper đối soát: hàng đã tới khách thì shipper tự ghi OTP/ảnh hoặc báo không thành công (có vị trí, đã gọi khách); hàng chưa tới khách và đã mang về kho thì bấm "Hàng về kho"</span>${tech(chip('#17 · #18 · AS-14 · R4'))}</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ca</th><th>Shipper</th><th>Lần giao</th><th>Hạn đối soát</th><th>Đối soát</th></tr></thead><tbody>${unreported.map((o) => {
         const a = lastAttempt(o.id);
-        return `<tr data-oid="${o.id}" class="hl-row"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span>${esc(o.address)}</span></td><td class="nowrap">${shiftName(o.shiftId)}</td><td>${esc(a?.courierId ?? '—')}</td><td>${o.attemptCount}</td><td>${dueCell(o.deadline)}</td></tr>`;
+        return `<tr data-oid="${esc(o.id)}" class="hl-row"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span>${esc(o.address)}</span></td><td class="nowrap">${shiftName(o.shiftId)}</td><td>${esc(a?.courierId ?? '—')}</td><td>${o.attemptCount}</td><td>${dueCell(o.deadline)}</td><td><button class="btn sm warn" data-act="reconcile" data-id="${esc(o.id)}" title="Hàng chưa tới khách, đã về kho: hủy lượt giao, khách không mất lượt">↩ Hàng về kho</button></td></tr>`;
       }).join('')}</tbody></table></div></div>` : '';
   return `<div class="page-h"><div><h2>Điều phối giao hàng</h2><div class="sub">${all.length ? `${all.length} đơn đang chờ xếp ca` : 'Tất cả đơn đã được xếp ca'} · ${ui.st.shifts.filter((s) => s.end > ui.st.now).length} ca còn mở</div></div>${legend}</div>
     ${shiftBoard({ routes: true })}
@@ -453,9 +469,10 @@ function suggestShift(o) {
 function ordersTable() {
   const rows = orders().map((o) => {
     let action = '';
-    if (o.orderType === 'DELIVERY' && o.status === 'DELIVERED' && !o.exchangeOrderId) action = `<button class="btn sm ghost" data-act="exchange" data-id="${o.id}">↺ Tạo đơn đổi hàng 1–1</button>${tech(` ${chip('AS-13')}`)}`;
-    else if (o.exchangeOrderId) action = `<span class="small muted">Đã có đơn đổi</span> ${oidBtn(o.exchangeOrderId)}`;
-    return `<tr data-oid="${o.id}"><td>${oidBtn(o.id)}${o.orderType === 'EXCHANGE' ? ` <span class="tag ex">Đổi cho ${esc(o.parentOrderId)}</span>` : ''}</td>
+    const prevEx = o.exchangeOrderId ? order(o.exchangeOrderId) : null;
+    if (o.orderType === 'DELIVERY' && o.status === 'DELIVERED' && (!prevEx || prevEx.status === 'RETURNED')) action = `<button class="btn sm ghost" data-act="exchange" data-id="${esc(o.id)}">↺ Tạo đơn đổi hàng 1–1</button>${tech(` ${chip('AS-13')}`)}`;
+    if (prevEx) action = `<span class="small muted">${prevEx.status === 'RETURNED' ? 'Đơn đổi trước đã hoàn' : 'Đã có đơn đổi'}</span> ${oidBtn(o.exchangeOrderId)}${action ? ` ${action}` : ''}`;
+    return `<tr data-oid="${esc(o.id)}"><td>${oidBtn(o.id)}${o.orderType === 'EXCHANGE' ? ` <span class="tag ex">Đổi cho ${esc(o.parentOrderId)}</span>` : ''}</td>
       <td class="cust"><b>${esc(o.customer)}</b><span>${esc(o.shop)}</span></td><td>${esc(DISTRICT[o.district] ?? o.district)}</td><td>${statusPill(o.status)}</td>
       <td class="nowrap">${o.shiftId ? shiftName(o.shiftId) : '<span class="muted">—</span>'}</td><td>${o.owner ? OWNER[o.owner] : '<span class="muted">—</span>'}</td>
       <td class="num">${o.retrySpent ? money(o.retrySpent) : '<span class="muted">0đ</span>'}</td><td>${action}</td></tr>`;
@@ -464,8 +481,6 @@ function ordersTable() {
 }
 
 // ================================================================ Shipper
-
-const sampleOtp = (id) => String(1000 + ((Number(id.slice(3)) * 3797) % 9000));
 
 function viewCourier() {
   const sh = courierShift();
@@ -481,13 +496,13 @@ function viewCourier() {
   const requeued = shiftRequeues(sh.id);
   const pills = ui.st.shifts.map((s) => {
     const c = orders().filter((o) => o.shiftId === s.id && ['ASSIGNED', 'OUT_FOR_DELIVERY'].includes(o.status)).length;
-    return `<button class="spill ${s.id === sh.id ? 'on' : ''} ${s.end <= now ? 'past' : ''}" data-act="pickShift" data-id="${s.id}">${SLOT_NAME[s.slot]} ${dm(s.start)}${c ? `<span class="c">${c}</span>` : ''}</button>`;
+    return `<button class="spill ${s.id === sh.id ? 'on' : ''} ${s.end <= now ? 'past' : ''}" data-act="pickShift" data-id="${esc(s.id)}">${SLOT_NAME[s.slot]} ${dm(s.start)}${c ? `<span class="c">${c}</span>` : ''}</button>`;
   }).join('');
   const banner = ended
     ? `<div class="banner done"><span class="ico">🏁</span><div class="txt"><b>${shiftName(sh)} đã kết thúc</b>Đơn chưa kịp nhận hàng đã tự về danh sách chờ xếp lại của Điều phối. Chọn ca khác ở thanh phía trên.</div></div>`
     : isRunning
       ? `<div class="banner run"><span class="ico">🟢</span><div class="txt"><b>Đang trong ${shiftName(sh)}</b>Kết thúc lúc ${hm(sh.end)} · còn ${dueInfo(sh.end).txt.replace('còn ', '')}</div></div>`
-      : `<div class="banner wait"><span class="ico">⏰</span><div class="txt"><b>${shiftName(sh)} bắt đầu lúc ${hm(sh.start)}</b>${dm(sh.start) !== dm(now) ? `Ngày ${dm(sh.start)} · ` : ''}Chưa tới giờ nhận hàng.</div><button class="btn primary" data-act="startShift" data-id="${sh.id}">▶ Bắt đầu ca ngay (tua tới ${hm(sh.start)})</button></div>`;
+      : `<div class="banner wait"><span class="ico">⏰</span><div class="txt"><b>${shiftName(sh)} bắt đầu lúc ${hm(sh.start)}</b>${dm(sh.start) !== dm(now) ? `Ngày ${dm(sh.start)} · ` : ''}Chưa tới giờ nhận hàng.</div><button class="btn primary" data-act="startShift" data-id="${esc(sh.id)}">▶ Bắt đầu ca ngay (tua tới ${hm(sh.start)})</button></div>`;
   return `<div class="page-h"><div><h2>Ứng dụng Shipper</h2><div class="sub">Shipper ${ACTORS.courier} · ${active.length} đơn cần giao trong ca đang chọn</div></div></div>
     <div class="shipper-wrap">
       <div class="app-frame">
@@ -499,55 +514,62 @@ function viewCourier() {
         ${shiftCard(sh, { routes: true })}
         <div class="card"><h3>Đã xử lý trong ca (${done.length + requeued.length})</h3>${done.length + requeued.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Lượt</th><th>Kết quả</th><th>SĐT khách</th><th class="num">Phí giao lại</th></tr></thead><tbody>${done.map((a) => {
           const o = order(a.orderId);
-          return `<tr data-oid="${a.orderId}"><td>${oidBtn(a.orderId)}</td><td>Lần ${a.no}</td><td>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</td><td><code>${esc(o.phone)}</code></td><td class="num">${a.cost ? money(a.cost) : '—'}</td></tr>`;
+          return `<tr data-oid="${esc(a.orderId)}"><td>${oidBtn(a.orderId)}</td><td>Lần ${a.no}</td><td>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</td><td><code>${esc(o.phone)}</code></td><td class="num">${a.cost ? money(a.cost) : '—'}</td></tr>`;
         }).join('')}${requeued.map((r) => {
           const o = order(r.orderId);
-          return `<tr data-oid="${r.orderId}"><td>${oidBtn(r.orderId)}</td><td>—</td><td>${REQUEUE_PILL}<div class="small muted">${requeueNow(o)}</div></td><td><code>${esc(o?.phone)}</code></td><td class="num">—</td></tr>`;
-        }).join('')}</tbody></table></div><div class="hint">Số điện thoại của đơn đã kết thúc được che để bảo vệ thông tin khách.${requeued.length ? ' Đơn "Không kịp giao" không tính lượt giao và không trừ ngân sách.' : ''}</div>` : '<div class="empty">Chưa có lượt giao nào kết thúc.</div>'}</div>
+          return `<tr data-oid="${esc(r.orderId)}"><td>${oidBtn(r.orderId)}</td><td>—</td><td>${REQUEUE_PILL}<div class="small muted">${requeueNow(o)}</div></td><td><code>${esc(o?.phone)}</code></td><td class="num">—</td></tr>`;
+        }).join('')}</tbody></table></div><div class="hint">Số điện thoại khách chỉ hiện với đơn bạn đang giao trong ca; đơn đã xong được che để bảo vệ thông tin khách.${requeued.length ? ' Đơn "Không kịp giao" không tính lượt giao và không trừ ngân sách.' : ''}</div>` : '<div class="empty">Chưa có lượt giao nào kết thúc.</div>'}</div>
       </div>
     </div>`;
 }
 
 function taskCard(o, seq, isRunning) {
-  const p = (ui.pod[o.id] ??= { method: 'otp', otp: '', photo: null, collect: null, reason: null });
+  const p = (ui.pod[o.id] ??= { method: 'otp', otp: '', photo: null, collect: null, reason: null, loc: null, calledAt: null });
+  if (o.orderType === 'EXCHANGE') p.method = 'otp'; // đơn đổi bắt buộc OTP
   const panel = ui.panel[o.id];
   const nth = o.attemptCount + (o.status === 'ASSIGNED' ? 1 : 0);
   const head = `<div class="task-h">${seq ? `<span class="stop" title="Thứ tự trên lộ trình">${seq}</span>` : ''}<span class="task-name">${esc(o.customer)}</span><span class="spacer"></span>${statusPill(o.status)}</div>
     <div class="task-addr">📍 ${esc(o.address)}</div>
     <div class="task-meta"><span class="tel">📞 ${esc(o.phone)}</span><span>Mã đơn ${oidBtn(o.id)}</span><span>${esc(o.shop)}</span>${o.orderType === 'EXCHANGE' ? '<span class="tag ex">Đơn đổi hàng</span>' : ''}${nth > 1 ? `<span class="tag re">Giao lại lần ${nth}</span>` : ''}</div>`;
   if (o.status === 'ASSIGNED') {
-    return `<div class="task" data-oid="${o.id}">${head}<div class="task-actions one"><button class="btn lg primary" data-act="attempt" data-id="${o.id}" ${isRunning ? '' : 'disabled'}>📦 Nhận hàng & bắt đầu giao</button></div>
+    return `<div class="task" data-oid="${esc(o.id)}">${head}<div class="task-actions one"><button class="btn lg primary" data-act="attempt" data-id="${esc(o.id)}" ${isRunning ? '' : 'disabled'}>📦 Nhận hàng & bắt đầu giao</button></div>
       ${isRunning ? '' : `<div class="hint">${ui.st.now >= shiftById(o.shiftId)?.end ? 'Ca đã kết thúc: đơn sẽ về danh sách chờ xếp lại.' : ui.mode === 'mobile' ? 'Ca chưa bắt đầu: nút sẽ mở khi tới giờ nhận hàng.' : 'Ca chưa bắt đầu, bấm "Bắt đầu ca ngay" ở trên.'}</div>`}${tech(`<div class="hint">${chip('AS-02 · POST /api/orders/:id/attempts')}</div>`)}</div>`;
   }
-  let body = `<div class="task-actions"><button class="btn lg ${panel === 'ok' ? 'ok' : 'outline-ok'}" data-act="panel" data-id="${o.id}" data-p="ok">✓ Giao thành công</button><button class="btn lg ${panel === 'fail' ? 'danger' : 'outline-err'}" data-act="panel" data-id="${o.id}" data-p="fail">✕ Giao không thành công</button></div>`;
+  let body = `<div class="task-actions"><button class="btn lg ${panel === 'ok' ? 'ok' : 'outline-ok'}" data-act="panel" data-id="${esc(o.id)}" data-p="ok">✓ Giao thành công</button><button class="btn lg ${panel === 'fail' ? 'danger' : 'outline-err'}" data-act="panel" data-id="${esc(o.id)}" data-p="fail">✕ Giao không thành công</button></div>`;
   if (panel === 'ok') {
-    const parentKey = o.parentOrderId ? `KTH-${o.parentOrderId.slice(3)}` : '';
+    const parentKey = o.expectedCollectId ?? '';
     body += `<div class="panel okp"><div class="panel-t">Xác nhận đã giao hàng</div>
-      <div class="seg-ctl"><button class="${p.method === 'otp' ? 'on' : ''}" data-act="podMethod" data-id="${o.id}" data-m="otp">🔢 Mã OTP của khách</button><button class="${p.method === 'photo' ? 'on' : ''}" data-act="podMethod" data-id="${o.id}" data-m="photo">📷 Ảnh tại cửa</button></div>
+      ${o.orderType === 'EXCHANGE' ? '<div class="hint">Đơn đổi hàng bắt buộc xác nhận bằng mã OTP của khách.</div>' : `<div class="seg-ctl"><button class="${p.method === 'otp' ? 'on' : ''}" data-act="podMethod" data-id="${esc(o.id)}" data-m="otp">🔢 Mã OTP của khách</button><button class="${p.method === 'photo' ? 'on' : ''}" data-act="podMethod" data-id="${esc(o.id)}" data-m="photo">📷 Ảnh tại cửa</button></div>`}
       ${p.method === 'otp'
-        ? `<div class="otp-row"><input class="input" id="otp-${o.id}" data-otp="${o.id}" inputmode="numeric" maxlength="6" placeholder="····" value="${esc(p.otp)}" aria-label="Mã OTP"><button class="btn sm ghost" data-act="otpFill" data-id="${o.id}">Điền OTP mẫu</button></div><div class="hint">Khách đọc mã OTP 4 số nhận qua tin nhắn. Có thể để trống để thử trường hợp thiếu xác nhận.</div>`
+        ? `<div class="otp-row"><input class="input" id="otp-${esc(o.id)}" data-otp="${esc(o.id)}" inputmode="numeric" maxlength="4" placeholder="····" value="${esc(p.otp)}" aria-label="Mã OTP"></div><div class="hint">Khách đọc mã OTP 4 số trong tin nhắn L&amp;T gửi lúc bạn nhận hàng. Nhập sai 5 lần thì mã bị khóa.</div>`
         : p.photo
-          ? `<div class="photo"><div class="thumb">📦</div><div class="meta"><b>Đã chụp ảnh kiện hàng tại cửa</b><div class="muted">${esc(p.photo)}</div></div><button class="btn sm ghost" data-act="photoClear" data-id="${o.id}">Gỡ ảnh</button></div>`
-          : `<button class="btn block ghost" data-act="photoTake" data-id="${o.id}">📷 Chụp ảnh kiện hàng tại cửa</button><div class="hint">Chỉ chụp kiện hàng và cửa nhà, không chụp mặt người nhận.</div>`}
+          ? `<div class="photo"><div class="thumb">📦</div><div class="meta"><b>Đã chụp ảnh kiện hàng tại cửa</b><div class="muted">${esc(p.photo)}</div></div><button class="btn sm ghost" data-act="photoClear" data-id="${esc(o.id)}">Gỡ ảnh</button></div>`
+          : `<button class="btn block ghost" data-act="photoTake" data-id="${esc(o.id)}">📷 Chụp ảnh kiện hàng tại cửa</button><div class="hint">Chỉ chụp kiện hàng và cửa nhà, không chụp mặt người nhận. Giao bằng ảnh sẽ được hậu kiểm.</div>`}
       ${o.orderType === 'EXCHANGE' ? `<div class="collect-box"><b>⚠ Đơn đổi hàng: nhớ thu hồi kiện hàng cũ</b><div class="small">Nhận lại kiện cũ của đơn ${esc(o.parentOrderId)} từ khách và quét mã trước khi xác nhận.</div>
-        <div class="row">${p.collect ? `<span class="pill purple">✓ Đã quét ${esc(p.collect)}</span><button class="btn sm ghost" data-act="collectClear" data-id="${o.id}">Bỏ quét</button>` : `<button class="btn sm" style="background:#6b3fc9" data-act="collectScan" data-id="${o.id}" data-code="${parentKey}">📦 Quét mã kiện hàng cũ thu hồi</button><span class="small">Có thể bỏ qua để thử trường hợp quên thu hồi.</span>`}</div></div>` : ''}
-      <button class="btn block ok" style="margin-top:10px" data-act="podSubmit" data-id="${o.id}">Xác nhận giao thành công</button>${tech(`<div class="hint">${chip('AS-03 · POST /api/orders/:id/pod')}</div>`)}</div>`;
+        <div class="row">${p.collect ? `<span class="pill purple">✓ Đã quét ${esc(p.collect)}</span><button class="btn sm ghost" data-act="collectClear" data-id="${esc(o.id)}">Bỏ quét</button>` : `<button class="btn sm" style="background:#6b3fc9" data-act="collectScan" data-id="${esc(o.id)}" data-code="${esc(parentKey)}">📦 Quét mã kiện hàng cũ thu hồi</button><span class="small">Có thể bỏ qua để thử trường hợp quên thu hồi.</span>`}</div></div>` : ''}
+      <button class="btn block ok" style="margin-top:10px" data-act="podSubmit" data-id="${esc(o.id)}">Xác nhận giao thành công</button>${tech(`<div class="hint">${chip('AS-03 · POST /api/orders/:id/pod')}</div>`)}</div>`;
   } else if (panel === 'fail') {
     body += `<div class="panel errp"><div class="panel-t">Lý do giao không thành công</div>
-      <div class="reasons">${Object.entries(REASON).map(([c, l]) => `<button class="reason ${p.reason === c ? 'on' : ''}" data-act="failReason" data-id="${o.id}" data-rc="${c}">${l}<span class="d">${REASON_HINT[c]}</span>${tech(` ${chip(c, true)}`)}</button>`).join('')}</div>
-      <button class="btn block danger" data-act="failSubmit" data-id="${o.id}" ${p.reason ? '' : 'disabled'}>Xác nhận giao không thành công</button>${tech(`<div class="hint">${chip('AS-04 · POST /api/orders/:id/failures')}</div>`)}</div>`;
+      <div class="reasons">${ui.st.policy.rules.map((r) => `<button class="reason ${p.reason === r.reasonCode ? 'on' : ''}" data-act="failReason" data-id="${esc(o.id)}" data-rc="${esc(r.reasonCode)}">${esc(r.label)}<span class="d">${esc(REASON_HINT[r.reasonCode] ?? '')}${r.callRequired ? ' · cần gọi khách trước' : ''}</span>${tech(` ${chip(r.reasonCode, true)}`)}</button>`).join('')}</div>
+      <div class="evidence"><div class="panel-t" style="margin-top:8px">Bằng chứng tại chỗ</div>
+        <div class="row"><button class="btn sm ${p.loc ? 'ok' : 'ghost'}" data-act="failLocate" data-id="${esc(o.id)}">📍 ${p.loc ? 'Đã gửi vị trí' : 'Gửi vị trí hiện tại'}</button><button class="btn sm ${p.calledAt ? 'ok' : 'ghost'}" data-act="failCall" data-id="${esc(o.id)}">📞 ${p.calledAt ? `Đã gọi khách lúc ${hm(p.calledAt)}` : 'Gọi khách qua tổng đài'}</button></div>
+        <div class="hint">Bản demo: vị trí lấy theo điểm ngay trước địa chỉ khách; cuộc gọi đi qua tổng đài ẩn số nên hệ thống có nhật ký. Báo thất bại khi không ở gần nhà khách hoặc chưa gọi sẽ bị chặn. Shipper không được trả thêm tiền cho lượt giao lại.</div></div>
+      <button class="btn block danger" data-act="failSubmit" data-id="${esc(o.id)}" ${p.reason ? '' : 'disabled'}>Xác nhận giao không thành công</button>${tech(`<div class="hint">${chip('AS-04 · POST /api/orders/:id/failures')}</div>`)}</div>`;
   }
-  return `<div class="task out" data-oid="${o.id}">${head}${body}</div>`;
+  return `<div class="task out" data-oid="${esc(o.id)}">${head}${body}</div>`;
 }
 
 // ================================================================ Khách nhận
 
 function smsItem(m) {
   const o = order(m.orderId);
-  return `<button class="sms ${ui.custOrder === m.orderId ? 'on' : ''}" data-act="custOpen" data-id="${m.orderId}" data-oid="${m.orderId}"><span class="av"><img src="logo-lt-mark.png" alt="L&amp;T"></span><span class="body">
-      <span class="top"><b>L&amp;T Express</b><span>${when(m.sentAt)}</span></span>
+  const link = m.kind === 'LINK';
+  const tag = link ? 'button' : 'div';
+  const token = link ? realToken(m) ?? '' : '';
+  return `<${tag} class="sms ${ui.custOrder === m.orderId && link ? 'on' : ''}" ${link ? `data-act="custOpen" data-id="${esc(m.orderId)}" data-token="${esc(token)}"` : ''} data-oid="${esc(m.orderId)}"><span class="av"><img src="logo-lt-mark.png" alt="L&amp;T"></span><span class="body">
+      <span class="top"><b>L&amp;T Express · ${esc(SMS_KIND[m.kind] ?? 'Tin nhắn')}</b><span>${when(m.sentAt)}</span></span>
       <span class="small muted">tới ${esc(m.to)} · ${esc(o?.customer)}</span>
-      <div class="txt">${esc(m.text)}</div><span class="lnk">Bấm để chọn lịch giao lại ›</span>${tech(` ${chip(`${m.id} · sự kiện #${m.eventSeq}`, true)}`)}</span></button>`;
+      <div class="txt">${esc(m.text)}</div>${m.kind === 'OTP' ? `<div class="otp-big">${esc(m.otp)}</div>` : ''}${link ? '<span class="lnk">Bấm để chọn lịch giao lại ›</span>' : ''}${tech(` ${chip(`${m.id} · ${m.kind} · sự kiện #${m.eventSeq}`, true)}`)}</span></${tag}>`;
 }
 
 function viewCustomer() {
@@ -558,9 +580,9 @@ function viewCustomer() {
     <div class="cust-wrap">
       <div class="stack">
         <div class="card" id="smsList"><div class="card-h"><h3>💬 Tin nhắn đến điện thoại khách (${msgs.length})</h3></div>
-          ${smsHtml || '<div class="empty">Chưa có tin nhắn nào. Tin nhắn hẹn lại được gửi khi shipper báo giao không thành công.</div>'}
+          ${smsHtml || '<div class="empty">Chưa có tin nhắn nào. Khách nhận tin báo ca khi đơn được xếp ca, mã OTP khi shipper nhận hàng, liên kết hẹn lại khi giao không thành công.</div>'}
           ${ui.st.outbox.pending && ui.st.notifier.down ? `<div class="note">⚠ Cổng SMS đang mất kết nối: tin nhắn mới được giữ lại và sẽ tự gửi khi cổng hoạt động lại.${tech(` ${chip(`outbox chờ ${ui.st.outbox.pending}`)}`)}</div>` : ''}</div>
-        <div class="card"><h3>Đơn đang chờ khách chọn lịch (${waiting.length})</h3>${waiting.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách</th><th>Hạn chọn lịch</th><th></th></tr></thead><tbody>${waiting.map((o) => `<tr data-oid="${o.id}"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span>${esc(o.phone)}</span></td><td>${dueCell(o.deadline)}</td><td><button class="btn sm ghost" data-act="custOpen" data-id="${o.id}">Mở trang hẹn</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có đơn nào đang chờ khách.</div>'}</div>
+        <div class="card"><h3>Đơn đang chờ khách chọn lịch (${waiting.length})</h3>${waiting.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách</th><th>Hạn chọn lịch</th><th></th></tr></thead><tbody>${waiting.map((o) => `<tr data-oid="${esc(o.id)}"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span>${esc(o.phone)}</span></td><td>${dueCell(o.deadline)}</td><td><button class="btn sm ghost" data-act="custOpen" data-id="${esc(o.id)}">Mở trang hẹn</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có đơn nào đang chờ khách.</div>'}</div>
       </div>
       <div class="phone" data-phone="1"><div class="phone-screen"><div class="phone-bar"><span>${hm(ui.st.now)}</span><span>📶 🔋</span></div>
         <div class="phone-url">🔒 lt-express.vn/hen-giao${ui.custOrder ? `/${esc(ui.custOrder)}` : ''}</div><div class="phone-app">${phoneScreen()}</div></div></div>
@@ -587,13 +609,16 @@ function phoneScreen() {
     return `${head('Liên kết đã hết hiệu lực', `Đơn hàng ${esc(o.id)}`)}<div class="lp-done"><div class="big">ℹ️</div><p>Đơn hàng hiện ở trạng thái <b>${STATUS[o.status][0]}</b>${o.shiftId ? ` (${shiftName(o.shiftId)})` : ''}.</p><p class="small muted">Nếu cần hỗ trợ, vui lòng gọi tổng đài L&amp;T Express.</p><button class="btn ghost" data-act="custClose">Đóng</button></div>`;
   }
   const opt = ui.custOptions;
+  if (!opt && ui.custError === 'ERR_ADDRESS_UNVERIFIED') return `${head(`Xin chào ${esc(o.customer)}!`, `Đơn hàng ${esc(o.id)} từ ${esc(o.shop)}`)}<div class="lp-done"><div class="big">📞</div><h4>CSKH sẽ gọi bạn</h4><p>Đơn chưa giao được vì địa chỉ chưa rõ. Nhân viên CSKH L&amp;T sẽ gọi để xác minh địa chỉ và hẹn ca giao giúp bạn.</p><button class="btn ghost" data-act="custClose">Đóng</button></div>`;
+  if (!opt && ui.custError === 'ERR_LINK_INVALID') return `${head('Liên kết đã hết hiệu lực', `Đơn hàng ${esc(o.id)}`)}<div class="lp-done"><div class="big">🔒</div><p>Liên kết này không hợp lệ hoặc đã dùng. Hãy mở liên kết trong tin nhắn mới nhất của L&amp;T Express.</p><button class="btn ghost" data-act="custClose">Đóng</button></div>`;
   if (!opt) return `${head('Không tải được trang', '')}<div class="lp-done"><button class="btn ghost" data-act="custReload">Thử lại</button></div>`;
   const lastFail = ui.st.attempts.filter((a) => a.orderId === o.id && a.result === 'FAILED').pop();
   const why = { 'RC-ABSENT': 'không có người nhận', 'RC-BAD-ADDRESS': 'chưa xác định được địa chỉ', 'RC-REFUSED': 'đơn bị từ chối nhận' }[o.lastReasonCode] ?? 'không liên lạc được';
   const days = [...new Set(opt.shifts.map((s) => s.date))];
-  const slotsHtml = days.map((d) => `<div class="lp-day">${dayLabel(d)}</div>${opt.shifts.filter((s) => s.date === d).map((s) => `<button class="slot" data-act="custBook" data-shift="${s.id}"><span><b>${SLOT_PREF[s.slot]}</b><span class="t">${hm(s.start)} – ${hm(s.end)}</span></span><span class="free ${s.free <= 1 ? 'low' : ''}">${s.free <= 1 ? 'Chỉ còn 1 chỗ' : `Còn ${s.free} chỗ`}</span></button>`).join('')}`).join('');
+  const slotsHtml = days.map((d) => `<div class="lp-day">${dayLabel(d)}</div>${opt.shifts.filter((s) => s.date === d).map((s) => `<button class="slot" data-act="custBook" data-shift="${esc(s.id)}"><span><b>${SLOT_PREF[s.slot]}</b><span class="t">${hm(s.start)} – ${hm(s.end)}</span></span><span class="free ${s.free <= 1 ? 'low' : ''}">${s.free <= 1 ? 'Chỉ còn 1 chỗ' : `Còn ${s.free} chỗ`}</span></button>`).join('')}`).join('');
   return `${head(`Xin chào ${esc(o.customer)}! 👋`, `Đơn hàng của bạn chưa giao được${lastFail ? ` lúc ${hm(lastFail.at)} ${dm(lastFail.at)}` : ''} vì ${why}.`)}
     <div class="lp-card"><div class="r"><span>Mã đơn</span><b>${esc(o.id)}</b></div><div class="r"><span>Người gửi</span><span>${esc(o.shop)}</span></div><div class="r"><span>Giao tới</span><span>${esc(o.address)}</span></div></div>
+    ${opt.canDispute && o.lastReasonCode === 'RC-ABSENT' ? `<label class="lp-dispute"><input type="checkbox" data-dispute="1" ${ui.custDispute ? 'checked' : ''}> <span><b>Tôi có ở nhà nhưng shipper không đến hoặc không gọi.</b><br><span class="small muted">L&amp;T sẽ kiểm tra lượt giao này; bạn không bị tính lượt.</span></span></label>` : ''}
     <div class="lp-sec"><h5>Chọn thời gian nhận hàng</h5>${slotsHtml || `<div class="empty">Các ca trong ${opt.horizonDays} ngày tới đã kín chỗ.</div>`}
       <h5 style="margin-top:14px">Bận vào các khung trên?</h5><p class="small muted" style="margin:0 0 8px">Chọn buổi bạn thường có nhà, chúng tôi sẽ xếp lịch sớm nhất và nhắn tin xác nhận.</p>
       <div class="pref">${['SANG', 'CHIEU', 'TOI', 'ANY'].map((k) => `<button data-act="custSlot" data-slot="${k}">${SLOT_PREF[k]}${k !== 'ANY' && !opt.slots.find((x) => x.slot === k)?.available ? '<span class="x">đang kín, xếp khi có chỗ</span>' : ''}</button>`).join('')}</div>
@@ -601,11 +626,15 @@ function phoneScreen() {
       ${tech(`<p>${chip('AS-05 · GET/POST /api/orders/:id/reschedule')}</p>`)}</div>`;
 }
 
-async function openCustomer(id) {
+async function openCustomer(id, token) {
+  if (token) ui.custToken[id] = token; else delete ui.custToken[id]; // không có token đi kèm: dùng liên kết trong tin mới nhất
   ui.custOrder = id;
   ui.custResult = null;
-  const r = await api('GET', `/api/orders/${id}/reschedule`, null, 'customer');
+  ui.custDispute = false;
+  const tk = linkToken(id);
+  const r = await api('GET', `/api/orders/${encodeURIComponent(id)}/reschedule${tk ? `?token=${encodeURIComponent(tk)}` : ''}`, null, 'customer');
   ui.custOptions = r.body.ok ? { ...r.body, loadedAt: r.body.now } : null;
+  ui.custError = r.body.ok ? null : r.body.error?.code ?? null;
 }
 
 // ================================================================ CSKH
@@ -614,21 +643,26 @@ function viewCare() {
   const list = orders().filter((o) => o.status === 'AWAITING_RESCHEDULE')
     .sort((a, b) => (a.owner === b.owner ? (a.deadline ?? '').localeCompare(b.deadline ?? '') : a.owner === 'care' ? -1 : 1));
   const why = (o) => (o.owner !== 'care' ? '<span class="muted">Đang chờ khách tự chọn lịch qua tin nhắn</span>'
-    : o.lastReasonCode === 'RC-BAD-ADDRESS' ? '<b>Sai / thiếu địa chỉ</b><div class="small muted">Gọi khách xác minh địa chỉ rồi hẹn lại</div>'
+    : o.addressCheck === 'PENDING' ? '<b>Sai / thiếu địa chỉ</b><div class="small muted">Gọi khách xác minh, sửa địa chỉ rồi hẹn hộ (khách không tự đặt được)</div>'
       : '<b>Khách chưa phản hồi tin nhắn</b><div class="small muted">Quá hạn tự chọn lịch, cần gọi hỗ trợ</div>');
   const rows = list.map((o) => {
     const opt = ui.careOptions[o.id];
+    const id = esc(o.id);
+    const addrForm = o.addressCheck === 'PENDING' ? `<div class="addr-form"><input class="input" id="addr-${id}" data-keep="1" value="${esc(keep(`addr-${o.id}`, o.address))}" aria-label="Địa chỉ đã xác minh">
+        <select id="dist-${id}" data-keep="1" aria-label="Quận">${Object.entries(DISTRICT).map(([k, l]) => `<option value="${k}" ${keep(`dist-${o.id}`, o.district) === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <span class="small muted">Tọa độ ghim lại theo địa chỉ khách xác nhận</span></div>` : '';
+    const ret = o.owner === 'care' ? `<div class="row" style="margin-top:6px"><select id="ret-${id}" data-keep="1" aria-label="Lý do hoàn">${Object.entries(CARE_RETURN).map(([k, l]) => `<option value="${k}" ${keep(`ret-${o.id}`, '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm danger" data-act="careReturn" data-id="${esc(id)}">Chuyển hoàn về shop</button>${tech(chip('AS-07 · #12'))}</div>` : '';
     const action = opt
-      ? `<div class="row">${opt.shifts.map((s) => `<button class="btn sm" data-act="careBook" data-id="${o.id}" data-shift="${s.id}">${shiftName(s)} · còn ${s.free}</button>`).join('') || '<span class="small muted">Các ca đã kín</span>'}<button class="btn sm ghost" data-act="careSlot" data-id="${o.id}" data-slot="TOI">Ưu tiên buổi tối</button><button class="link small" data-act="careCancel" data-id="${o.id}">Huỷ</button></div>`
-      : `<button class="btn sm ${o.owner === 'care' ? 'primary' : 'ghost'}" data-act="careLoad" data-id="${o.id}">📞 Gọi & hẹn lịch hộ</button>`;
-    return `<tr data-oid="${o.id}" class="${o.owner === 'care' ? 'hl-row' : ''}"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span class="nowrap">📞 ${esc(o.phone)}</span></td><td>${why(o)}</td>
+      ? `${addrForm}<div class="row">${opt.shifts.map((s) => `<button class="btn sm" data-act="careBook" data-id="${esc(id)}" data-shift="${esc(s.id)}">${shiftName(s)} · còn ${s.free}</button>`).join('') || '<span class="small muted">Các ca đã kín</span>'}<button class="btn sm ghost" data-act="careSlot" data-id="${esc(id)}" data-slot="TOI">Ưu tiên buổi tối</button><button class="link small" data-act="careCancel" data-id="${esc(id)}">Huỷ</button></div>${ret}`
+      : `<button class="btn sm ${o.owner === 'care' ? 'primary' : 'ghost'}" data-act="careLoad" data-id="${esc(id)}">📞 Gọi & hẹn lịch hộ</button>`;
+    return `<tr data-oid="${esc(o.id)}" class="${o.owner === 'care' ? 'hl-row' : ''}"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span class="nowrap">📞 ${esc(o.phone)}</span></td><td>${why(o)}</td>
       <td>${o.owner === 'care' ? '<span class="pill orange">CSKH</span>' : '<span class="pill">Khách tự chọn</span>'}</td><td>${dueCell(o.deadline)}</td>
       <td class="num">${o.attemptCount} lần</td><td class="num">${money(o.budget.spent)}<div class="small muted">/ ${money(o.budget.limit)}</div></td><td>${action}</td></tr>`;
   }).join('');
   const queued = orders().filter((o) => o.status === 'PENDING_REASSIGN');
   return `<div class="page-h"><div><h2>Chăm sóc khách hàng</h2><div class="sub">${list.filter((o) => o.owner === 'care').length} đơn cần CSKH liên hệ · ${list.filter((o) => o.owner !== 'care').length} đơn khách đang tự chọn lịch</div></div></div>
     <div class="card"><div class="card-h"><h3>Danh sách cần liên hệ khách</h3>${tech(chip('AS-05 · role care'))}</div>${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Cần xử lý vì</th><th>Phụ trách</th><th>Hạn xử lý</th><th class="num">Đã giao</th><th class="num">Ngân sách giao lại</th><th>Hành động</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">Không có đơn nào cần liên hệ.</div>'}</div>
-    <div class="card section"><div class="card-h"><h3>Đơn đang chờ xếp lại ca</h3><span class="small muted">Để trả lời khi khách gọi hỏi</span></div>${queued.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Khung giờ mong muốn</th><th>Hạn điều phối xếp ca</th></tr></thead><tbody>${queued.map((o) => `<tr data-oid="${o.id}"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span class="nowrap">📞 ${esc(o.phone)}</span></td><td>${SLOT_PREF[o.preferredSlot] ?? 'Linh hoạt'}</td><td>${dueCell(o.deadline)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có.</div>'}</div>`;
+    <div class="card section"><div class="card-h"><h3>Đơn đang chờ xếp lại ca</h3><span class="small muted">Để trả lời khi khách gọi hỏi</span></div>${queued.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Khung giờ mong muốn</th><th>Hạn điều phối xếp ca</th></tr></thead><tbody>${queued.map((o) => `<tr data-oid="${esc(o.id)}"><td>${oidBtn(o.id)}</td><td class="cust"><b>${esc(o.customer)}</b><span class="nowrap">📞 ${esc(o.phone)}</span></td><td>${SLOT_PREF[o.preferredSlot] ?? 'Linh hoạt'}</td><td>${dueCell(o.deadline)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có.</div>'}</div>`;
 }
 
 // ================================================================ Thủ kho
@@ -636,12 +670,14 @@ function viewCare() {
 function viewHub() {
   const ret = orders().filter((o) => o.status === 'RETURN_REQUESTED');
   const cols = ui.st.collects.filter((c) => c.status === 'COLLECTED');
-  const nextNo = `KHO-${String(ui.st.receipts.length + 1).padStart(4, '0')}`;
-  const rcpt = (key) => `<input class="input w130" id="rcpt-${key}" data-keep="1" value="${esc(keep(`rcpt-${key}`, nextNo))}" placeholder="Mã phiếu" aria-label="Mã phiếu nhập kho">`;
+  const used = new Set(ui.st.receipts.map((r) => r.receiptNo));
+  let n = ui.st.receipts.length;
+  const nextNo = () => { let no; do { n += 1; no = `KHO-${String(n).padStart(4, '0')}`; } while (used.has(no)); return no; };
+  const rcpt = (key) => { const sug = nextNo(); return `<input class="input w130" id="rcpt-${esc(key)}" data-keep="1" value="${esc(keep(`rcpt-${key}`, sug))}" placeholder="KHO-0001" aria-label="Mã phiếu nhập kho">`; };
   const retWhy = (o) => (o.lastReasonCode === 'RC-REFUSED' ? 'Khách từ chối nhận' : o.attemptCount >= 1 ? `${REASON[o.lastReasonCode] ?? 'Giao không thành công'} · ${o.attemptCount} lần giao` : '—');
   return `<div class="page-h"><div><h2>Thủ kho</h2><div class="sub">${esc(ui.st.hub?.name ?? 'Hub L&T Express')} · ${ret.length + cols.length} kiện chờ nhập kho</div></div></div>
-    <div class="card"><div class="card-h"><h3>↩ Hàng hoàn chờ nhập kho (${ret.length})</h3>${tech(chip('AS-08 · kind RETURN'))}</div>${ret.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Shop</th><th>Lý do hoàn</th><th>Khách</th><th>Mã phiếu nhập kho</th><th></th></tr></thead><tbody>${ret.map((o) => `<tr data-oid="${o.id}"><td>${oidBtn(o.id)}</td><td>${esc(o.shop)}</td><td>${esc(retWhy(o))}</td><td class="cust"><b>${esc(o.customer)}</b><span>${esc(DISTRICT[o.district] ?? '')}</span></td><td>${rcpt(o.id)}</td><td><button class="btn sm primary" data-act="receiptReturn" data-id="${o.id}">✓ Xác nhận nhập kho</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có hàng hoàn đang chờ.</div>'}</div>
-    <div class="card section"><div class="card-h"><h3>🔁 Kiện hàng cũ thu hồi từ đơn đổi (${cols.length})</h3>${tech(chip('AS-08 · kind COLLECT'))}</div>${cols.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã kiện</th><th>Kiện cũ của đơn</th><th>Thu hồi qua đơn đổi</th><th>Thu hồi lúc</th><th>Mã phiếu nhập kho</th><th></th></tr></thead><tbody>${cols.map((c) => `<tr data-cid="${c.id}" data-oid="${c.exchangeOrderId}"><td><b>${esc(c.id)}</b></td><td>${oidBtn(c.originalOrderId)}</td><td>${oidBtn(c.exchangeOrderId)}</td><td>${when(c.collectedAt)}</td><td>${rcpt(c.id)}</td><td><button class="btn sm primary" data-act="receiptCollect" data-id="${c.id}">✓ Nhập kho</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có kiện thu hồi đang chờ.</div>'}</div>
+    <div class="card"><div class="card-h"><h3>↩ Hàng hoàn chờ nhập kho (${ret.length})</h3>${tech(chip('AS-08 · kind RETURN'))}</div>${ret.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Shop</th><th>Lý do hoàn</th><th>Khách</th><th>Mã phiếu nhập kho</th><th></th></tr></thead><tbody>${ret.map((o) => `<tr data-oid="${esc(o.id)}"><td>${oidBtn(o.id)}</td><td>${esc(o.shop)}</td><td>${esc(retWhy(o))}</td><td class="cust"><b>${esc(o.customer)}</b><span>${esc(DISTRICT[o.district] ?? '')}</span></td><td>${rcpt(o.id)}</td><td><button class="btn sm primary" data-act="receiptReturn" data-id="${esc(o.id)}">✓ Xác nhận nhập kho</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có hàng hoàn đang chờ.</div>'}</div>
+    <div class="card section"><div class="card-h"><h3>🔁 Kiện hàng cũ thu hồi từ đơn đổi (${cols.length})</h3>${tech(chip('AS-08 · kind COLLECT'))}</div>${cols.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã kiện</th><th>Kiện cũ của đơn</th><th>Thu hồi qua đơn đổi</th><th>Thu hồi lúc</th><th>Mã phiếu nhập kho</th><th></th></tr></thead><tbody>${cols.map((c) => `<tr data-cid="${esc(c.id)}" data-oid="${esc(c.exchangeOrderId)}"><td><b>${esc(c.id)}</b><div class="small muted">shipper ${esc(c.courierId ?? '—')}</div></td><td>${oidBtn(c.originalOrderId)}</td><td>${oidBtn(c.exchangeOrderId)}</td><td>${when(c.collectedAt)}</td><td>${rcpt(c.id)}</td><td><button class="btn sm primary" data-act="receiptCollect" data-id="${esc(c.id)}">✓ Nhập kho</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Không có kiện thu hồi đang chờ.</div>'}</div>
     <div class="card section"><h3>Phiếu nhập kho đã lập</h3>${ui.st.receipts.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã phiếu</th><th>Loại</th><th>Hàng</th><th>Thủ kho</th><th>Lúc</th></tr></thead><tbody>${ui.st.receipts.map((r) => `<tr><td><b>${esc(r.receiptNo)}</b></td><td>${RECEIPT_KIND[r.kind]}</td><td>${r.kind === 'RETURN' ? oidBtn(r.refId) : esc(r.refId)}</td><td>${esc(r.hubClerk)}</td><td>${when(r.at)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Chưa có phiếu nào.</div>'}</div>`;
 }
 
@@ -657,13 +693,13 @@ function viewManager() {
     ${decisions.map((o) => {
       const used = o.budget.limit ? Math.min(100, (o.budget.spent / o.budget.limit) * 100) : 100;
       const d = dueInfo(o.deadline);
-      return `<div class="decision" data-oid="${o.id}"><div class="row">${oidBtn(o.id)}<b>${esc(o.customer)}</b><span class="muted">· ${esc(o.shop)} · ${esc(o.address)}</span></div>
+      return `<div class="decision" data-oid="${esc(o.id)}"><div class="row">${oidBtn(o.id)}<b>${esc(o.customer)}</b><span class="muted">· ${esc(o.shop)} · ${esc(o.address)}</span></div>
         <div class="facts"><div class="fact"><div class="k">Đã giao</div><div class="v">${o.attemptCount} lần không thành công</div></div>
           <div class="fact"><div class="k">Lý do lần cuối</div><div class="v">${esc(REASON[o.lastReasonCode] ?? '—')}</div></div>
           <div class="fact"><div class="k">Chi phí giao lại đã dùng</div><div class="v">${money(o.budget.spent)} / ${money(o.budget.limit)}</div><div class="budget"><span class="${used >= 100 ? 'full' : ''}" style="width:${used}%"></span></div></div>
           <div class="fact"><div class="k">Hạn quyết định</div><div class="v ${d.cls}">${when(o.deadline)}</div><div class="small muted">${d.txt} · quá hạn sẽ tự chuyển hoàn</div></div></div>
         ${o.budget.exceptionApprovedBy ? '<div class="note">Đơn này đã được duyệt giao thêm 1 lần trước đó. Hệ thống sẽ không cho duyệt tiếp.</div>' : ''}
-        <div class="row" style="margin-top:10px"><button class="btn warn" data-act="approve" data-id="${o.id}">Duyệt giao thêm 1 lượt (+${money(p.costPerAttempt)})</button><button class="btn danger" data-act="reject" data-id="${o.id}">Từ chối · Chuyển hoàn về shop</button>${tech(`${chip('AS-06')} ${chip('AS-07')}`)}</div></div>`;
+        <div class="row" style="margin-top:10px"><button class="btn warn" data-act="approve" data-id="${esc(o.id)}" title="Chỉ khi shop yêu cầu giao thêm; phí lượt này tính cho shop">Shop yêu cầu giao thêm 1 lượt (+${money(p.costPerAttempt)}, tính shop)</button><button class="btn danger" data-act="reject" data-id="${esc(o.id)}">Từ chối · Chuyển hoàn về shop</button>${tech(`${chip('AS-06')} ${chip('AS-07')}`)}</div></div>`;
     }).join('')}</div>` : '';
   const kpi = k?.ok ? `<div class="tiles" id="kpiTiles">
       ${tile('Tỷ lệ giao thành công lần đầu', pct(k.fadr.value), k.fadr.value === null ? 'Chưa có lượt giao đầu nào kết thúc' : `${k.fadr.firstDelivered}/${k.fadr.firstAttempts} đơn giao được ngay lần đầu · mục tiêu ≥ 90%`, k.fadr.value === null ? '' : k.fadr.value >= 0.9 ? 'good' : 'bad', 'NFR-B2 · FADR')}
@@ -672,7 +708,9 @@ function viewManager() {
       ${tile('Đáp ứng đúng khung giờ hẹn', pct(k.rescheduleSlotMatch.value), k.rescheduleSlotMatch.value === null ? 'Chưa có đơn hẹn lại nào được xếp ca' : `${k.rescheduleSlotMatch.matched}/${k.rescheduleSlotMatch.placed} lần xếp đúng buổi khách chọn · mục tiêu ≥ 90%`, k.rescheduleSlotMatch.value === null ? '' : k.rescheduleSlotMatch.value >= 0.9 ? 'good' : 'bad', 'NFR-AB1')}
       ${tile('Chi phí giao lại phát sinh', money(k.retryCost.total), `${k.retryCost.ordersWithRetry} đơn · cao nhất ${money(k.retryCost.max)}/đơn${k.retryCost.overBudget ? ` · <b class="overdue">${k.retryCost.overBudget} vượt định mức</b>` : ' · không đơn nào vượt định mức'}${k.retryCost.exceptionsApproved ? ` · ${k.retryCost.exceptionsApproved} lần duyệt thêm` : ''}`, k.retryCost.overBudget ? 'bad' : 'good', 'NFR-B1')}
       ${tile('Đơn hoàn kho', k.returns.returned, `${k.returns.requested} đơn đang chờ nhập kho hoàn · ${k.awaiting.reschedule} đơn chờ khách hẹn lại`, '', 'AS-10')}
-    </div>` : '<div class="empty">Không tải được chỉ số.</div>';
+    </div>
+    <div class="card section" id="courierKpi"><div class="card-h"><h3>Theo dõi shipper</h3><span class="small muted">Shipper hưởng lương ca + thưởng theo đơn giao thành công; lượt giao lại không có tiền công. Tỷ lệ thất bại cao, bị khách khiếu nại hoặc hay để đơn hết ca chưa báo là dấu hiệu cần kiểm tra.${k.podAudit ? ` · ${k.podAudit} đơn giao bằng ảnh chờ hậu kiểm` : ''}</span>${tech(chip('GD-25 · GD-26'))}</div>
+      ${k.couriers.length ? `<div class="tbl-wrap"><table><thead><tr><th>Shipper</th><th class="num">Lượt giao</th><th class="num">Thành công</th><th class="num">Không thành công</th><th class="num">Tỷ lệ thất bại</th><th class="num">Bị khiếu nại</th><th class="num">Hết ca chưa báo</th><th class="num">Lượt hủy (về kho)</th><th class="num">Giao bằng ảnh</th></tr></thead><tbody>${k.couriers.map((c) => `<tr><td><b>${esc(c.courierId)}</b></td><td class="num">${c.attempts}</td><td class="num">${c.delivered}</td><td class="num">${c.failed}</td><td class="num">${pct(c.failRate)}</td><td class="num ${c.disputed ? 'overdue' : ''}">${c.disputed}</td><td class="num ${c.unreported ? 'overdue' : ''}">${c.unreported}</td><td class="num">${c.cancelled}</td><td class="num">${c.photoPod}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Chưa có lượt giao nào.</div>'}</div>` : '<div class="empty">Không tải được chỉ số.</div>';
   const polLog = ui.st.policyLog.slice().reverse().map((l) => {
     const items = [
       ...Object.entries(l.policy).map(([key, v]) => `${POLICY_LABEL[key] ?? key}: <b>${key === 'eveningRetryReserveRatio' ? `${Math.round(v * 100)}%` : key === 'costPerAttempt' || key === 'retryBudget' ? money(v) : `${v} ${POLICY_FIELDS.find((f) => f[0] === key)?.[3] ?? ''}`}</b>`),
@@ -748,12 +786,12 @@ function viewCourierMobile() {
   // Hàng cầm về kho cuối ca: đơn vừa giao không thành công (chưa đi giao lại) và kiện cũ thu hồi từ đơn đổi
   const carryOrders = [...new Set(done.filter((a) => a.result === 'FAILED').map((a) => a.orderId))].map(order)
     .filter((o) => o && !['OUT_FOR_DELIVERY', 'DELIVERED', 'RETURNED'].includes(o.status));
-  const carryCollects = ui.st.collects.filter((c) => c.status === 'COLLECTED' && attempts.some((a) => a.orderId === c.exchangeOrderId) && inRoute(order(c.exchangeOrderId)));
+  const carryCollects = ui.st.collects.filter((c) => c.status === 'COLLECTED' && attempts.some((a) => a.orderId === c.exchangeOrderId && a.result === 'DELIVERED') && inRoute(order(c.exchangeOrderId)));
   const requeued = requeuedAll.filter((r) => inRoute(order(r.orderId)));
   const nCarry = carryOrders.length + carryCollects.length + requeued.length;
   const pills = ui.st.shifts.map((s) => {
     const c = orders().filter((o) => o.shiftId === s.id && ['ASSIGNED', 'OUT_FOR_DELIVERY'].includes(o.status)).length;
-    return `<button class="spill ${s.id === sh.id ? 'on' : ''} ${s.end <= now ? 'past' : ''}" data-act="pickShift" data-id="${s.id}">${SLOT_NAME[s.slot]} ${dm(s.start)}${c ? `<span class="c">${c}</span>` : ''}</button>`;
+    return `<button class="spill ${s.id === sh.id ? 'on' : ''} ${s.end <= now ? 'past' : ''}" data-act="pickShift" data-id="${esc(s.id)}">${SLOT_NAME[s.slot]} ${dm(s.start)}${c ? `<span class="c">${c}</span>` : ''}</button>`;
   }).join('');
   const nIn = (d) => orders().filter((o) => live(o) && (d === 'all' || o.district === d)).length;
   const chips = [['all', 'Cả ca'], ...districts.map((d) => [d, `Tuyến ${DISTRICT[d] ?? d}`])]
@@ -766,13 +804,13 @@ function viewCourierMobile() {
   const pane = ui.courierPane === 'done' ? 'done' : 'todo';
   const doneHtml = `${done.map((a) => {
     const o = order(a.orderId);
-    return `<div class="mrow" data-oid="${a.orderId}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</div>
+    return `<div class="mrow" data-oid="${esc(a.orderId)}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</div>
       <div class="small muted">${oidBtn(a.orderId)} · lần ${a.no}${a.at ? ` · ${hm(a.at)}` : ''} · ${esc(street(o?.address))}</div></div>`;
   }).join('') || '<div class="empty">Chưa có lượt giao nào kết thúc trong ca.</div>'}
     <h4 class="mh">🏠 Hàng cầm về kho (${nCarry})</h4>
-    ${carryOrders.map((o) => `<div class="mrow" data-oid="${o.id}"><div class="row"><span class="task-name">${esc(o.customer)}</span><span class="spacer"></span>${statusPill(o.status)}</div><div class="small muted">${oidBtn(o.id)} · ${esc(o.shop)}</div></div>`).join('')}
-    ${requeued.map((r) => { const o = order(r.orderId); return `<div class="mrow" data-oid="${r.orderId}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${REQUEUE_PILL}</div><div class="small muted">${oidBtn(r.orderId)} · hết ca ${hm(r.at)} · ${requeueNow(o)}</div></div>`; }).join('')}
-    ${carryCollects.map((c) => `<div class="mrow" data-cid="${c.id}"><div class="row"><b>Kiện cũ ${esc(c.id)}</b><span class="spacer"></span><span class="pill purple">Đã thu hồi</span></div><div class="small muted">từ đơn đổi ${oidBtn(c.exchangeOrderId)} · thay cho ${esc(c.originalOrderId)}</div></div>`).join('')}
+    ${carryOrders.map((o) => `<div class="mrow" data-oid="${esc(o.id)}"><div class="row"><span class="task-name">${esc(o.customer)}</span><span class="spacer"></span>${statusPill(o.status)}</div><div class="small muted">${oidBtn(o.id)} · ${esc(o.shop)}</div></div>`).join('')}
+    ${requeued.map((r) => { const o = order(r.orderId); return `<div class="mrow" data-oid="${esc(r.orderId)}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${REQUEUE_PILL}</div><div class="small muted">${oidBtn(r.orderId)} · hết ca ${hm(r.at)} · ${requeueNow(o)}</div></div>`; }).join('')}
+    ${carryCollects.map((c) => `<div class="mrow" data-cid="${esc(c.id)}"><div class="row"><b>Kiện cũ ${esc(c.id)}</b><span class="spacer"></span><span class="pill purple">Đã thu hồi</span></div><div class="small muted">từ đơn đổi ${oidBtn(c.exchangeOrderId)} · thay cho ${esc(c.originalOrderId)}</div></div>`).join('')}
     ${nCarry ? `<div class="hint">Cuối ca nộp lại cho Thủ kho; hàng chờ hoàn được nhập kho kèm phiếu${requeued.length ? ', đơn không kịp giao để lại kho chờ Điều phối xếp ca mới (không tính lượt giao)' : ''}.</div>` : '<div class="empty">Không có hàng phải cầm về.</div>'}`;
   return `<div class="app-frame mobile">
       <div class="app-head"><div class="t">🛵 Chuyến giao của tôi</div><div class="s">${shiftName(sh, true)} · Shipper ${ACTORS.courier}</div></div>
@@ -788,7 +826,7 @@ function viewCustomerMobile() {
   if (ui.custOrder) return `<div class="mcust">${phoneScreen()}</div>`;
   const msgs = ui.st.mailbox.slice().reverse();
   return `<div class="card minbox"><div class="card-h"><h3>💬 Tin nhắn (${msgs.length})</h3></div>
-    ${msgs.map(smsItem).join('') || '<div class="empty">Chưa có tin nhắn. Khi shipper báo giao không thành công, tin nhắn hẹn lại sẽ hiện ở đây.</div>'}
+    ${msgs.map(smsItem).join('') || '<div class="empty">Chưa có tin nhắn. Tin báo ca, mã OTP và liên kết hẹn lại sẽ hiện ở đây.</div>'}
     ${ui.st.outbox.pending && ui.st.notifier.down ? '<div class="note">⚠ Nhà mạng đang chậm: tin nhắn sẽ tới khi cổng SMS hoạt động lại.</div>' : ''}
     <div class="hint">Bản demo: điện thoại này nhận tin nhắn của mọi khách trong dữ liệu mẫu.</div></div>`;
 }
@@ -813,6 +851,8 @@ async function openConnect() {
   $('#modal').hidden = false;
   const r = await api('GET', '/api/demo/hosts');
   ui.hosts = r.body.ok ? r.body : { hosts: [], publicUrl: null };
+  const mb = await api('GET', '/api/mailbox', null, 'customer'); // mã QR "mở thẳng trang hẹn" cần token trong tin LINK mới nhất
+  for (const m of mb.body.mailbox ?? []) if (m.kind === 'LINK' && realToken(m)) ui.connTokens[m.orderId] = realToken(m);
   if (r.body.connected) ui.online = r.body.connected;
   if (ui.modal?.kind === 'connect') renderConnect();
 }
@@ -840,14 +880,14 @@ function renderConnect() {
   const c = ui.online ?? { mobile: 0, byRole: {} };
   const roles = Object.entries(c.byRole ?? {}).filter(([r]) => MOBILE[r]).map(([r, n]) => `${MOBILE[r].ic} ${MOBILE[r].label}: ${n}`).join(' · ');
   const localOnly = /\/\/(localhost|127\.)/.test(base);
-  const pick = `<select id="connOrder" aria-label="Ghim một đơn vào trang hẹn"><option value="">Mở hộp tin nhắn của khách</option>${waiting.map((o) => `<option value="${o.id}" ${o.id === ui.connOrder ? 'selected' : ''}>Mở thẳng trang hẹn ${o.id} · ${esc(o.customer)}</option>`).join('')}</select>`;
+  const pick = `<select id="connOrder" aria-label="Ghim một đơn vào trang hẹn"><option value="">Mở hộp tin nhắn của khách</option>${waiting.map((o) => `<option value="${esc(o.id)}" ${o.id === ui.connOrder ? 'selected' : ''}>Mở thẳng trang hẹn ${o.id} · ${esc(o.customer)}</option>`).join('')}</select>`;
   $('#modalBody').innerHTML = `<div class="od-head"><div class="id">📱 Kết nối điện thoại</div>
       <div class="row"><span class="live-count ${c.mobile ? 'on' : ''}">● ${c.mobile ?? 0} điện thoại trực tuyến</span><span class="muted small">${roles}</span></div></div>
     <div class="od-body">
       <div class="row conn-host"><span class="small muted">Địa chỉ cho điện thoại</span>${bases.length > 1 ? `<select id="connBase">${bases.map((b) => `<option value="${esc(b.url)}" ${b.url === base ? 'selected' : ''}>${esc(b.url)} · ${esc(b.label)}</option>`).join('')}</select>` : `<code>${esc(base)}</code>`}</div>
       ${localOnly ? '<div class="note">⚠ Địa chỉ localhost chỉ mở được trên chính laptop. Nối laptop vào Wi-Fi hoặc hotspot của điện thoại rồi mở lại hộp thoại này.</div>' : ''}
       <div class="qr-grid">${card('🛵 App Shipper', 'Quét bằng camera điện thoại để mở app của shipper sp-01.', link('courier'))}
-        ${card('📱 Trang hẹn của khách', pick, link('customer', ui.connOrder ? `&order=${ui.connOrder}` : ''))}</div>
+        ${card('📱 Trang hẹn của khách', pick, link('customer', ui.connOrder ? `&order=${encodeURIComponent(ui.connOrder)}${ui.connTokens[ui.connOrder] ? `&token=${encodeURIComponent(ui.connTokens[ui.connOrder])}` : ''}` : ''))}</div>
       <div class="small muted" style="margin-top:10px">Vai trò khác: ${['hub', 'care'].map((r) => `<a href="${esc(link(r))}" target="_blank" rel="noopener">${MOBILE[r].ic} ${MOBILE[r].label}</a>`).join(' · ')}</div>
       <details style="margin-top:10px"><summary>Điện thoại không mở được?</summary><ul class="small">
         <li>Điện thoại và laptop phải cùng một mạng Wi-Fi, hoặc laptop bắt hotspot của điện thoại.</li>
@@ -981,7 +1021,8 @@ function announce(evs, prev, changed) {
     else if (added > 0) mbanner('📦 Có đơn mới trong lộ trình', `${added} đơn vừa được xếp vào ${shiftName(sh)}.`);
     else if (evs.some((e) => e.path.endsWith('/route-plan'))) mbanner('🧭 Lộ trình mới', `Điều phối vừa sắp lại thứ tự điểm giao ${shiftName(sh)}.`);
   } else if (ui.mrole === 'customer' && ui.st.mailbox.length > prev.mailbox.length) {
-    mbanner('💬 Tin nhắn mới từ L&T Express', 'Bấm vào tin nhắn để chọn lịch giao lại.');
+    const m = ui.st.mailbox[ui.st.mailbox.length - 1];
+    mbanner('💬 Tin nhắn mới từ L&T Express', m.kind === 'OTP' ? `Mã nhận hàng đơn ${m.orderId}: ${m.otp}` : m.kind === 'LINK' ? 'Bấm vào tin nhắn để chọn lịch giao lại.' : m.text);
   } else if (ui.mrole === 'hub') {
     const n = (st) => count(st, (o) => o.status === 'RETURN_REQUESTED') + st.collects.filter((c) => c.status === 'COLLECTED').length;
     if (n(ui.st) > n(prev)) mbanner('📦 Có kiện mới chờ nhập kho', `${n(ui.st)} kiện đang chờ.`);
@@ -1011,21 +1052,24 @@ function eventText(e, viewId) {
     case 1: return [`Xếp vào ${shiftName(d.shiftId, true)}${d.kind === 'retry' ? ' (giao lại)' : ''}${d.slotMatch === false ? `, lệch buổi khách muốn (${SLOT_PREF[d.preferredSlot]})` : d.slotMatch ? ', đúng buổi khách hẹn' : ''}`, 'info'];
     case 2: return [`${shiftName(d.shiftId)} đã kín chỗ, đơn vào danh sách chờ xếp lại ca`, 'warn'];
     case 3: return [`Shipper nhận hàng, bắt đầu đi giao lần ${d.no}${d.cost ? ` · tính ${money(d.cost)} vào ngân sách giao lại` : ''}`, 'info'];
-    case 4: return [`Giao thành công · xác nhận bằng ${d.pod === 'OTP' ? 'mã OTP' : 'ảnh kiện hàng tại cửa'}${d.collectId ? ` · đã thu hồi kiện cũ ${d.collectId}` : ''}`, 'ok'];
-    case 5: return [`Giao không thành công lần ${d.no}: ${REASON[d.reasonCode] ?? d.reasonCode}`, 'err'];
-    case 6: return [d.owner === 'care' ? 'Chuyển CSKH liên hệ khách để xác minh và hẹn lại' : `Gửi tin nhắn mời khách chọn lịch giao lại (ngân sách còn ${money(d.left)})`, 'info'];
+    case 4: return [`Giao thành công · xác nhận bằng ${d.pod === 'OTP' ? 'mã OTP khách đọc' : 'ảnh kiện hàng tại cửa (chờ hậu kiểm)'}${d.collectId ? ` · đã thu hồi kiện cũ ${d.collectId}` : ''}`, 'ok'];
+    case 5: return [`Giao không thành công lần ${d.no}: ${REASON[d.reasonCode] ?? d.reasonCode}${d.distanceM !== undefined ? ` · vị trí cách địa chỉ ${d.distanceM} m${d.called ? ', đã gọi khách' : ''}` : ''}`, 'err'];
+    case 6: return [d.owner === 'care' ? 'Sai địa chỉ: CSKH phụ trách ngay, gọi xác minh và hẹn hộ (khách không tự đặt được)' : `Gửi tin nhắn mời khách chọn lịch giao lại (ngân sách còn ${money(d.left)})`, 'info'];
     case 7: return [`Đã dùng hết ngân sách giao lại (${money(d.spent)} / ${money(d.limit)}), chờ Quản lý quyết định`, 'warn'];
     case 8: return ['Khách từ chối nhận, yêu cầu hoàn hàng về shop', 'err'];
     case 9: return [`${e.actorRole === 'care' ? 'CSKH hẹn hộ khách' : 'Khách tự hẹn'} giao lại vào ${shiftName(d.shiftId, true)}`, 'ok'];
     case 10: return [`Ca khách chọn vừa kín, ghi nhận mong muốn "${SLOT_PREF[d.preferredSlot]}" và chờ điều phối xếp lại`, 'warn'];
     case 11: return ['Khách chưa chọn lịch đúng hạn, chuyển CSKH gọi hỗ trợ', 'warn'];
-    case 12: return ['CSKH không liên hệ được khách, yêu cầu hoàn hàng về shop', 'err'];
-    case 13: return ['Quản lý duyệt giao thêm 1 lượt', 'ok'];
+    case 12: return [d.decision === 'CARE_RETURN' ? `CSKH chuyển hoàn về shop: ${CARE_RETURN[d.reason] ?? d.reason}${d.note ? ` ("${d.note}")` : ''}` : 'Quá hạn mà CSKH vẫn không liên hệ được khách, tự động yêu cầu hoàn về shop', 'err'];
+    case 13: return ['Shop yêu cầu giao thêm, Quản lý duyệt 1 lượt (phí lượt này tính shop)', 'ok'];
     case 14: return [d.decision === 'TIMEOUT' ? `Quá hạn duyệt ${d.timeoutH} giờ, tự động chuyển hoàn về shop` : `Quản lý từ chối giao thêm, chuyển hoàn về shop${d.note ? ` ("${d.note}")` : ''}`, 'err'];
     case 15: return [`Hàng hoàn đã nhập kho · phiếu ${d.receiptNo}`, 'ok'];
     case 16: return [`${shiftName(d.shiftId)} đã kết thúc mà shipper chưa nhận hàng, đơn về danh sách chờ xếp lại ca (ưu tiên buổi ${(SLOT_NAME[shiftById(d.shiftId)?.slot] ?? '').toLowerCase()}, không tính là lượt giao)`, 'warn'];
     case 17: return [`${shiftName(d.shiftId)} đã kết thúc mà shipper${d.courierId ? ` ${d.courierId}` : ''} chưa báo kết quả lần giao ${d.no}, chuyển Điều phối đối soát (đơn vẫn đang giao, không tính thêm lượt)`, 'warn'];
-    case 'EXCHANGE_CREATED': return [e.orderId === viewId ? `Shop yêu cầu đổi hàng, tạo đơn đổi ${d.exchangeOrderId}` : `Đơn đổi hàng được tạo từ đơn ${e.orderId}`, 'info'];
+    case 18: return [`Điều phối đối soát với shipper${d.courierId ? ` ${d.courierId}` : ''}: hàng chưa tới khách, đã về kho${d.note ? ` ("${d.note}")` : ''}. Hủy lượt giao ${d.no}${d.refunded ? `, hoàn ${money(d.refunded)} vào ngân sách` : ''}; đơn về danh sách chờ xếp lại, khách không mất lượt`, 'warn'];
+    case 'ADDRESS_VERIFIED': return [`CSKH gọi khách xác minh ${d.changed ? 'và sửa ' : ''}địa chỉ giao`, 'ok'];
+    case 'DELIVERY_DISPUTED': return [`Khách báo có ở nhà nhưng shipper không đến (lượt ${d.no}${d.courierId ? ` của ${d.courierId}` : ''}); đơn được bù 1 lượt giao, lượt giao bị gắn cờ kiểm tra`, 'warn'];
+    case 'EXCHANGE_CREATED': return [e.orderId === viewId ? `Shop yêu cầu đổi hàng, tạo đơn đổi ${d.exchangeOrderId}${d.expectedCollectId ? ` · tem thu hồi ${d.expectedCollectId}` : ''}` : `Đơn đổi hàng được tạo từ đơn ${e.orderId}`, 'info'];
     case 'COLLECT_RECEIVED': return [`Kiện hàng cũ ${d.collectId} đã nhập kho · phiếu ${d.receiptNo}`, 'ok'];
     default: return [e.type, 'info'];
   }
@@ -1061,7 +1105,7 @@ function renderModal() {
     <div class="od-body">
       <div class="od-info">${info.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
       <div class="od-budget"><div class="row"><b>Ngân sách giao lại</b><span class="spacer"></span><span>${money(b.spent)} / ${money(b.limit)}</span></div><div class="budget"><span class="${used >= 100 ? 'full' : ''}" style="width:${used}%"></span></div>
-        <div class="small muted">Lượt giao đầu nằm trong cước; mỗi lượt giao lại trừ ${money(ui.st.policy.costPerAttempt)}.${b.exceptionApprovedBy ? ' Đã được Quản lý duyệt thêm 1 lượt.' : ''}</div></div>
+        <div class="small muted">Lượt giao đầu và 2 lượt giao lại nằm trong cước shop trả; mỗi lượt giao lại L&amp;T tự chịu ${money(ui.st.policy.costPerAttempt)}, shipper không được trả thêm.${b.exceptionApprovedBy ? ' Shop đã yêu cầu giao thêm 1 lượt (Quản lý duyệt, phí tính shop).' : ''}${b.disputed ? ' Khách đã khiếu nại một lượt giao, đơn được bù 1 lượt.' : ''}</div></div>
       <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Hành trình đơn hàng</h3><span class="spacer"></span><button class="btn sm ghost" data-act="tlOrder">${ui.tlAsc ? 'Cũ nhất trước ↑' : 'Mới nhất trước ↓'}</button>${tech(chip(`GET /api/orders/${id}/events`))}</div>
       ${list.length ? `<ol class="timeline">${list.map((e) => {
         const [txt, tone] = eventText(e, id);
@@ -1081,7 +1125,7 @@ function describeStep(s) {
   if (p === '/api/demo/reset') return 'Đặt lại dữ liệu về 07:00 sáng 15/12';
   if (p === '/api/demo/clock') { const sh = ui.st?.shifts.find((x) => x.start === b.to); return `Tua đồng hồ tới ${when(b.to)}${sh ? `, ${shiftName(sh)} bắt đầu` : ''}`; }
   if (p === '/api/demo/notifier') return b.down ? 'Giả lập cổng SMS mất kết nối' : 'Cổng SMS hoạt động lại, tin nhắn bị kẹt được gửi bù';
-  if (p === '/api/mailbox') return 'Kiểm tra tin nhắn khách đã nhận';
+  if (p === '/api/mailbox') return 'Khách xem tin nhắn: báo ca, mã OTP, liên kết hẹn';
   if (p === '/api/kpi') return 'Quản lý xem bảng chỉ số vận hành';
   if (p === '/api/admin/policy') {
     const parts = [];
@@ -1099,16 +1143,25 @@ function describeStep(s) {
   m = p.match(/^\/api\/orders\/([^/]+)\/([\w-]+)$/);
   const id = m?.[1];
   switch (m?.[2]) {
-    case 'attempts': return `Shipper nhận hàng, bắt đầu đi giao ${id}`;
-    case 'pod':
-      if (!b.otpCode && !b.photoRef) return `Shipper bấm "Giao thành công" ${id} khi chưa có OTP hay ảnh`;
-      return `Shipper xác nhận giao ${id} bằng mã OTP ${b.otpCode}${b.collectId ? ` và quét kiện cũ ${b.collectId}` : s.expect?.error === 'ERR_COLLECT_REQUIRED' ? ' nhưng chưa quét kiện cũ thu hồi' : ''}`;
-    case 'failures': return `Shipper báo giao ${id} không thành công: ${REASON[b.reasonCode] ?? b.reasonCode}`;
+    case 'attempts': return `Shipper ${s.actor} nhận hàng, bắt đầu đi giao ${id} (khách nhận mã OTP)`;
+    case 'pod': {
+      const col = b.collectId ? ` và quét tem kiện cũ ${b.collectId}` : s.expect?.error === 'ERR_COLLECT_REQUIRED' ? ' nhưng chưa quét kiện cũ thu hồi' : '';
+      if (s.otp === 'wrong') return `Shipper nhập sai mã OTP cho ${id}`;
+      if (s.otp === 'right') return `Shipper nhập mã OTP khách đọc từ tin nhắn, xác nhận giao ${id}${col}`;
+      if (b.photoRef) return `Shipper xác nhận giao ${id} bằng ảnh tại cửa${col}`;
+      return `Shipper bấm "Giao thành công" ${id} khi chưa có OTP hay ảnh`;
+    }
+    case 'failures': {
+      const ev = { none: ' nhưng không gửi vị trí', far: ' khi đang đứng ở hub, cách xa nhà khách', nocall: ' khi chưa gọi khách' }[s.evidence] ?? ' kèm vị trí trước cửa, đã gọi khách';
+      return `Shipper ${s.actor} báo giao ${id} không thành công: ${REASON[b.reasonCode] ?? b.reasonCode}${ev}`;
+    }
     case 'reschedule':
       if (s.method === 'GET') return `Khách bấm liên kết trong tin nhắn, mở trang hẹn giao ${id}`;
-      return b.shiftId ? `Khách chọn giao lại ${id} vào ${shiftName(b.shiftId)}` : `Khách chọn buổi ${SLOT_PREF[b.preferredSlot]}`;
-    case 'budget-exceptions': return `Quản lý duyệt giao thêm 1 lượt cho ${id}`;
-    case 'return': return `Quản lý từ chối giao thêm, chuyển hoàn ${id} về shop`;
+      if (s.role === 'care') return `CSKH gọi khách${b.address ? ', sửa địa chỉ' : ''} và hẹn hộ ${id} vào ${b.shiftId ? shiftName(b.shiftId) : `buổi ${SLOT_PREF[b.preferredSlot]}`}`;
+      return `${b.dispute ? 'Khách báo "có ở nhà, shipper không đến" và ' : 'Khách '}chọn giao lại ${id} vào ${b.shiftId ? shiftName(b.shiftId) : `buổi ${SLOT_PREF[b.preferredSlot]}`}`;
+    case 'reconcile': return `Điều phối đối soát ${id} với shipper: hàng chưa tới khách, đã mang về kho`;
+    case 'budget-exceptions': return `Shop yêu cầu giao thêm, Quản lý duyệt 1 lượt cho ${id} (phí tính shop)`;
+    case 'return': return s.role === 'care' ? `CSKH chuyển hoàn ${id} về shop: ${CARE_RETURN[b.reason] ?? b.reason ?? 'không ghi lý do'}` : `Quản lý từ chối giao thêm, chuyển hoàn ${id} về shop`;
     case 'events': return `CSKH tra cứu hành trình đơn ${id}`;
     case 'exchanges': return `Shop yêu cầu đổi hàng: điều phối tạo đơn đổi cho ${id}`;
     default: return humanize(s.say);
@@ -1129,13 +1182,25 @@ function resultText(s, r) {
   if (s.expect?.error) return ['blocked', `🛡 Hệ thống đã chặn đúng: ${ERR_MSG[b.error.code] ?? ERR_SHORT[b.error.code]}`];
   if (b.summary) return ['', `✓ Đã xếp ${b.summary.ASSIGNED} đơn${b.summary.QUEUED ? `, ${b.summary.QUEUED} đơn vào danh sách chờ xếp lại` : ''}${b.summary.rejected ? `, ${b.summary.rejected} đơn không xếp được` : ''}`];
   if (b.exchangeOrder) return ['', `✓ Đã tạo đơn đổi hàng ${b.exchangeOrder.id}`];
-  if (b.order) return ['', `✓ ${b.order.id}: ${STATUS[b.order.status][0]}${b.result === 'QUEUED' ? ' (ca vừa kín, vào danh sách chờ)' : ''}${b.collect ? ` · kiện ${b.collect.id} ${COLLECT_STATUS[b.collect.status][0].toLowerCase()}` : ''}`];
+  if (b.order) {
+    const ev = (b.events ?? []).map((e) => e.type);
+    const extra = [
+      ev.includes('ADDRESS_VERIFIED') ? 'địa chỉ đã xác minh' : '',
+      ev.includes('DELIVERY_DISPUTED') && b.budget ? `khách khiếu nại, trần chi phí nâng lên ${money(b.budget.limit)}` : '',
+      ev.includes('ATTEMPT_CANCELLED_INTERNAL') ? `hủy lượt giao, còn ${b.order.attemptCount} lượt đã tính` : '',
+      b.pod ? `xác nhận bằng ${b.pod.method === 'OTP' ? 'OTP' : 'ảnh (hậu kiểm)'}` : '',
+    ].filter(Boolean).join(' · ');
+    return ['', `✓ ${b.order.id}: ${STATUS[b.order.status][0]}${b.result === 'QUEUED' ? ' (ca vừa kín, vào danh sách chờ)' : ''}${b.collect ? ` · kiện ${b.collect.id} ${COLLECT_STATUS[b.collect.status][0].toLowerCase()}` : ''}${extra ? ` · ${extra}` : ''}`];
+  }
   if (b.collect) return ['', `✓ Kiện ${b.collect.id}: ${COLLECT_STATUS[b.collect.status][0]} · phiếu ${b.receipt.receiptNo}`];
   if (b.events && b.orderId) return ['', `✓ Hành trình gồm ${b.events.length} mốc`];
-  if (b.slots) return ['', `✓ Khách thấy ${b.shifts.length} ca còn chỗ: ${b.shifts.map((x) => `${shiftName(x.id)} (còn ${x.free})`).join(', ') || 'không có'}`];
-  if (b.fadr) return ['', `✓ Ca vượt tải: ${b.r1Violations} · đơn chờ xếp lại: ${b.overflow.pending} · đúng khung hẹn: ${pct(b.rescheduleSlotMatch.value)} · chi phí giao lại: ${money(b.retryCost.total)}`];
+  if (b.slots) return ['', `✓ Khách thấy ${b.shifts.length} ca còn chỗ: ${b.shifts.map((x) => `${shiftName(x.id)} (còn ${x.free})`).join(', ') || 'không có'}${b.canDispute ? ' · có nút khiếu nại "tôi có ở nhà"' : ''}`];
+  if (b.fadr) return ['', `✓ Ca vượt tải: ${b.r1Violations} · đơn chờ xếp lại: ${b.overflow.pending} · đúng khung hẹn: ${pct(b.rescheduleSlotMatch.value)} · chi phí giao lại: ${money(b.retryCost.total)}${b.couriers?.some((c) => c.disputed || c.unreported || c.cancelled) ? ` · shipper cần kiểm tra: ${b.couriers.filter((c) => c.disputed || c.unreported || c.cancelled).map((c) => c.courierId).join(', ')}` : ''}`];
   if (b.routes) return ['', `✓ ${b.routes.length} tuyến, ${b.routes.reduce((n, x) => n + x.stops.length, 0)} điểm giao`];
-  if (b.mailbox) return ['', `✓ Khách đã nhận ${b.mailbox.length} tin nhắn${b.outboxPending ? ' · còn tin đang chờ gửi' : ''}`];
+  if (b.mailbox) {
+    const by = Object.entries(b.mailbox.reduce((a, m) => ({ ...a, [m.kind]: (a[m.kind] ?? 0) + 1 }), {})).map(([k, n]) => `${n} ${(SMS_KIND[k] ?? k).toLowerCase()}`).join(', ');
+    return ['', `✓ Khách đã nhận ${b.mailbox.length} tin nhắn${by ? ` (${by})` : ''}${b.outboxPending ? ' · còn tin đang chờ gửi' : ''}`];
+  }
   if (b.notifier) return ['', `✓ Cổng SMS: ${b.notifier.down ? 'đang mất kết nối' : 'bình thường'}`];
   if (b.policyVersion && b.ledgers) return ['', '✓ Định mức mới đã có hiệu lực'];
   if (b.fired) return ['', `✓ Giờ hệ thống: ${when(b.now)}${b.fired.length ? ` · ${b.fired.length} việc tới hạn được xử lý tự động` : ''}`];
@@ -1165,14 +1230,14 @@ function renderDrawer() {
     const ex = expectText(s);
     return `<li class="step ${cls}" id="step-${i}"><span class="n">${r ? (r.problems.length ? '✕' : '✓') : i + 1}</span><div>
       <div class="say">${esc(describeStep(s))}</div>
-      <div class="who">${s.role ? `${tabLabel(s.tab)}` : 'Mô phỏng'}${ex && !r ? ` · <span class="exp">${esc(ex)}</span>` : ''}</div>
+      <div class="who">${s.tab && s.role ? `${tabLabel(s.tab)}` : 'Mô phỏng'}${ex && !r ? ` · <span class="exp">${esc(ex)}</span>` : ''}</div>
       ${r ? `<div class="res ${rc}">${esc(rt)}</div>` : ''}
       ${tech(`<div class="meta">${s.as ? chip(s.as) : chip('demo', true)}${s.role ? chip(`X-Role: ${s.role}`, true) : ''}${chip(`${s.method} ${s.path}`, true)}${s.expect?.error ? chip(`mong đợi ${s.expect.error}`) : ''}</div><div class="small muted">${esc(s.say)}</div>${r ? `<details><summary>Phản hồi JSON · HTTP ${r.http}</summary><pre>${esc(JSON.stringify(r.body, null, 2).slice(0, 4000))}</pre></details>` : ''}`)}
     </div></li>`;
   }).join('');
   const prevScroll = dr.querySelector('.dr-steps')?.scrollTop ?? 0;
   dr.innerHTML = `<div class="dr-h"><div class="row"><h3>▶ Kịch bản mẫu</h3><button class="btn ghost sm" data-act="toggleDrawer">Đóng ✕</button></div>
-      <div class="sc-tabs">${SCENARIOS.map((x) => `<button class="sc-tab ${x.id === sc.id ? 'on' : ''} ${scState(x)}" data-act="pickSc" data-id="${x.id}" title="${esc(SC_TEXT[x.id]?.[0] ?? x.title)}" ${ui.busy ? 'disabled' : ''}>${x.id}</button>`).join('')}</div></div>
+      <div class="sc-tabs">${SCENARIOS.map((x) => `<button class="sc-tab ${x.id === sc.id ? 'on' : ''} ${scState(x)}" data-act="pickSc" data-id="${esc(x.id)}" title="${esc(SC_TEXT[x.id]?.[0] ?? x.title)}" ${ui.busy ? 'disabled' : ''}>${x.id}</button>`).join('')}</div></div>
     <div class="dr-intro"><b>${esc(title)}</b><p>${esc(goal)}</p>${tech(`<div class="meta row" style="margin-top:6px">${sc.reqs.map((x) => chip(x)).join('')}${chip(`phạm vi ${sc.scope}`, true)}</div><div class="small muted" style="margin-top:4px">${esc(sc.title)}: ${esc(sc.goal)}</div>`)}</div>
     <div class="dr-ctl">
       <button class="btn primary sm" data-act="nextStep" ${ui.busy || finished ? 'disabled' : ''}>Bước tiếp ▸</button>
@@ -1205,7 +1270,7 @@ async function showStep(s, r) {
   }
   if (tab === 'khach' && oid) {
     ui.custOrder = oid;
-    if (s.method === 'GET') { ui.custOptions = b.ok ? { ...b, loadedAt: b.now } : null; ui.custResult = null; }
+    if (s.method === 'GET') { ui.custOptions = b.ok ? { ...b, loadedAt: b.now } : null; ui.custError = b.ok ? null : b.error?.code; ui.custResult = null; }
     else if (b.ok) ui.custResult = b;
   }
   if (p === '/api/mailbox') focus.sel.push('#smsList');
@@ -1219,12 +1284,14 @@ async function showStep(s, r) {
 }
 
 async function runNext(sc) {
-  const run = (ui.run[sc.id] ??= { results: [] });
+  const run = (ui.run[sc.id] ??= { results: [], vars: newVars() });
+  run.vars ??= newVars();
   const i = run.results.length;
   if (i >= sc.steps.length) return null;
   $('#modal').hidden = true;
   ui.modal = null;
-  const r = await runStep(sc.steps[i]);
+  const r = await runStep(sc.steps[i], { vars: run.vars });
+  Object.assign(ui.custToken, run.vars.token);
   run.results.push(r);
   await showStep(sc.steps[i], r);
   return r;
@@ -1241,7 +1308,7 @@ async function runToEnd(sc, delay) {
 
 function resetLocal() {
   ui.picked.clear(); ui.pod = {}; ui.panel = {}; ui.careOptions = {}; ui.inputs = {};
-  ui.custOrder = null; ui.custOptions = null; ui.custResult = null; ui.shipperAuto = true; ui.filter = 'all';
+  ui.custOrder = null; ui.custOptions = null; ui.custResult = null; ui.custError = null; ui.custToken = {}; ui.custDispute = false; ui.shipperAuto = true; ui.filter = 'all';
 }
 
 // ================================================================ hành động
@@ -1314,36 +1381,40 @@ const ACTIONS = {
     });
   },
   routePlan: (b) => act('POST', `/api/shifts/${b.dataset.id}/route-plan`, {}, 'dispatcher', (r) => ({ kind: 'ok', title: `Đã tối ưu lộ trình ${shiftName(b.dataset.id)}`, text: `${r.routes.length} tuyến · ${r.stops} điểm giao · ${r.routes.map((x) => `${DISTRICT[x.district] ?? x.district} ${String(x.distanceKm).replace('.', ',')} km`).join(', ')}`, focus: { shifts: [b.dataset.id] } })),
-  exchange: (b) => act('POST', `/api/orders/${b.dataset.id}/exchanges`, {}, 'dispatcher', (r) => { ui.filter = 'all'; return { kind: 'ok', title: `Đã tạo đơn đổi hàng ${r.exchangeOrder.id}`, text: `Đổi cho đơn ${esc(b.dataset.id)}. Đơn đổi đang chờ xếp ca; shipper sẽ phải thu hồi kiện cũ khi giao.`, focus: { orders: [r.exchangeOrder.id] } }; }),
+  exchange: (b) => act('POST', `/api/orders/${b.dataset.id}/exchanges`, {}, 'dispatcher', (r) => { ui.filter = 'all'; return { kind: 'ok', title: `Đã tạo đơn đổi hàng ${r.exchangeOrder.id}`, text: `Đổi cho đơn ${esc(b.dataset.id)}. In tem thu hồi ${esc(r.exchangeOrder.expectedCollectId)} kèm phiếu xuất; shipper dán tem lên kiện cũ và quét khi giao.`, focus: { orders: [r.exchangeOrder.id] } }; }),
+  reconcile: (b) => act('POST', `/api/orders/${b.dataset.id}/reconcile`, { outcome: 'NOT_REACHED', note: 'Đối soát hết ca: hàng chưa tới khách, đã về kho' }, 'dispatcher', (r) => ({ kind: 'warn', title: `${r.order.id} đã về danh sách chờ xếp lại`, text: `Lượt giao bị hủy, khách không mất lượt${r.events[0].data.refunded ? `; hoàn ${money(r.events[0].data.refunded)} vào ngân sách giao lại` : ''}. Xếp đơn vào ca mới trước ${when(r.order.deadline)}.`, focus: { orders: [r.order.id] } })),
 
   // Shipper
   pickShift: (b) => { ui.shipperShift = b.dataset.id; ui.shipperAuto = false; render(); },
-  attempt: (b) => act('POST', `/api/orders/${b.dataset.id}/attempts`, { courierId: ACTORS.courier }, 'courier', (r) => ({ kind: 'ok', title: `Đã nhận hàng, bắt đầu giao ${r.order.id}`, text: r.order.attemptCount > 1 ? `Lượt giao lại thứ ${r.order.attemptCount - 1}: tính ${money(r.events[0].data.cost)} vào ngân sách giao lại.` : '', focus: { orders: [r.order.id] } })),
+  attempt: (b) => act('POST', `/api/orders/${b.dataset.id}/attempts`, {}, 'courier', (r) => ({ kind: 'ok', title: `Đã nhận hàng, bắt đầu giao ${r.order.id}`, text: `Khách vừa nhận mã OTP qua tin nhắn.${r.order.attemptCount > 1 ? ` Lượt giao lại thứ ${r.order.attemptCount - 1}: L&T tính ${money(r.events[0].data.cost)} vào ngân sách giao lại.` : ''}`, focus: { orders: [r.order.id] } })),
   panel: (b) => { ui.panel[b.dataset.id] = ui.panel[b.dataset.id] === b.dataset.p ? undefined : b.dataset.p; render(); },
   podMethod: (b) => { ui.pod[b.dataset.id].method = b.dataset.m; render(); },
-  otpFill: (b) => { ui.pod[b.dataset.id].otp = sampleOtp(b.dataset.id); render(); },
   photoTake: (b) => { ui.pod[b.dataset.id].photo = `anh-cua-${b.dataset.id}-${hm(ui.st.now).replace(':', '')}.jpg`; render(); },
   photoClear: (b) => { ui.pod[b.dataset.id].photo = null; render(); },
   collectScan: (b) => { ui.pod[b.dataset.id].collect = b.dataset.code; render(); },
   collectClear: (b) => { ui.pod[b.dataset.id].collect = null; render(); },
   failReason: (b) => { ui.pod[b.dataset.id].reason = b.dataset.rc; render(); },
+  failLocate: (b) => { const o = order(b.dataset.id); ui.pod[b.dataset.id].loc = { lat: Math.round((o.lat + 0.0003) * 1e6) / 1e6, lng: o.lng }; render(); },
+  failCall: (b) => { ui.pod[b.dataset.id].calledAt = ui.st.now; render(); },
   podSubmit: (b) => {
     const id = b.dataset.id;
     const p = ui.pod[id];
     const o = order(id);
-    const body = { otpCode: p.method === 'otp' ? p.otp.trim() : '', photoRef: p.method === 'photo' ? (p.photo ?? '') : '' };
+    const body = { otpCode: p.method === 'otp' || o.orderType === 'EXCHANGE' ? p.otp.trim() : '', photoRef: p.method === 'photo' && o.orderType !== 'EXCHANGE' ? (p.photo ?? '') : '' };
     if (o.orderType === 'EXCHANGE' && p.collect) body.collectId = p.collect;
     return act('POST', `/api/orders/${id}/pod`, body, 'courier', (r) => {
       delete ui.pod[id]; delete ui.panel[id];
       return r.collect
         ? { kind: 'ok', title: `Giao thành công ${id} ✓`, text: `Đã thu hồi kiện cũ ${esc(r.collect.id)}, chờ Thủ kho nhập kho.`, actions: [{ tab: 'kho', focus: { collects: [r.collect.id] } }] }
-        : { kind: 'ok', title: `Giao thành công ${id} ✓`, text: `Xác nhận bằng ${r.pod.otpCode ? 'mã OTP' : 'ảnh kiện hàng tại cửa'}.` };
+        : { kind: 'ok', title: `Giao thành công ${id} ✓`, text: r.pod.method === 'OTP' ? 'Xác nhận bằng mã OTP của khách.' : 'Xác nhận bằng ảnh kiện hàng tại cửa; đơn được đưa vào danh sách hậu kiểm.' };
     });
   },
   failSubmit: (b) => {
     const id = b.dataset.id;
-    const rc = ui.pod[id].reason;
-    return act('POST', `/api/orders/${id}/failures`, { reasonCode: rc }, 'courier', (r) => {
+    const p = ui.pod[id];
+    const rc = p.reason;
+    const evidence = p.loc ? { ...p.loc, ...(p.calledAt ? { calledAt: p.calledAt } : {}) } : undefined;
+    return act('POST', `/api/orders/${id}/failures`, { reasonCode: rc, evidence }, 'courier', (r) => {
       delete ui.pod[id]; delete ui.panel[id];
       const o = r.order;
       const smsHeld = r.outboxPending > 0;
@@ -1351,12 +1422,12 @@ const ACTIONS = {
         : o.status === 'RETURN_REQUESTED' ? 'Đơn chuyển hoàn về kho, Thủ kho sẽ nhận lại hàng.'
           : o.owner === 'care' ? 'Đã chuyển CSKH gọi xác minh địa chỉ và hẹn lại với khách.'
             : smsHeld ? 'Cổng SMS đang mất kết nối: tin nhắn hẹn lại được giữ và sẽ tự gửi khi cổng hoạt động lại.' : 'Hệ thống đã nhắn tin mời khách chọn lịch giao lại.';
-      return { kind: kindTone(o.status), title: `Đã ghi nhận giao không thành công ${id} (${REASON[rc]})`, text, actions: followUp(o) };
+      return { kind: kindTone(o.status), title: `Đã ghi nhận giao không thành công ${id} (${ruleOf(rc)?.label ?? REASON[rc] ?? rc})`, text, actions: followUp(o) };
     });
   },
 
   // Khách nhận
-  custOpen: async (b) => { await openCustomer(b.dataset.id); ui.tab = 'khach'; syncUrl(); await refresh(); },
+  custOpen: async (b) => { await openCustomer(b.dataset.id, b.dataset.token || null); ui.tab = 'khach'; syncUrl(); await refresh(); },
   custReload: async () => { await openCustomer(ui.custOrder); render(); },
   custClose: () => { ui.custOrder = null; ui.custResult = null; ui.custOptions = null; syncUrl(); render(); },
   custBook: (b) => custSubmit({ shiftId: b.dataset.shift }),
@@ -1364,6 +1435,11 @@ const ACTIONS = {
 
   // CSKH
   careLoad: async (b) => { const r = await api('GET', `/api/orders/${b.dataset.id}/reschedule`, null, 'care'); if (r.body.ok) ui.careOptions[b.dataset.id] = r.body; else errorToast(r); render(); },
+  careReturn: (b) => {
+    const id = b.dataset.id;
+    const reason = val(`ret-${id}`);
+    return act('POST', `/api/orders/${id}/return`, { reason, note: CARE_RETURN[reason] }, 'care', (r) => { delete ui.careOptions[id]; return { kind: 'warn', title: `CSKH đã chuyển hoàn ${r.order.id} về shop`, text: `Lý do: ${esc(CARE_RETURN[reason] ?? reason)}. Phí hoàn tính cho shop; Thủ kho sẽ nhận lại hàng.`, actions: followUp(r.order) }; });
+  },
   careCancel: (b) => { delete ui.careOptions[b.dataset.id]; render(); },
   careBook: (b) => careSubmit(b.dataset.id, { shiftId: b.dataset.shift }),
   careSlot: (b) => careSubmit(b.dataset.id, { preferredSlot: b.dataset.slot }),
@@ -1373,7 +1449,7 @@ const ACTIONS = {
   receiptCollect: (b) => act('POST', '/api/receipts', { kind: 'COLLECT', collectId: b.dataset.id, receiptNo: val(`rcpt-${b.dataset.id}`) }, 'hub', (r) => { delete ui.inputs[`rcpt-${b.dataset.id}`]; return { kind: 'ok', title: `Đã nhập kho kiện hàng cũ ${r.collect.id}`, text: `Phiếu nhập kho ${esc(r.receipt.receiptNo)}.` }; }),
 
   // Quản lý
-  approve: (b) => act('POST', `/api/orders/${b.dataset.id}/budget-exceptions`, {}, 'manager', (r) => ({ kind: 'ok', title: `Đã duyệt giao thêm 1 lượt cho ${r.order.id}`, text: r.order.owner === 'care' ? 'CSKH sẽ liên hệ khách để hẹn lại.' : 'Khách sẽ nhận tin nhắn mời chọn lịch giao lại.', actions: followUp(r.order) })),
+  approve: (b) => act('POST', `/api/orders/${b.dataset.id}/budget-exceptions`, {}, 'manager', (r) => ({ kind: 'ok', title: `Đã duyệt giao thêm 1 lượt cho ${r.order.id} (phí tính shop)`, text: r.order.owner === 'care' ? 'CSKH sẽ liên hệ khách để hẹn lại.' : 'Khách sẽ nhận tin nhắn mời chọn lịch giao lại.', actions: followUp(r.order) })),
   reject: (b) => act('POST', `/api/orders/${b.dataset.id}/return`, { note: 'Quản lý không duyệt giao thêm' }, 'manager', (r) => ({ kind: 'warn', title: `Đã chuyển hoàn ${r.order.id} về shop`, text: 'Thủ kho sẽ nhận lại hàng và lập phiếu nhập kho.', actions: followUp(r.order) })),
   discardPolicy: () => { for (const k of Object.keys(ui.inputs)) if (k.startsWith('pol-') || k.startsWith('cc-')) delete ui.inputs[k]; render(); },
   savePolicy: () => {
@@ -1397,11 +1473,11 @@ const ACTIONS = {
   nextStep: async () => { ui.busy = true; render(); try { await runNext(SCENARIOS.find((x) => x.id === ui.scId)); } finally { ui.busy = false; render(); } },
   runAll: async () => { ui.busy = true; ui.stopReq = false; render(); try { await runToEnd(SCENARIOS.find((x) => x.id === ui.scId), 1100); } finally { ui.busy = false; ui.stopReq = false; render(); } },
   stopRun: () => { ui.stopReq = true; },
-  restartSc: () => { ui.run[ui.scId] = { results: [] }; render(); },
+  restartSc: () => { ui.run[ui.scId] = { results: [], vars: newVars() }; render(); },
   runEvery: async () => {
     ui.busy = true; ui.fast = true; ui.stopReq = false;
     try {
-      for (const sc of SCENARIOS) { ui.scId = sc.id; ui.run[sc.id] = { results: [] }; await runToEnd(sc, 0); if (ui.stopReq) break; }
+      for (const sc of SCENARIOS) { ui.scId = sc.id; ui.run[sc.id] = { results: [], vars: newVars() }; await runToEnd(sc, 0); if (ui.stopReq) break; }
       const bad = SCENARIOS.filter((sc) => ui.run[sc.id]?.results.some((r) => r.problems.length));
       toast(bad.length ? { kind: 'err', title: `Có kịch bản chạy khác mong đợi: ${bad.map((x) => x.id).join(', ')}` } : { kind: 'ok', title: `Cả ${SCENARIOS.length} kịch bản chạy đúng như mong đợi` });
     } finally { ui.busy = false; ui.fast = false; render(); }
@@ -1410,7 +1486,8 @@ const ACTIONS = {
 
 async function custSubmit(body) {
   const id = ui.custOrder;
-  const r = await api('POST', `/api/orders/${id}/reschedule`, body, 'customer');
+  const tk = linkToken(id);
+  const r = await api('POST', `/api/orders/${id}/reschedule`, { ...body, ...(tk ? { token: tk } : {}), ...(ui.custDispute ? { dispute: true } : {}) }, 'customer');
   if (r.body.ok) {
     ui.custResult = r.body;
     const o = r.body.order;
@@ -1424,6 +1501,13 @@ async function custSubmit(body) {
 }
 
 async function careSubmit(id, body) {
+  const o = order(id);
+  if (o?.addressCheck === 'PENDING') {
+    const address = val(`addr-${id}`);
+    const district = val(`dist-${id}`);
+    const moved = address !== o.address || district !== o.district;
+    body = { ...body, address: { address, district, lat: Math.round((o.lat + (moved ? 0.0002 : 0)) * 1e6) / 1e6, lng: o.lng } };
+  }
   delete ui.careOptions[id];
   return act('POST', `/api/orders/${id}/reschedule`, body, 'care', (r) => (r.result === 'BOOKED'
     ? { kind: 'ok', title: `Đã hẹn hộ khách: ${id} giao vào ${shiftName(r.order.shiftId)}` }
@@ -1440,6 +1524,7 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.pick) { if (t.checked) ui.picked.add(t.dataset.pick); else ui.picked.delete(t.dataset.pick); render(); }
+  else if (t.dataset.dispute) { ui.custDispute = t.checked; }
   else if (t.dataset.pickAll) {
     for (const el of document.querySelectorAll('[data-pick]')) { if (t.checked) ui.picked.add(el.dataset.pick); else ui.picked.delete(el.dataset.pick); }
     render();
@@ -1460,7 +1545,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#mod
 window.addEventListener('resize', layoutVars);
 
 // ================================================================ khởi động
-// ?tab=khach&order=DH-007 mở thẳng trang hẹn (liên kết trong tin nhắn); ?tab=kichban mở ngăn kéo kịch bản.
+// ?tab=khach&order=DH-007&token=… mở thẳng trang hẹn (liên kết trong tin nhắn); ?tab=kichban mở ngăn kéo kịch bản.
 // ?mode=mobile&role=courier|customer|hub|care mở giao diện điện thoại (mã QR); màn hình hẹp không tham số cũng vào chế độ này.
 
 const q = new URLSearchParams(location.search);
@@ -1473,7 +1558,7 @@ if (ui.mode === 'mobile') {
   if (TABS.some((t) => t.id === q.get('tab'))) ui.tab = q.get('tab');
   if (q.get('tab') === 'kichban') ui.drawer = true;
 }
-if (q.get('order') && (ui.mode !== 'mobile' || ui.mrole === 'customer')) { ui.tab = 'khach'; await openCustomer(q.get('order')); }
+if (q.get('order') && (ui.mode !== 'mobile' || ui.mrole === 'customer')) { ui.tab = 'khach'; await openCustomer(q.get('order'), q.get('token')); }
 await refresh();
 if (ui.mode === 'mobile') syncUrl();
 if (q.get('live') !== '0') connectStream(); // ?live=0: ảnh chụp tự động (tools/shoot-demo.mjs) không cần đồng bộ

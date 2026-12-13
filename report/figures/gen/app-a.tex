@@ -22,7 +22,7 @@
 \texttt{ADR-} & Quyết định kiến trúc & ADR-001 \\
 \texttt{PL-} / \texttt{WP-} / \texttt{GAP-} & Plateau / Work Package / Gap (Implementation \& Migration) & PL-1, WP-03, GAP-02 \\
 \texttt{RK-} & Rủi ro & RK-05 \\
-\texttt{S} & Kịch bản kiểm chứng trên prototype & S1 … S5 \\
+\texttt{S} & Kịch bản kiểm chứng trên prototype & S1 … S6 \\
 \texttt{RC-} & Mã lý do giao thất bại & RC-ABSENT \\
 \texttt{GD-} & Giả định (xem \texttt{assumptions.md}) & GD-10 \\
 \texttt{SH-} & Stakeholder (xem \texttt{requirements.md}) & SH-03 \\
@@ -88,7 +88,7 @@ Quan hệ trên view Motivation:
 \section*{2. Business layer}
 \subsection*{2.1 Actor và Role}
 {\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.169\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.169\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.195\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.238\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.230\dimexpr\linewidth-10\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.167\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.166\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.189\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.234\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.244\dimexpr\linewidth-10\tabcolsep\relax}@{}}
 \toprule
 \textbf{Mã} & \textbf{Loại} & \textbf{Tên hiển thị} & \textbf{Mã kỹ thuật (prototype)} & \textbf{Ghi chú} \\
 \midrule
@@ -101,9 +101,9 @@ ACT-SHOP & Business Actor & Người gửi (shop) & – & Bên ngoài; tạo đ�
 ACT-KH & Business Actor & Khách nhận & \texttt{customer} & Bên ngoài \\
 ACT-LT & Business Actor & Đơn vị giao hàng L\&T Express & – & Tổ chức giả định \\
 ROLE-DP & Business Role & Điều phối viên & \texttt{dispatcher} & Chủ của đơn tràn ca (R4) \\
-ROLE-SP & Business Role & Shipper & \texttt{courier} &  \\
+ROLE-SP & Business Role & Shipper & \texttt{courier} & Nhận hàng là có nghĩa vụ giao hoặc báo kết quả có bằng chứng; hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại (GD-25) \\
 ROLE-KHO & Business Role & Thủ kho hub & \texttt{hub} &  \\
-ROLE-CSKH & Business Role & Chăm sóc khách hàng & \texttt{care} & Xử lý khách không phản hồi tin hẹn \\
+ROLE-CSKH & Business Role & Chăm sóc khách hàng & \texttt{care} & Xử lý khách không phản hồi tin hẹn và đơn sai địa chỉ \\
 ROLE-QL & Business Role & Quản lý vận hành & \texttt{manager} & Quyết định ngoại lệ ngân sách, đổi chính sách \\
 \bottomrule
 \end{longtable}}
@@ -126,7 +126,7 @@ BP-03 & Xử lý giao thất bại & \texttt{BPMN-03-xu-ly-giao-that-bai.bpmn} &
 Các task và gateway có tên cố định. Tên này dùng y hệt trong BPMN, báo cáo và bảng truy vết.
 
 {\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.125\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.106\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.306\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.268\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.196\dimexpr\linewidth-10\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.124\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.105\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.299\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.282\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.191\dimexpr\linewidth-10\tabcolsep\relax}@{}}
 \toprule
 \textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} & \textbf{AS} \\
 \midrule
@@ -149,18 +149,22 @@ G-02.2 & BP-02 & Exclusive gateway & Là đơn đổi? & – \\
 T-02.4 & BP-02 & User task & Thu hồi kiện cũ và quét mã kiện thu hồi & AS-03 \\
 T-02.2 & BP-02 & User task & Ghi POD & AS-03 \\
 G-02.3 & BP-02 & Exclusive gateway & Có kiện thu hồi? & – \\
-T-02.3 & BP-02 & User task & Ghi giao thất bại kèm lý do & AS-04 \\
+T-02.3 & BP-02 & User task & Ghi giao thất bại kèm lý do và bằng chứng & AS-04 \\
 T-02.5 & BP-02 & User task & Nhập kho kiện thu hồi & AS-08 \\
+T-02.7 & BP-02 & User task & Đối soát đơn hết ca với shipper & AS-14 \\
+G-02.4 & BP-02 & Exclusive gateway & Hàng chưa tới khách? & – \\
 T-03.1 & BP-03 & Business rule task & Đánh giá chính sách giao lại & (tự động sau AS-04) \\
 G-03.3 & BP-03 & Exclusive gateway & Khách từ chối nhận? & – \\
 G-03.1 & BP-03 & Exclusive gateway & Còn ngân sách giao lại? & – \\
+G-03.5 & BP-03 & Exclusive gateway & Cần xác minh địa chỉ? & – \\
 T-03.2 & BP-03 & Send task & Gửi liên kết hẹn lại cho khách & (AC-06) \\
 E-03.1 & BP-03 & Event-based gateway + timer 24h & Chờ khách hẹn lại & AS-05 \\
-T-03.3 & BP-03 & User task & CSKH gọi khách không phản hồi & AS-05 \\
+T-03.3 & BP-03 & User task & CSKH gọi khách & – \\
 G-03.4 & BP-03 & Exclusive gateway & Liên hệ được khách? & – \\
+T-03.7 & BP-03 & User task & CSKH cập nhật địa chỉ và đặt ca hộ & AS-05 \\
 T-03.4 & BP-03 & User task & Duyệt ngoại lệ ngân sách & AS-06 \\
 G-03.2 & BP-03 & Exclusive gateway & Duyệt ngoại lệ? & – \\
-T-03.5 & BP-03 & User task & Yêu cầu hoàn hàng & AS-07 \\
+T-03.5 & BP-03 & Service task & Yêu cầu hoàn hàng & AS-07 \\
 T-03.6 & BP-03 & User task & Xác nhận nhận hàng hoàn & AS-08 \\
 \bottomrule
 \end{longtable}}
@@ -214,12 +218,12 @@ Mỗi file BPMN có một pool chính cho L\&T Express và một pool thu gọn 
 \midrule
 \endhead
 BPMN-01 & BP-01 (ACT-LT) & ACT-SHOP & ROLE-DP, SYS (AC-02, AC-03) \\
-BPMN-02 & BP-02 (ACT-LT) & ACT-KH & ROLE-SP, ROLE-KHO \\
+BPMN-02 & BP-02 (ACT-LT) & ACT-KH & ROLE-SP, ROLE-KHO, ROLE-DP \\
 BPMN-03 & BP-03 (ACT-LT) & ACT-KH & SYS (AC-05, AC-06), ROLE-CSKH, ROLE-QL, ROLE-KHO \\
 \bottomrule
 \end{longtable}}
 {\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.149\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.110\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.417\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.324\dimexpr\linewidth-8\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.147\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.108\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.401\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.343\dimexpr\linewidth-8\tabcolsep\relax}@{}}
 \toprule
 \textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} \\
 \midrule
@@ -242,7 +246,8 @@ EV-02.4 & BP-02 & End event & Đơn đổi đã giao, kiện thu hồi đã nh�
 EV-02.5 & BP-02 & Timer boundary event (trên T-02.1) & Hết ca, chưa nhận hàng \\
 EV-02.6 & BP-02 & End event & Đơn về hàng chờ phân lại (BP-01) \\
 EV-02.7 & BP-02 & Timer boundary event không ngắt (trên T-02.6) & Hết ca, chưa báo kết quả \\
-EV-02.8 & BP-02 & End event & Điều phối đối soát kết quả với shipper \\
+EV-02.8 & BP-02 & End event & Shipper ghi kết quả (POD hoặc thất bại) \\
+EV-02.9 & BP-02 & End event & Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01) \\
 M-02.1 & BP-02 & Exclusive gateway (gộp) & – \\
 EV-03.1 & BP-03 & Start event & Đơn giao thất bại (từ BP-02) \\
 EV-03.2 & BP-03 & Message intermediate catch event & Khách chọn ca \\
@@ -253,15 +258,19 @@ EV-03.6 & BP-03 & End event & Đã hẹn lại qua CSKH (BP-01) \\
 EV-03.7 & BP-03 & End event & Đã hoàn về kho \\
 M-03.1 & BP-03 & Exclusive gateway (gộp) & – \\
 M-03.2 & BP-03 & Exclusive gateway (gộp) & – \\
+M-03.3 & BP-03 & Exclusive gateway (gộp) & – \\
 \bottomrule
 \end{longtable}}
 Quy ước định tuyến: \textbf{mọi điểm rẽ nhánh có điều kiện đều đi qua exclusive gateway}; không task nào có hơn một luồng ra (\texttt{tools/\allowbreak{}check-models.mjs} chặn trường hợp này).
 
 \begin{itemize}
-\item T-02.6 là quãng shipper đang đi giao (đơn \texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY}). Hết ca mà chưa có kết quả thì timer biên \textbf{không ngắt} EV-02.7 báo điều phối (\#17 mục 5.1, EV-02.8); T-02.6 vẫn tiếp tục, shipper vẫn ghi POD hoặc thất bại như thường.
+\item T-02.1 (AS-02) sinh mã OTP cho lần giao; AC-06 gửi mã cho khách (luồng thông điệp tới ACT-KH). Khách đọc mã cho shipper ở T-02.2.
+\item T-02.6 là quãng shipper đang đi giao (đơn \texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY}). Hết ca mà chưa có kết quả thì timer biên \textbf{không ngắt} EV-02.7 chuyển đơn cho điều phối (\#17 mục 5.1); T-02.6 vẫn tiếp tục. Điều phối đối soát ở T-02.7 (AS-14): G-02.4 tách hàng còn trên xe chưa tới khách (\#18, tới EV-02.9) và trường hợp shipper đã có kết quả, chỉ chưa ghi (tới EV-02.8, shipper ghi POD hoặc thất bại như thường).
 \item Sau T-02.2 (Ghi POD), G-02.3 tách đơn có kiện thu hồi (đơn \texttt{EXCHANGE}) sang T-02.5. Cả hai end event EV-02.2 và EV-02.4 đều là trạng thái đã giao; EV-02.4 còn xác nhận kiện cũ đã về kho.
-\item Sau T-03.1, G-03.3 tách lý do \texttt{RC-REFUSED} (\#8 mục 5.1) đi thẳng tới M-03.2 rồi T-03.5; ở bước này AS-07 do hệ thống gọi. Các lý do khác sang G-03.1 xét ngân sách.
-\item Sau T-03.3, G-03.4 tách khách liên hệ được (tới EV-03.6) và không liên hệ được (tới M-03.2).
+\item Sau T-03.1, G-03.3 tách lý do \texttt{RC-REFUSED} (\#8 mục 5.1) đi thẳng tới M-03.2 rồi T-03.5. Các lý do khác sang G-03.1 xét ngân sách.
+\item Còn ngân sách thì G-03.5 tách theo chủ của đơn: lý do \texttt{RC-BAD-ADDRESS} (owner = care) qua M-03.3 tới thẳng T-03.3, không gửi liên kết tự hẹn; lý do còn lại (owner = customer) tới T-03.2. M-03.3 gộp nhánh này với nhánh khách quá 24h không phản hồi (EV-03.3).
+\item Sau T-03.3, G-03.4 tách khách liên hệ được (T-03.7: CSKH sửa địa chỉ nếu cần rồi đặt ca hộ, tới EV-03.6) và không liên hệ được, khách báo hủy hoặc địa chỉ ngoài vùng (tới M-03.2).
+\item T-03.5 là service task ở làn hệ thống: hệ thống ghi yêu cầu hoàn (AS-07) sau một trong bốn quyết định: khách từ chối, CSKH chốt không giao được, quản lý không duyệt, quá hạn. Người ra quyết định là người gọi AS-07 và được ghi trong DO-EVENT; hệ thống chỉ là người gọi khi quyết định tự động (\#8, \#12 quá hạn, \#14 quá hạn).
 \end{itemize}
 \section*{3. Application layer}
 \subsection*{3.1 Application Component}
@@ -297,15 +306,15 @@ AC-EXT-02 & Nhà cung cấp SMS / Zalo OA & mock & ngoài phạm vi \\
 \textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Tên kỹ thuật} & \textbf{Thuộc tính chính} \\
 \midrule
 \endhead
-DO-ORDER & Đơn giao & \texttt{Order} & id, \textbf{orderType} (\texttt{DELIVERY} | \texttt{EXCHANGE}), parentOrderId, exchangeOrderId, status, shiftId, \textbf{preferredSlot} (\texttt{SANG} | \texttt{CHIEU} | \texttt{TOI} | \texttt{ANY}), owner, deadline, attemptCount, retrySpent, lastReasonCode \\
+DO-ORDER & Đơn giao & \texttt{Order} & id, \textbf{orderType} (\texttt{DELIVERY} | \texttt{EXCHANGE}), parentOrderId, exchangeOrderId, expectedCollectId, status, shiftId, \textbf{preferredSlot} (\texttt{SANG} | \texttt{CHIEU} | \texttt{TOI} | \texttt{ANY}), owner, deadline, attemptCount, retrySpent, lastReasonCode, addressCheck (\texttt{PENDING} | \texttt{VERIFIED}), rescheduleToken \\
 DO-SHIFT & Ca giao & \texttt{Shift} & id, date, slot (SANG/CHIEU/TOI), courierCount \\
 DO-LEDGER & Sổ sức chứa ca & \texttt{CapacityLedger} & shiftId, capacity, reservedNew, reservedRetry, retryReserve \\
 DO-ROUTE & Tuyến & \texttt{Route} & id, district, shiftId, stops[] (orderId, seq) \\
-DO-ATTEMPT & Lần giao & \texttt{DeliveryAttempt} & orderId, no, courierId, shiftId, cost, result, reasonCode \\
-DO-POD & Bằng chứng giao (POD) & \texttt{ProofOfDelivery} & orderId, otpCode, photoRef, collectId (chỉ có ở đơn đổi), at \\
+DO-ATTEMPT & Lần giao & \texttt{DeliveryAttempt} & orderId, no, courierId, shiftId, cost, result (\texttt{DELIVERED} | \texttt{FAILED} | \texttt{CANCELLED}), reasonCode, otpHash, evidence (lat, lng, distanceM, calledAt), disputed \\
+DO-POD & Bằng chứng giao (POD) & \texttt{ProofOfDelivery} & orderId, method (\texttt{OTP} | \texttt{PHOTO}), photoRef, audit (ảnh chờ hậu kiểm), collectId (chỉ có ở đơn đổi), at; không lưu mã OTP \\
 DO-COLLECT & Kiện thu hồi & \texttt{CollectedParcel} & id, exchangeOrderId, originalOrderId, status (\texttt{COLLECTED} | \texttt{RECEIVED\_\allowbreak{}AT\_\allowbreak{}HUB}), receiptNo \\
-DO-BUDGET & Ngân sách giao lại & \texttt{RetryBudget} & orderId, limit, spent, exceptionApprovedBy \\
-DO-POLICY & Chính sách giao lại & \texttt{RetryPolicy} & costPerAttempt, retryBudget, rescheduleTimeoutH, decisionTimeoutH, rescheduleHorizonDays, \textbf{eveningRetryReserveRatio}, rules[] \\
+DO-BUDGET & Ngân sách giao lại & \texttt{RetryBudget} & orderId, limit (chốt lúc đánh giá \#6/\#7, không đổi theo chính sách về sau), spent, bonus (lượt cộng thêm do ngoại lệ hoặc khiếu nại), exceptionApprovedBy, disputed \\
+DO-POLICY & Chính sách giao lại & \texttt{RetryPolicy} & costPerAttempt (≥ 1.000), retryBudget, rescheduleTimeoutH (1–72), decisionTimeoutH (1–24), rescheduleHorizonDays (1–7), \textbf{eveningRetryReserveRatio}, evidenceRadiusM, rules[] (reasonCode duy nhất, label, action, owner, callRequired) \\
 DO-EVENT & Sự kiện đơn & \texttt{OrderEvent} & seq, orderId, type, fromStatus, toStatus, actorRole, at, data \\
 DO-RECEIPT & Biên nhận kho & \texttt{HubReceipt} & receiptNo, kind (\texttt{RETURN} | \texttt{COLLECT}), refId, hubClerk, at \\
 \bottomrule
@@ -314,9 +323,9 @@ DO-RECEIPT & Biên nhận kho & \texttt{HubReceipt} & receiptNo, kind (\texttt{R
 
 \begin{enumerate}
 \item Shop yêu cầu đổi một đơn \texttt{DELIVERY} đã \texttt{DELIVERED}. Điều phối gọi AS-13.
-\item Hệ thống sinh đơn \texttt{EXCHANGE} mới (trạng thái \texttt{CREATED}) và ghi liên kết hai chiều qua \texttt{parentOrderId} / \texttt{exchangeOrderId}. Mỗi đơn gốc chỉ có tối đa một đơn đổi.
-\item Khi giao đơn đổi, shipper phải thu kiện cũ (T-02.4). POD của đơn đổi \textbf{bắt buộc có \texttt{collectId}}. Ghi POD thành công thì sinh một DO-COLLECT ở trạng thái \texttt{COLLECTED}.
-\item Thủ kho nhập kiện thu hồi qua AS-08 \texttt{kind: COLLECT}. DO-COLLECT chuyển \texttt{RECEIVED\_\allowbreak{}AT\_\allowbreak{}HUB}.
+\item Hệ thống sinh đơn \texttt{EXCHANGE} mới (trạng thái \texttt{CREATED}), ghi liên kết hai chiều qua \texttt{parentOrderId} / \texttt{exchangeOrderId} và cấp mã tem thu hồi \texttt{expectedCollectId = KTH-<mã đơn gốc>} (in kèm phiếu xuất kho). Mỗi đơn gốc có tối đa một đơn đổi đang mở; đơn đổi trước đã \texttt{RETURNED} thì shop được yêu cầu đổi lại.
+\item Khi giao đơn đổi, shipper phải thu kiện cũ (T-02.4), dán tem và quét. POD của đơn đổi \textbf{bắt buộc có OTP và \texttt{collectId} đúng mã tem đã cấp}. Ghi POD thành công thì sinh một DO-COLLECT ở trạng thái \texttt{COLLECTED}, ghi tên shipper đang giữ kiện.
+\item Thủ kho kiểm tem và hàng rồi nhập kiện thu hồi qua AS-08 \texttt{kind: COLLECT}. DO-COLLECT chuyển \texttt{RECEIVED\_\allowbreak{}AT\_\allowbreak{}HUB}.
 \item Đơn đổi bị giao thất bại thì đi qua BP-03 giống mọi đơn: dùng ngân sách giao lại của chính nó, và nếu phải hoàn thì cả hàng mới về kho, kiện cũ vẫn ở chỗ khách.
 \end{enumerate}
 \subsection*{3.4 Quy tắc sổ sức chứa và chỗ dự phòng ca Tối (A×B)}
@@ -384,7 +393,7 @@ TN-05 & Node (bên ngoài) & Dịch vụ SMS / Zalo OA & hộp thư giả lập 
 \texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY} & Đang giao & courier → dispatcher khi hết ca chưa có kết quả (\#17) & CORE \\
 \texttt{DELIVERED} & Đã giao & – (kết thúc) & CORE \\
 \texttt{FAILED} & Giao thất bại (trạng thái trung gian, hệ thống đánh giá ngay) & system & B \\
-\texttt{AWAITING\_\allowbreak{}RESCHEDULE} & Chờ khách hẹn lại & customer → care sau 24h & B \\
+\texttt{AWAITING\_\allowbreak{}RESCHEDULE} & Chờ khách hẹn lại & customer → care sau 24h; care ngay từ đầu nếu sai địa chỉ (hạn 48h) & B \\
 \texttt{AWAITING\_\allowbreak{}DECISION} & Chờ quyết định ngoại lệ ngân sách & manager, hạn 4h & B \\
 \texttt{RETURN\_\allowbreak{}REQUESTED} & Chờ hoàn về kho & hub & CORE \\
 \texttt{RETURNED} & Đã hoàn về kho & – (kết thúc) & CORE \\
@@ -392,18 +401,18 @@ TN-05 & Node (bên ngoài) & Dịch vụ SMS / Zalo OA & hộp thư giả lập 
 \end{longtable}}
 \section*{6. Mã lý do thất bại}
 {\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.319\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.248\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.433\dimexpr\linewidth-6\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.275\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.179\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.291\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.255\dimexpr\linewidth-8\tabcolsep\relax}@{}}
 \toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Chính sách mặc định} \\
+\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Chính sách mặc định} & \textbf{Bằng chứng khi báo (GD-26)} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Chính sách mặc định} \\
+\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Chính sách mặc định} & \textbf{Bằng chứng khi báo (GD-26)} \\
 \midrule
 \endhead
-\texttt{RC-ABSENT} & Khách vắng nhà & Giao lại nếu còn ngân sách \\
-\texttt{RC-BAD-ADDRESS} & Sai hoặc thiếu địa chỉ & Giao lại nếu còn ngân sách; CSKH xác minh trước \\
-\texttt{RC-REFUSED} & Khách từ chối nhận & Hoàn ngay, không dùng ngân sách \\
+\texttt{RC-ABSENT} & Khách vắng nhà & Giao lại nếu còn ngân sách; khách tự hẹn qua liên kết & Vị trí gần địa chỉ + đã gọi khách \\
+\texttt{RC-BAD-ADDRESS} & Sai hoặc thiếu địa chỉ & Giao lại nếu còn ngân sách; CSKH xác minh, sửa địa chỉ rồi đặt ca hộ; khách không tự đặt & Vị trí gần địa chỉ + đã gọi khách \\
+\texttt{RC-REFUSED} & Khách từ chối nhận & Hoàn ngay, không dùng ngân sách & Vị trí gần địa chỉ \\
 \bottomrule
 \end{longtable}}
 \section*{7. Quyết định, kịch bản, lộ trình, rủi ro}
@@ -426,6 +435,7 @@ S2 & Ca đầy: đơn mới vào hàng chờ phân lại; gán lại vào ca đ�
 S3 & Khách vắng ở lần đi giao 1, 2 và 3 (lần đầu + 2 lần giao lại). Sau lần thứ 3, \texttt{retrySpent = 36.000đ}, cạn ngân sách → \texttt{AWAITING\_\allowbreak{}DECISION} → quản lý không duyệt → hoàn kho có biên nhận & B, A×B \\
 S4 & Thử thay đổi giả định: giảm sức chứa 20\%, hạ ngân sách còn 18.000đ, hoặc đổi \texttt{eveningRetryReserveRatio} (0 so với 0,25), rồi chạy lại S2, S3, S5 và so sánh KPI & A, B, A×B \\
 S5 & Va chạm ca Tối: khách vắng giờ hành chính → mở trang hẹn lại chỉ thấy ca còn chỗ → chọn Tối nhưng chỗ vừa hết (tranh chấp) → \texttt{QUEUED}, đơn vào \texttt{PENDING\_\allowbreak{}REASSIGN} với \texttt{preferredSlot = TOI} → điều phối gán vào ca Tối kế tiếp nhờ phần dự phòng & A×B \\
+S6 & Chống gian lận và đối soát: báo thất bại thiếu bằng chứng bị chặn; khách khiếu nại ``có ở nhà'' được bù lượt; đơn hết ca chưa báo kết quả được điều phối đối soát, hàng về kho (\#18) không mất lượt; đơn sai địa chỉ do CSKH sửa rồi đặt ca hộ & B, A×B \\
 PL-0 & Baseline: điều phối bằng Excel và Zalo & – \\
 PL-1 & Transition 1: mã đơn thống nhất, nhật ký sự kiện, POD & CORE \\
 PL-2 & Transition 2: sổ sức chứa và phân tuyến theo ca & A \\
@@ -551,14 +561,14 @@ GD-05 & Số shipper & 110 ngày thường, 140 cao điểm (+30 thời vụ, đ
 GD-06 & Tỷ lệ giao thành công lần đầu (FADR), hiện trạng & 88\% & B & Mô hình mục 3 \\
 GD-07 & Cơ cấu lý do thất bại & Khách vắng 60\%, sai địa chỉ 25\%, từ chối 15\% & B & RC-* \\
 GD-08 & Tỷ lệ thành công của lần giao lại, hiện trạng (không hẹn trước) & 50\% & B & Mô hình mục 3 \\
-GD-09 & Chi phí một lần giao & 18.000đ & B & DO-POLICY.costPerAttempt \\
+GD-09 & Chi phí một lần giao & 18.000đ: phần lương ca, xăng xe, lưu kho L\&T phân bổ cho một điểm dừng (một ca 30 điểm); L\&T chịu, không thu shop, không trả thêm shipper & B & DO-POLICY.costPerAttempt \\
 GD-10 & Ngân sách giao lại & 36.000đ/đơn (= 2 lần giao lại) & B & CON-02, ADR-002 \\
-GD-11 & Chi phí tin nhắn SMS/Zalo OA & 300đ/tin, 2 tin/đơn & B & Trade-off ADR-002 \\
+GD-11 & Chi phí tin nhắn SMS/Zalo OA & 300đ/tin, 2 tin/đơn: báo ca khi xếp ca, OTP khi shipper nhận hàng & B & Trade-off ADR-002 \\
 GD-12 & Thời hạn chờ khách hẹn lại & 24h, sau đó CSKH gọi thêm 24h & B & E-03.1, T-03.3 \\
 GD-13 & Hạn xử lý đơn tràn ca & Trước giờ bắt đầu ca kế tiếp & A×B & R4 \\
 GD-14 & Mức kỳ vọng khi có báo trước khung giờ & FADR 88\% → 92\% & B & OUT-01 \\
 GD-15 & Mức kỳ vọng khi khách tự hẹn lại & Thành công lần giao lại 50\% → 80\% & B & ADR-002 \\
-GD-16 & POD & OTP 4 số gửi khách, hoặc ảnh kiện tại cửa; không chụp mặt người nhận & CORE & R3, NFR-S1 \\
+GD-16 & POD & OTP 4 số sinh cho từng lần giao, gửi khách khi shipper nhận hàng, kiểm khi ghi POD (sai 5 lần thì khóa); hoặc ảnh kiện tại cửa, gắn cờ hậu kiểm. Đơn đổi bắt buộc OTP. Không chụp mặt người nhận & CORE & R3, NFR-S1 \\
 GD-17 & Độ dài một đợt cao điểm & Tối đa 2 ngày liên tiếp (flash sale, lễ), cách nhau ≥ 7 ngày & A & Ghi chú hấp thụ tràn ca, mục 3 \\
 GD-18 & Giữ lực lượng thời vụ sau cao điểm & 30 shipper thời vụ ở lại thêm 1 ngày sau mỗi đợt & A & Ghi chú hấp thụ tràn ca; RK dồn đơn \\
 GD-19 & Hạn quyết định ngoại lệ ngân sách & 4h kể từ khi đơn vào \texttt{AWAITING\_\allowbreak{}DECISION}; quá hạn thì hệ thống tự yêu cầu hoàn & B & R2, R4, T-03.4 \\
@@ -567,6 +577,8 @@ GD-21 & Phân bổ ca-người theo ca (mỗi shipper làm 2 ca) & Cao điểm: 
 GD-22 & Khung giờ khách chọn khi hẹn lại & 70\% đơn hẹn lại chọn Ca Tối, vì khách vắng trong giờ hành chính & A×B & AST-02, mục 3b \\
 GD-23 & Đơn mới yêu cầu giao Tối & 15\% số đơn mới (shop chọn khung tối cho khách đi làm) & A & Mục 3b \\
 GD-24 & Hạn hẹn lại & Trang hẹn lại chỉ hiện các ca trong 2 ngày kế tiếp (\texttt{rescheduleHorizonDays = 2}) & B & AS-05 \\
+GD-25 & Mô hình chi phí và trả công (như các hãng giao hàng nội địa) & Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L\&T chịu, nên 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại & B & CON-02, ADR-002, R2 \\
+GD-26 & Bằng chứng giao thất bại & Vị trí lúc báo thất bại cách địa chỉ ≤ 300 m (\texttt{evidenceRadiusM}); lý do khách vắng và sai địa chỉ phải đã gọi khách qua tổng đài ẩn số. Khách được khiếu nại ``có ở nhà'' một lần, đơn được bù một lượt; KPI theo dõi tỷ lệ thất bại và khiếu nại theo từng shipper & B & R3, AS-04, AS-05 \\
 \bottomrule
 \end{longtable}}
 Tham số thiết kế (không phải giả định): \texttt{eveningRetryReserveRatio} mặc định = \textbf{0,25}, tức giữ 25\% sức chứa ca Tối cho đơn giao lại. Giá trị này được chọn ở Chương 9 và có thể đổi qua AS-11.

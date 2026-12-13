@@ -15,7 +15,8 @@ export function parseTime(s) {
   if (!m) throw new Error(`Thời điểm không hợp lệ: ${s}`);
   return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
 }
-export const isTime = (s) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s ?? '');
+/** Đúng khuôn dạng và là ngày giờ có thật (không nhận 2026-02-30T25:00). */
+export const isTime = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) && fmtTime(parseTime(s)) === s;
 export const fmtTime = (ms) => new Date(ms).toISOString().slice(0, 16);
 export const addHours = (iso, h) => fmtTime(parseTime(iso) + h * HOUR);
 export const dateOf = (iso) => iso.slice(0, 10);

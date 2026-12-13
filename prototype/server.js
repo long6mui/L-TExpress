@@ -1,7 +1,8 @@
 // Mock REST API (TN-01: một tiến trình Node) + phục vụ giao diện web trong public/.
-// Mỗi endpoint /api/* ứng với đúng một Application Service AS-01..AS-13 (glossary mục 3.2).
-// Vai trò gửi qua header X-Role (dispatcher | courier | customer | care | manager | hub), người thao tác qua X-Actor.
-// Không xác thực thật (ngoài phạm vi, requirements.md mục 5). Dữ liệu giữ trong bộ nhớ (TN-02 mô phỏng).
+// Mỗi endpoint /api/* ứng với đúng một Application Service AS-01..AS-14 (glossary mục 3.2).
+// Vai trò gửi qua header X-Role (dispatcher | courier | customer | care | manager | hub), người thao tác qua X-Actor;
+// `system` là tác nhân nội bộ nên bị từ chối. Không xác thực thật (ngoài phạm vi, requirements.md mục 5):
+// /api/state trả cùng một bức tranh cho mọi màn hình, đây là giới hạn của bản mock. Dữ liệu giữ trong bộ nhớ (TN-02 mô phỏng).
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as M from './domain/orderStateMachine.js';
 import { computeKpi } from './domain/kpi.js';
-import { relay, maskPhone } from './domain/notificationGateway.js';
+import { relay, maskPhone, outboxPending } from './domain/notificationGateway.js';
 import { DomainError } from './domain/errors.js';
 import { addHours } from './domain/time.js';
 
@@ -23,6 +24,8 @@ const BUILD = crypto.createHash('sha1')
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 // Địa chỉ https cho mã QR: PUBLIC_URL đặt tay (đường hầm), hoặc RENDER_EXTERNAL_URL do Render tự cấp
 const publicUrl = () => (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '') || null;
+const SECURITY_HEADERS = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }; // no-referrer: token liên kết hẹn không lộ qua Referer
+const BODY_LIMIT = 64 * 1024;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 /** Địa chỉ IPv4 trong mạng LAN / Hotspot của máy chạy server, để điện thoại quét QR vào được. */
@@ -37,13 +40,33 @@ export function lanHosts(port) {
   return out.sort((x, y) => Number(x.virtual) - Number(y.virtual));
 }
 
-/** Che số điện thoại trên app shipper sau khi đơn kết thúc (NFR-S1). */
-export function orderView(o, role) {
-  if (role === 'courier' && M.TERMINAL.has(o.status)) return { ...o, phone: maskPhone(o.phone) };
-  return { ...o };
+/**
+ * NFR-S1: app shipper chỉ thấy số điện thoại khách của đơn chính shipper đó đang giữ trong ca đang chạy.
+ * Token liên kết hẹn chỉ nằm trong tin nhắn gửi khách, không trả ra danh sách đơn.
+ */
+export function orderView(s, o, ctx = {}) {
+  const { rescheduleToken, ...v } = o;
+  if (ctx.role === 'courier') {
+    const held = o.status === 'OUT_FOR_DELIVERY' && o.owner === 'courier' && M.currentAttempt(s, o.id)?.courierId === (ctx.actor || 'courier');
+    if (!held) v.phone = maskPhone(o.phone);
+  }
+  return v;
 }
 
-function stateView(s, role) {
+/**
+ * Hộp tin mô phỏng điện thoại khách: chỉ vai trò customer thấy mã OTP và token trong liên kết hẹn.
+ * Vai trò khác (shipper, nhân viên) thấy tin đã che, để shipper không tự đọc được OTP (GD-16, NFR-S1).
+ */
+export function mailboxView(s, ctx = {}) {
+  if (ctx.role === 'customer') return s.mailbox;
+  return s.mailbox.map(({ otp, ...m }) => ({
+    ...m,
+    ...(otp ? { text: m.text.replaceAll(otp, '••••') } : {}),
+    ...(m.link ? { link: m.link.replace(/([?&])token=[^&]*/, '$1token=••••') } : {}),
+  }));
+}
+
+function stateView(s, ctx) {
   return {
     now: s.now,
     policy: s.policy,
@@ -51,16 +74,16 @@ function stateView(s, role) {
     policyLog: s.policyLog,
     stopsPerCourier: s.stopsPerCourier,
     shifts: s.shiftOrder.map((id) => M.shiftView(s, id)),
-    orders: Object.values(s.orders).map((o) => ({ ...orderView(o, role), budget: M.budgetView(s, o.id) })),
-    attempts: s.attempts,
+    orders: Object.values(s.orders).map((o) => ({ ...orderView(s, o, ctx), budget: M.budgetView(s, o.id) })),
+    attempts: s.attempts.map(({ otpHash, ...a }) => a),
     pods: s.pods,
     collects: Object.values(s.collects),
     receipts: Object.values(s.receipts),
     routes: s.routes,
     routeStale: s.routeStale,
-    mailbox: s.mailbox,
+    mailbox: mailboxView(s, ctx),
     notifier: { down: s.notifier.down },
-    outbox: { cursor: s.outbox.cursor, pending: s.events.length - s.outbox.cursor },
+    outbox: { cursors: { ...s.outbox.cursors }, pending: outboxPending(s) },
     // Đơn hết ca chưa nhận hàng (#16) mất shiftId; giữ dấu ca cũ để app Shipper ghi vào lịch sử "trả kho"
     shiftEndRequeues: s.events.filter((e) => e.transition === 16).map((e) => ({ orderId: e.orderId, shiftId: e.data.shiftId, at: e.at })),
     eventCount: s.events.length,
@@ -118,22 +141,27 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
   const ping = setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
   ping.unref();
 
-  const ok = (res, role, extra = {}) => ({ ok: true, now: s.now, ...res, ...(res.order ? { order: orderView(res.order, role) } : {}), ...extra });
+  const ok = (res, ctx, extra = {}) => ({ ok: true, now: s.now, ...res, ...(res.order ? { order: orderView(s, res.order, ctx) } : {}), ...(res.exchangeOrder ? { exchangeOrder: orderView(s, res.exchangeOrder, ctx) } : {}), ...extra });
+  // Công cụ demo có ghi: chỉ quản lý (người trình bày) gọi được
+  const demo = (fn) => (c, p, b, req) => {
+    if (c.role !== 'manager') throw new DomainError('ERR_ROLE', 'Công cụ demo chỉ dành cho vai trò manager');
+    return fn(c, p, b, req);
+  };
 
   // [method, regex, handler(ctx, params, body)] — trả object; DomainError được đổi thành HTTP status
   const routes = [
     ['POST', /^\/api\/shifts\/([^/]+)\/assignments$/, (c, [shiftId], b) => {
       if (Array.isArray(b.orderIds)) return { ok: true, now: s.now, ...M.assignBatch(s, c, shiftId, b.orderIds) }; // AS-01 (lô)
-      return ok(M.assignToShift(s, c, shiftId, b.orderId), c.role); // AS-01
+      return ok(M.assignToShift(s, c, shiftId, b.orderId), c); // AS-01
     }],
-    ['POST', /^\/api\/orders\/([^/]+)\/attempts$/, (c, [id], b) => ok(M.startAttempt(s, c, id, b), c.role)], // AS-02
-    ['POST', /^\/api\/orders\/([^/]+)\/pod$/, (c, [id], b) => ok(M.recordPod(s, c, id, b), c.role)], // AS-03
-    ['POST', /^\/api\/orders\/([^/]+)\/failures$/, (c, [id], b) => ok(M.recordFailure(s, c, id, b), c.role)], // AS-04
-    ['GET', /^\/api\/orders\/([^/]+)\/reschedule$/, (c, [id]) => ({ ok: true, now: s.now, ...M.rescheduleOptions(s, c, id) })], // AS-05 GET
-    ['POST', /^\/api\/orders\/([^/]+)\/reschedule$/, (c, [id], b) => ok(M.reschedule(s, c, id, b), c.role)], // AS-05 POST
-    ['POST', /^\/api\/orders\/([^/]+)\/budget-exceptions$/, (c, [id]) => ok(M.approveException(s, c, id), c.role)], // AS-06
-    ['POST', /^\/api\/orders\/([^/]+)\/return$/, (c, [id], b) => ok(M.requestReturn(s, c, id, b), c.role)], // AS-07
-    ['POST', /^\/api\/receipts$/, (c, _p, b) => ok(M.confirmReceipt(s, c, b), c.role)], // AS-08
+    ['POST', /^\/api\/orders\/([^/]+)\/attempts$/, (c, [id]) => ok(M.startAttempt(s, c, id), c)], // AS-02: shipper là X-Actor
+    ['POST', /^\/api\/orders\/([^/]+)\/pod$/, (c, [id], b) => ok(M.recordPod(s, c, id, b), c)], // AS-03
+    ['POST', /^\/api\/orders\/([^/]+)\/failures$/, (c, [id], b) => ok(M.recordFailure(s, c, id, b), c)], // AS-04
+    ['GET', /^\/api\/orders\/([^/]+)\/reschedule$/, (c, [id], q) => ({ ok: true, now: s.now, ...M.rescheduleOptions(s, c, id, q) })], // AS-05 GET (?token=)
+    ['POST', /^\/api\/orders\/([^/]+)\/reschedule$/, (c, [id], b) => ok(M.reschedule(s, c, id, b), c)], // AS-05 POST
+    ['POST', /^\/api\/orders\/([^/]+)\/budget-exceptions$/, (c, [id]) => ok(M.approveException(s, c, id), c)], // AS-06
+    ['POST', /^\/api\/orders\/([^/]+)\/return$/, (c, [id], b) => ok(M.requestReturn(s, c, id, b), c)], // AS-07
+    ['POST', /^\/api\/receipts$/, (c, _p, b) => ok(M.confirmReceipt(s, c, b), c)], // AS-08
     ['GET', /^\/api\/orders\/([^/]+)\/events$/, (c, [id]) => ({ ok: true, now: s.now, ...M.orderEvents(s, c, id) })], // AS-09
     ['GET', /^\/api\/kpi$/, (c) => { // AS-10
       if (!M.AS_ROLES['AS-10'].includes(c.role)) throw new DomainError('ERR_ROLE', `Vai trò "${c.role}" không được gọi AS-10`);
@@ -141,18 +169,19 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
     }],
     ['POST', /^\/api\/admin\/policy$/, (c, _p, b) => ({ ok: true, now: s.now, ...M.updatePolicy(s, c, b) })], // AS-11
     ['POST', /^\/api\/shifts\/([^/]+)\/route-plan$/, (c, [shiftId]) => ({ ok: true, now: s.now, shiftId, ...M.planRoute(s, c, shiftId) })], // AS-12
-    ['POST', /^\/api\/orders\/([^/]+)\/exchanges$/, (c, [id]) => ok(M.createExchange(s, c, id), c.role)], // AS-13
+    ['POST', /^\/api\/orders\/([^/]+)\/exchanges$/, (c, [id]) => ok(M.createExchange(s, c, id), c)], // AS-13
+    ['POST', /^\/api\/orders\/([^/]+)\/reconcile$/, (c, [id], b) => ok(M.reconcile(s, c, id, b), c)], // AS-14
 
     // Công cụ demo (không phải Application Service): xem trạng thái, đặt lại, tua đồng hồ, giả lập SMS lỗi
-    ['GET', /^\/api\/state$/, (c) => ({ ok: true, ...stateView(s, c.role) })],
-    ['GET', /^\/api\/mailbox$/, () => ({ ok: true, now: s.now, mailbox: s.mailbox, outboxPending: s.events.length - s.outbox.cursor })],
-    ['POST', /^\/api\/demo\/reset$/, () => { reset(); return { ok: true, now: s.now }; }],
-    ['POST', /^\/api\/demo\/clock$/, (_c, _p, b) => {
+    ['GET', /^\/api\/state$/, (c) => ({ ok: true, ...stateView(s, c) })],
+    ['GET', /^\/api\/mailbox$/, (c) => ({ ok: true, now: s.now, mailbox: mailboxView(s, c), outboxPending: outboxPending(s) })],
+    ['POST', /^\/api\/demo\/reset$/, demo(() => { reset(); return { ok: true, now: s.now }; })],
+    ['POST', /^\/api\/demo\/clock$/, demo((_c, _p, b) => {
       const to = b.to ?? (Number.isFinite(b.advanceH) ? addHours(s.now, b.advanceH) : undefined);
       const r = M.advanceClock(s, to);
       return { ok: true, now: r.now, fired: r.fired };
-    }],
-    ['POST', /^\/api\/demo\/notifier$/, (_c, _p, b) => { s.notifier.down = Boolean(b.down); return { ok: true, notifier: { down: s.notifier.down } }; }],
+    })],
+    ['POST', /^\/api\/demo\/notifier$/, demo((_c, _p, b) => { s.notifier.down = Boolean(b.down); return { ok: true, notifier: { down: s.notifier.down } }; })],
     ['GET', /^\/api\/demo\/hosts$/, (_c, _p, _b, req) => {
       const port = Number((req.headers.host ?? '').split(':')[1]) || server.address()?.port || 80;
       return { ok: true, publicUrl: publicUrl(), hosts: process.env.RENDER ? [] : lanHosts(port) /* trên Render IP nội bộ không mở được từ điện thoại */, connected: presence() };
@@ -161,6 +190,7 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
 
   async function handle(req, res) {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS }); return res.end('ok'); }
     if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
     if (req.method === 'GET' && url.pathname === '/api/stream') return openStream(req, res, url);
     const ctx = { role: (req.headers['x-role'] || '').toString().trim() || null, actor: (req.headers['x-actor'] || '').toString().trim() || null };
@@ -168,24 +198,26 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
     let payload;
     try {
       const route = routes.find(([m, re]) => m === req.method && re.test(url.pathname));
-      if (!route) throw new DomainError('ERR_NOT_FOUND', `Không có endpoint ${req.method} ${url.pathname}`);
-      const params = route[1].exec(url.pathname).slice(1).map(decodeURIComponent);
-      const body = req.method === 'POST' ? await readBody(req) : {};
+      if (!route) throw new DomainError('ERR_NOT_FOUND', `Không có endpoint ${req.method} ${url.pathname.slice(0, 80)}`);
+      if (ctx.role === 'system') throw new DomainError('ERR_ROLE', '`system` là tác nhân nội bộ, không gọi được từ ngoài');
+      const params = route[1].exec(url.pathname).slice(1).map((p) => { try { return decodeURIComponent(p); } catch { throw new DomainError('ERR_BAD_REQUEST', 'Đường dẫn mã hóa sai'); } });
+      if (req.method === 'POST') checkPostOrigin(req, url);
+      const body = req.method === 'POST' ? await readBody(req) : Object.fromEntries(url.searchParams);
       payload = route[2](ctx, params, body, req);
       if (req.method === 'POST') relay(s); // ADR-003: phát outbox sau khi lệnh đã ghi xong
-      payload.outboxPending = s.events.length - s.outbox.cursor;
+      payload.outboxPending = outboxPending(s);
     } catch (e) {
       if (!(e instanceof DomainError)) {
         console.error(e);
         status = 500;
-        payload = { ok: false, error: { code: 'ERR_INTERNAL', message: e.message } };
+        payload = { ok: false, error: { code: 'ERR_INTERNAL', message: 'Lỗi máy chủ' } };
       } else {
         status = e.http;
         payload = { ok: false, error: { code: e.code, message: e.message } };
       }
     }
     const json = JSON.stringify(payload);
-    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS });
     res.end(json);
     if (req.method === 'POST' && status === 200) {
       rev++;
@@ -209,13 +241,25 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
   return { server, get state() { return s; }, reset, presence };
 }
 
+/**
+ * Lệnh ghi phải gửi thân JSON (form HTML của trang khác không gửi được kiểu này nếu không qua CORS).
+ * Công cụ demo còn phải cùng nguồn: header Origin, nếu có, phải trùng host đang phục vụ.
+ */
+function checkPostOrigin(req, url) {
+  if (!/^application\/json\b/i.test(String(req.headers['content-type'] ?? ''))) throw new DomainError('ERR_BAD_REQUEST', 'Lệnh ghi phải gửi Content-Type: application/json');
+  if (!url.pathname.startsWith('/api/demo/') || !req.headers.origin) return;
+  let host = null;
+  try { host = new URL(req.headers.origin).host; } catch { /* Origin sai */ }
+  if (host !== req.headers.host && host !== req.headers['x-forwarded-host']) throw new DomainError('ERR_ROLE', 'Công cụ demo chỉ nhận lệnh từ chính trang này');
+}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > 5e6) { reject(new DomainError('ERR_BAD_REQUEST', 'Thân request quá lớn')); req.destroy(); return; }
+      if (size > BODY_LIMIT) { reject(new DomainError('ERR_BAD_REQUEST', 'Thân request quá lớn')); req.destroy(); return; }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -234,13 +278,14 @@ function readBody(req) {
 }
 
 function serveStatic(pathname, res) {
-  const rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
-  const file = path.resolve(PUBLIC, rel);
-  if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+  let rel;
+  try { rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, ''); } catch { rel = null; }
+  const file = rel === null ? null : path.resolve(PUBLIC, rel);
+  if (!file || !file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(rel === null ? 400 : 404, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
     return res.end('Không tìm thấy');
   }
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store', ...SECURITY_HEADERS });
   fs.createReadStream(file).pipe(res);
 }
 

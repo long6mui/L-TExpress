@@ -8,8 +8,8 @@ Chỉ cần Node.js 18 trở lên; prototype không có thư viện ngoài nên 
 \end{quote}
 \begin{itemize}
 \item Giao diện mở vào tab Điều phối, có 6 tab vai trò: Điều phối, Shipper, Khách nhận, CSKH, Thủ kho, Quản lý. Mỗi tab có badge đếm việc cần xử lý. Sau thao tác làm đơn chuyển sang vai trò khác, toast có nút chuyển nhanh tới màn hình đó.
-\item Nút ``$\blacktriangleright$ Kịch bản mẫu'' mở ngăn kéo bên phải để chạy S1–S5 từng bước hoặc tự động. Mỗi bước là một lời gọi API thật kèm kết quả mong đợi, lấy từ \texttt{public/\allowbreak{}scenarios.js}, cùng file mà \texttt{test/\allowbreak{}api.test.js} dùng. Màn hình bên trái tự chuyển sang tab của bước đó và làm nổi bật đơn hoặc ca vừa đổi.
-\item Mặc định giao diện chỉ dùng tiếng Việt nghiệp vụ. Công tắc ``Chi tiết kỹ thuật'' hiện thêm mã AS-xx, mã chuyển trạng thái \#1..\#16, endpoint và JSON phản hồi; dùng khi bảo vệ.
+\item Nút ``$\blacktriangleright$ Kịch bản mẫu'' mở ngăn kéo bên phải để chạy S1–S6 từng bước hoặc tự động. Mỗi bước là một lời gọi API thật kèm kết quả mong đợi, lấy từ \texttt{public/\allowbreak{}scenarios.js}, cùng file mà \texttt{test/\allowbreak{}api.test.js} dùng. Màn hình bên trái tự chuyển sang tab của bước đó và làm nổi bật đơn hoặc ca vừa đổi.
+\item Mặc định giao diện chỉ dùng tiếng Việt nghiệp vụ. Công tắc ``Chi tiết kỹ thuật'' hiện thêm mã AS-xx, mã chuyển trạng thái \#1..\#18, endpoint và JSON phản hồi; dùng khi bảo vệ.
 \item Đồng hồ giả lập bắt đầu 07:00 ngày 15/12/2026. Nút ``+1 giờ'' và ``Sang ca kế tiếp'' tua đồng hồ; bộ hẹn giờ R4 (\#11, \#12, \#14) và hết ca (\#16: đơn chưa nhận hàng về hàng chờ phân lại) chạy khi đến hạn. App Shipper có nút ``Bắt đầu ca ngay'' khi ca đang chọn chưa tới giờ. Công tắc ``Cổng SMS'' giả lập nhà cung cấp tin nhắn mất kết nối để xem outbox (ADR-003). ``Đặt lại dữ liệu'' quay về \texttt{data/\allowbreak{}seed.json}.
 \item Dữ liệu demo thu nhỏ: 1 điểm dừng/shipper nên ca Sáng/Chiều chứa 5 đơn, ca Tối 4 đơn (1 chỗ dự phòng). Benchmark dùng quy mô thật: 8.400 đơn, 30 điểm dừng/shipper; kết quả ghi ở \texttt{prototype/\allowbreak{}bench/\allowbreak{}nfr-a2.json}.
 \end{itemize}
@@ -45,16 +45,17 @@ Chạy từ thư mục gốc của hồ sơ, theo thứ tự; mỗi lệnh thoá
 \texttt{node tools/shoot-demo.mjs          \# chụp lại ảnh Chương 8 (Edge headless)}
 \end{quote}
 \section*{Kịch bản demo S1--S5}
-Mở nút ``Kịch bản mẫu'' trên giao diện để chạy từng bước hoặc chạy hết. Bảy kịch bản có 100 bước; cột Bước ghi tổng số bước và (trong ngoặc) số bước cố ý gửi lệnh sai để kiểm mã lỗi.
+Mở nút ``Kịch bản mẫu'' trên giao diện để chạy từng bước hoặc chạy hết. Bảy kịch bản có 131 bước; cột Bước ghi tổng số bước và (trong ngoặc) số bước cố ý gửi lệnh sai để kiểm mã lỗi.
 {\small\setstretch{1.05}
 \begin{longtable}{@{}l l >{\raggedright\arraybackslash}p{0.42\linewidth} l >{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
 \toprule \textbf{KB} & \textbf{Phạm vi} & \textbf{Nội dung} & \textbf{Bước} & \textbf{Dịch vụ dùng} \\ \midrule \endhead
-S1 & CORE & Giao thành công có POD, đổi hàng có thu hồi & 17 (4) & AS-01, AS-02, AS-03, AS-08, AS-09, AS-12, AS-13 \\
+S1 & CORE & Giao thành công có POD, đổi hàng có thu hồi & 21 (6) & AS-01, AS-02, AS-03, AS-08, AS-09, AS-12, AS-13 \\
 S2 & A & Ca đầy: tràn ca có chủ, không gán vượt & 6 (1) & AS-01, AS-10 \\
-S3 & B, A×B & Khách vắng 3 lần: cạn ngân sách, chờ quyết định, hoàn kho & 24 (1) & AS-01, AS-02, AS-04, AS-05, AS-07, AS-08, AS-09, AS-10 \\
+S3 & B, A×B & Khách vắng 3 lần: cạn ngân sách, chờ quyết định, hoàn kho & 25 (2) & AS-01, AS-02, AS-04, AS-05, AS-07, AS-08, AS-09, AS-10 \\
 S4a & A & Thay đổi giả định: giảm sức chứa ca Sáng 20\% & 4 (0) & AS-01, AS-10, AS-11 \\
-S4b & B & Thay đổi giả định: hạ ngân sách giao lại còn 18.000đ & 17 (1) & AS-01, AS-02, AS-04, AS-05, AS-06, AS-10, AS-11 \\
-S4c & A×B & Thay đổi giả định: tỷ lệ dự phòng ca Tối = 0 & 17 (1) & AS-01, AS-02, AS-04, AS-05, AS-10, AS-11 \\
-S5 & A×B & Va chạm ca Tối: hẹn lại khi Tối vừa hết chỗ & 15 (0) & AS-01, AS-02, AS-04, AS-05, AS-10 \\
+S4b & B & Thay đổi giả định: hạ ngân sách giao lại còn 18.000đ & 19 (1) & AS-01, AS-02, AS-04, AS-05, AS-06, AS-10, AS-11 \\
+S4c & A×B & Thay đổi giả định: tỷ lệ dự phòng ca Tối = 0 & 18 (1) & AS-01, AS-02, AS-04, AS-05, AS-10, AS-11 \\
+S5 & A×B & Va chạm ca Tối: hẹn lại khi Tối vừa hết chỗ & 16 (0) & AS-01, AS-02, AS-04, AS-05, AS-10 \\
+S6 & B, A×B & Chống gian lận và đối soát hết ca & 22 (6) & AS-01, AS-02, AS-04, AS-05, AS-09, AS-10, AS-14 \\
 \bottomrule
 \end{longtable}}

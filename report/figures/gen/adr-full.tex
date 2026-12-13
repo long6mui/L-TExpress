@@ -106,7 +106,7 @@ Chọn \textbf{PA2: Sổ đặt chỗ nguyên tử tại CSDL}, kèm ba quy tắ
 \item \textbf{Ngày:} 2026-12-09
 \item \textbf{Người quyết định:} Nhóm 19, Quản lý vận hành (SH-07) và CSKH (SH-06) tham vấn
 \item \textbf{Phạm vi:} Biến thể B, có hệ quả A×B
-\item \textbf{Truy vết:} DRV-02, AST-01, AST-02, GOAL-02, OUT-01, PRI-02, CON-02 · R2, R4 · NFR-B1, NFR-B2, NFR-B4, NFR-AB1 · AC-05, AC-06, AS-04, AS-05, AS-06, AS-07, AS-11, DO-POLICY, DO-BUDGET · BP-03 (T-03.1, G-03.3, G-03.1, T-03.2, E-03.1, T-03.3, G-03.4, T-03.4) · S3, S4, S5
+\item \textbf{Truy vết:} DRV-02, AST-01, AST-02, GOAL-02, OUT-01, PRI-02, CON-02 · R2, R4 · NFR-B1, NFR-B2, NFR-B4, NFR-AB1 · AC-05, AC-06, AS-04, AS-05, AS-06, AS-07, AS-11, DO-POLICY, DO-BUDGET · BP-03 (T-03.1, G-03.3, G-03.1, T-03.2, E-03.1, T-03.3, G-03.4, G-03.5, T-03.4, T-03.7) · S3, S4, S5, S6
 \end{itemize}
 \subsection*{Bối cảnh và vấn đề}
 Ở hiện trạng, 12\% đơn thất bại ở lần đầu (GD-06), trong đó 60\% do khách vắng (GD-07). Shipper quay lại theo thói quen, trung bình tới 3 lần, mà không báo trước. Vì vậy mỗi lần giao lại chỉ thành công 50\% (GD-08), và chi phí giao lại tối đa lên tới 54.000đ/đơn. Ngày cao điểm tốn 27,0 triệu cho 1.500 điểm dừng giao lại. Số điểm dừng này lại đúng bằng phần thiếu hụt sức chứa (AST-01): vấn đề B đang gây ra phần lớn vấn đề A.
@@ -116,6 +116,7 @@ Câu hỏi cần trả lời: \textbf{khi một lần giao thất bại, hệ th
 \subsection*{Yếu tố quyết định}
 \begin{itemize}
 \item \textbf{Gate:} R2 / NFR-B1, tức chi phí giao lại của mỗi đơn ≤ 36.000đ, trừ ngoại lệ có người duyệt. Cả ba phương án dưới đây đều qua gate với \texttt{costPerAttempt = 18.000đ}.
+\item \textbf{Ai trả (GD-25):} cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại, nên 18.000đ/lần là chi phí L\&T tự chịu và 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn; lần giao thứ ba chỉ khi shop yêu cầu, phí tính cho shop. Shipper không được trả công theo lượt giao lại, và báo thất bại phải có bằng chứng (GD-26).
 \item Giảm tỷ lệ thất bại của lần giao lại mới làm giảm cả chi phí (B) lẫn điểm dừng bị chiếm (A).
 \item Khách vắng giờ hành chính muốn được giao buổi tối (AST-02, GD-22), nhưng ca Tối nhỏ nhất (GD-21).
 \item Quản lý muốn đổi ngân sách và thời hạn mà không sửa code (PRI-02, NFR-B4).
@@ -204,10 +205,12 @@ Tham số mặc định: \texttt{costPerAttempt} 18.000đ, \texttt{retryBudget} 
 \item S3: thất bại ở lần đi giao thứ 1, 2 và 3. Sau lần thứ 3, \texttt{retrySpent = 36.000}, đơn sang \texttt{AWAITING\_\allowbreak{}DECISION}; Quản lý không duyệt thì sang \texttt{RETURN\_\allowbreak{}REQUESTED}, sau đó nhập kho có biên nhận.
 \item S4: gọi AS-11 hạ ngân sách còn 18.000đ, chạy lại S3 và thấy đơn chờ quyết định sau lần thất bại thứ 2. Không sửa code (NFR-B4).
 \item S5: khách hẹn ca Tối đã hết chỗ thì kết quả là \texttt{QUEUED}, không bị từ chối.
+\item S6: báo thất bại thiếu vị trí hoặc chưa gọi khách bị \texttt{ERR\_\allowbreak{}EVIDENCE\_\allowbreak{}REQUIRED}; khách khiếu nại thì ngân sách được bù một lượt; đơn sai địa chỉ không nhận liên kết, CSKH sửa địa chỉ rồi đặt ca hộ.
 \end{itemize}
 \subsection*{Điều kiện xem xét lại}
 \begin{itemize}
-\item Chi phí tin nhắn tăng khoảng gấp 3 (≈ 15 triệu/ngày): lợi ích ròng bằng 0. Cân nhắc chỉ gửi tin cho đơn thất bại, hoặc quay về PA2.
+\item Giá tin nhắn \emph{không} phải điều kiện xem xét lại: tin báo ca và tin OTP (2 tin/đơn) là chung cho PA2 và PA3; riêng PA3 chỉ thêm tin liên kết hẹn, khoảng 0,2 triệu/ngày. Nếu giá tin tăng mạnh, câu hỏi là có nên báo trước cho mọi đơn hay không, không phải chọn PA2 hay PA3.
+\item Tỷ lệ lần giao bị khách khiếu nại ``tôi có ở nhà'' vượt 5\% ở một shipper hay một quận: báo thất bại giả đang đốt ngân sách và chiếm sức chứa; siết bằng chứng (GD-26) trước khi đổi ngân sách.
 \item Thí điểm cho thấy dưới khoảng 40\% khách dùng liên kết hẹn, khiến \emph{q} gần như không giảm: PA3 mất lợi thế ở TC-1 và PA2 thắng nhờ đơn giản hơn.
 \item Số đơn hoàn/ngày vượt 124 trong 2 tuần liên tiếp: xem lại ngân sách hoặc quy tắc \texttt{RC-BAD-ADDRESS}.
 \end{itemize}
@@ -328,10 +331,10 @@ Mọi lệnh AS-01..AS-13 từ người dùng & Gửi liên kết hẹn lại v�
 \item \textbf{Ngày:} 2026-12-09
 \item \textbf{Người quyết định:} Nhóm 19
 \item \textbf{Phạm vi:} CORE (nền cho A và B)
-\item \textbf{Truy vết:} DRV-03, GOAL-03, PRI-01 · R3, R4 · NFR-T1, NFR-S1 · AC-01, AS-09, DO-ORDER, DO-EVENT · BP-01..03 (mọi task đổi trạng thái) · S1–S5
+\item \textbf{Truy vết:} DRV-03, GOAL-03, PRI-01 · R3, R4 · NFR-T1, NFR-S1 · AC-01, AS-09, DO-ORDER, DO-EVENT · BP-01..03 (mọi task đổi trạng thái) · S1–S6
 \end{itemize}
 \subsection*{Bối cảnh và vấn đề}
-Ở hiện trạng, không ai trả lời được câu hỏi ``vì sao đơn này chưa giao'' (DRV-03). Thông tin rải trong Excel, nhóm Zalo và trí nhớ của shipper. Kiến trúc đích có 10 trạng thái, 16 chuyển trạng thái, và 9 trường hợp lệnh bị từ chối (glossary mục 5). Mỗi chuyển trạng thái có thể đổi người chịu trách nhiệm và hạn xử lý (R4).
+Ở hiện trạng, không ai trả lời được câu hỏi ``vì sao đơn này chưa giao'' (DRV-03). Thông tin rải trong Excel, nhóm Zalo và trí nhớ của shipper. Kiến trúc đích có 10 trạng thái, 18 chuyển trạng thái, và 14 trường hợp lệnh bị từ chối (glossary mục 5). Mỗi chuyển trạng thái có thể đổi người chịu trách nhiệm và hạn xử lý (R4).
 
 Câu hỏi cần trả lời: \textbf{lưu trạng thái đơn và lịch sử của nó theo cách nào} để vừa kiểm được điều kiện trước khi đổi trạng thái (R1, R2, R3), vừa giải thích được mọi thay đổi?
 
@@ -384,7 +387,7 @@ Chọn \textbf{PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùn
 \item Mọi lệnh đổi trạng thái đi qua một hàm duy nhất. Hàm này kiểm vai trò, trạng thái nguồn và điều kiện, rồi ghi trạng thái và sự kiện cùng lúc. Lệnh bị từ chối ném \texttt{ERR\_\allowbreak{}*} và không ghi gì (glossary mục 5.2).
 \item DO-EVENT chỉ được thêm, không được sửa hay xóa. \texttt{seq} tăng đơn điệu và là khóa để ADR-003 xử lý trùng.
 \item Đổi người chịu trách nhiệm (\#11) cũng là một sự kiện. AS-04 sinh hai sự kiện vì gồm hai chuyển trạng thái (\texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY → FAILED → …}).
-\item Dữ liệu cá nhân trong \texttt{data} của sự kiện chỉ lưu tham chiếu: mã OTP, mã ảnh. Không lưu số điện thoại hay ảnh (NFR-S1).
+\item Dữ liệu cá nhân trong \texttt{data} của sự kiện chỉ lưu tham chiếu: phương thức POD (OTP hoặc ảnh) và mã ảnh. Không lưu mã OTP, số điện thoại hay ảnh (NFR-S1).
 \end{enumerate}
 \subsubsection*{Hệ quả}
 \begin{itemize}
@@ -398,6 +401,7 @@ Chọn \textbf{PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùn
 \begin{itemize}
 \item Test trong \texttt{domain/\allowbreak{}}: với mỗi lệnh thành công, số sự kiện tăng đúng 1 (riêng AS-04 tăng 2). Với mỗi lệnh bị từ chối, số sự kiện và trạng thái không đổi.
 \item S1: nhật ký của đơn gốc và đơn đổi liên kết hai chiều với nhau qua hai trường \texttt{parentOrderId} và \texttt{exchangeOrderId}.
+\item S6: lệnh ghi hộ shipper khác (\texttt{ERR\_\allowbreak{}NOT\_\allowbreak{}ATTEMPT\_\allowbreak{}OWNER}) hay thiếu bằng chứng sinh 0 sự kiện; đối soát hết ca (\#18) sinh đúng 1 sự kiện, ghi người đối soát và lần giao bị hủy.
 \end{itemize}
 \subsection*{Điều kiện xem xét lại}
 \begin{itemize}
