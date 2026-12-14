@@ -31,15 +31,15 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 **Long · khoảng 20 giây** · Chỉ vào: dòng in nghiêng giữa slide.
 
-> Em chào thầy và các bạn. Nhóm 19 gồm em là Bảo Long và bạn Nguyên Thành. Đề tài của nhóm là chủ đề sáu, giao hàng chặng cuối, tức đoạn đường từ kho tới tay người nhận. Nhóm làm cùng lúc hai biến thể A và B. Cả bài chỉ chứng minh một câu, là dòng in nghiêng này: giao thất bại ăn mất chỗ của ca, nên hai bài toán phải giải chung.
+> Em chào thầy và các bạn. Nhóm 19 gồm em là Bảo Long và bạn Nguyên Thành. Đề tài của nhóm là chủ đề sáu, giao hàng chặng cuối, tức đoạn đường từ kho tới tay người nhận. Nhóm làm cùng lúc hai biến thể A và B. Cả bài chỉ chứng minh một câu, là dòng in nghiêng này: giao thất bại làm mất chỗ của ca, nên hai bài toán phải giải chung.
 
-**Câu chốt:** Giao thất bại ăn mất chỗ của ca, nên hai bài toán phải giải chung.
+**Câu chốt:** Giao thất bại làm mất chỗ của ca, nên hai bài toán phải giải chung.
 
 ### Slide 2 · Nội dung trình bày
 
-**Long · khoảng 20 giây** · Chỉ vào: sáu ô, rồi dòng chữ nhỏ cuối mỗi ô.
+**Long · khoảng 20 giây** · Chỉ vào: sáu ô.
 
-> Bài gồm sáu phần, xếp theo đúng barem của đề. Dòng chữ nhỏ cuối mỗi ô là mục điểm tương ứng. Em trình bày phần một, ba và sáu: đặt vấn đề, kiến trúc, lộ trình. Bạn Thành trình bày phần hai, bốn và năm: thuật toán, lý do chọn phương án, và kiểm chứng. Cuối mỗi slide có một dòng ghi nguồn số liệu trong báo cáo, để thầy tra khi cần.
+> Bài gồm sáu phần, xếp theo đúng barem của đề. Dòng chữ nhỏ cuối mỗi ô ghi các slide và mục barem tương ứng. Em trình bày phần một, ba và sáu: đặt vấn đề, kiến trúc, lộ trình. Bạn Thành trình bày phần hai, bốn và năm: thuật toán, lý do chọn phương án, và kiểm chứng. Cuối mỗi slide có một dòng ghi nguồn số liệu trong báo cáo, để thầy tra khi cần.
 
 **Câu chốt:** Sáu phần, mỗi phần ứng với một mục barem.
 
@@ -70,7 +70,7 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 > Trước hết là hai khái niệm ở ô xanh. Mỗi lần shipper ghé một địa chỉ gọi là một **điểm dừng**. Một ngày có ba ca: Sáng, Chiều và Tối.
 >
-> **Bài A**, bên trái, là sức chứa ca. Mỗi shipper đi được ba mươi điểm dừng một ca. Ngày cao điểm, số đơn tăng bốn mươi phần trăm, lên tám nghìn bốn trăm đơn, trong khi công ty tối đa chỉ có một trăm bốn mươi shipper. Câu hỏi của bài A là xếp đơn thế nào để không ca nào nhận quá sức.
+> **Bài A**, bên trái, là sức chứa ca. Mỗi shipper làm hai trong ba ca, mỗi ca đi được ba mươi điểm dừng. Ngày cao điểm, số đơn tăng bốn mươi phần trăm, lên tám nghìn bốn trăm đơn, trong khi công ty tối đa chỉ có một trăm bốn mươi shipper. Câu hỏi của bài A là xếp đơn thế nào để không ca nào quá sức, và đơn không vừa ca thì đi đâu, ai lo.
 >
 > **Bài B**, bên phải, là giao thất bại. Mười hai phần trăm đơn giao lần đầu không thành, vì khách vắng nhà, sai địa chỉ hoặc từ chối nhận. Mỗi lần đi giao tốn mười nghìn đồng, và tiền giao lại tối đa hai mươi nghìn một đơn. Câu hỏi của bài B là giao lại thế nào để không vượt trần mà vẫn giao được nhiều đơn nhất.
 
@@ -290,7 +290,7 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 ### Slide 16 · Kiến trúc nhìn theo 4 tầng (ArchiMate)
 
-**Long · khoảng 40 giây** · Chỉ vào: bốn tầng từ trên xuống cùng cột câu hỏi bên phải, rồi dòng nguồn ở cuối.
+**Long · khoảng 40 giây** · Chỉ vào: bốn tầng từ trên xuống cùng cột câu hỏi bên phải.
 
 > ArchiMate là ngôn ngữ chuẩn để vẽ kiến trúc. Nhóm vẽ đủ bốn tầng, mỗi tầng trả lời một câu hỏi ở cột bên phải:
 > - **Tầng động cơ** trả lời câu "vì sao": tám nhóm người, ba vấn đề, bốn yêu cầu, và hai nguyên tắc là kiểm ở một chỗ và mọi ngưỡng là tham số.
