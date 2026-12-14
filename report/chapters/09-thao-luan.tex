@@ -1,7 +1,7 @@
 \chapter{Thảo luận: tương tác \AxB{} và giới hạn}\label{ch:thaoluan}
 
 \section{Vì sao A và B phải giải cùng nhau}\label{sec:vongab}
-Đọc riêng, biến thể A hỏi ``làm sao không xếp quá sức chứa'' và biến thể B hỏi ``làm sao giao lại mà không tốn quá''. Mô hình ở Mục~\ref{sec:ph1} cho thấy hai câu hỏi này là một vòng: ở hiện trạng, phần thiếu điểm dừng ngày cao điểm (1.500) \emph{đúng bằng} khối lượng giao lại (AST-01). Mỗi lần giao thất bại không chỉ tốn 18.000đ ở B mà còn chiếm một điểm dừng của A ở ca sau; ngược lại, ca đầy ở A đẩy đơn giao lại sang khung giờ khách không có nhà, làm tỷ lệ thất bại ở B tăng.
+Đọc riêng, biến thể A hỏi ``làm sao không xếp quá sức chứa'' và biến thể B hỏi ``làm sao giao lại mà không tốn quá''. Mô hình ở Mục~\ref{sec:ph1} cho thấy hai câu hỏi này là một vòng: ở hiện trạng, phần thiếu điểm dừng ngày cao điểm (1.500) \emph{đúng bằng} khối lượng giao lại (AST-01). Mỗi lần giao thất bại không chỉ tốn 10.000đ ở B mà còn chiếm một điểm dừng của A ở ca sau; ngược lại, ca đầy ở A đẩy đơn giao lại sang khung giờ khách không có nhà, làm tỷ lệ thất bại ở B tăng.
 
 Kiến trúc cắt vòng này ở đúng một chỗ: \textbf{đơn giao lại đi qua cùng sổ sức chứa với đơn mới}. Chuyển trạng thái \#9 (khách hẹn lại) đặt chỗ bằng chính \code{tryReserve} của ADR-001, nên giảm thất bại ở B (FADR từ 88\% lên 92\%, \(q\) từ 50\% xuống 20\%) trả lại 815 điểm dừng mỗi ngày cho A, còn sổ ở A giữ cho đơn giao lại không bao giờ được hứa một chỗ không tồn tại. Nếu hai biến thể được giải bằng hai hệ thống riêng, mỗi bên sẽ tối ưu đúng phần của mình và đẩy chi phí sang bên kia.
 
@@ -15,7 +15,7 @@ Kiến trúc cắt vòng này ở đúng một chỗ: \textbf{đơn giao lại �
 \toprule
 \textbf{Tỷ lệ} & \textbf{Mới chờ} & \textbf{Giao lại chờ} & \textbf{Hệ quả} & \textbf{Kiểm trên prototype} \\
 \midrule
-0 & 0 & 300 & 90 lần thất bại thêm/ngày, khoảng 1,6 triệu đ; đơn gần tới hoàn hàng & S4c: DH-012 bị đẩy sang CHIEU-16, ghi lệch khung \\
+0 & 0 & 300 & 90 lần thất bại thêm/ngày, khoảng 0,9 triệu đ; đơn gần tới hoàn hàng & S4c: DH-012 bị đẩy sang CHIEU-16, ghi lệch khung \\
 0,25 & 180 & 120 & Chia đều cái giá chờ; ca Tối không bỏ trống khi ít đơn giao lại & S5: DH-012 vào TOI-16 đúng khung, DH-004 vào hàng chờ \\
 \(r^{*} \approx 0{,}33\) & 300 & 0 & Không đơn giao lại nào lệch khung; 480 chỗ có thể bỏ trống ở ngày ít thất bại & Đổi qua AS-11, không cần sửa code \\
 \bottomrule
@@ -27,7 +27,7 @@ Ba điều rút ra. Thứ nhất, \textbf{dự phòng không tạo thêm chỗ}:
 Nhóm chọn \textbf{0,25 làm mặc định} và coi đây là quyết định có thời hạn: đủ để không đơn giao lại nào bị đẩy ở ngày thường (ca Tối còn dư 107 chỗ), giới hạn rủi ro bỏ trống ở mức 360 chỗ, và được chỉnh lại sau thí điểm khi có số đo thật (Mục~\ref{sec:roadmap}). Quyết định này đúng tinh thần PRI-02: điều chưa chắc chắn được đưa ra thành tham số cấu hình, không chôn vào code.
 
 \section{Nghĩa vụ shipper và chống gian lận}\label{sec:chonggianlan}
-Một lần báo thất bại giả tốn hai lần: đốt 18.000đ ngân sách (B) và chiếm thêm một điểm dừng ở ca sau (A). Vì vậy chống gian lận cũng thuộc vòng \AxB. Shipper đã nhận hàng có nghĩa vụ hoàn thành đơn và không có tiền công theo lượt giao lại (GD-25), nên treo đơn không có lợi; điều cần chặn là báo thất bại ``cho xong''. Kiến trúc chặn ở ba lớp:
+Một lần báo thất bại giả tốn hai lần: đốt 10.000đ ngân sách (B) và chiếm thêm một điểm dừng ở ca sau (A). Vì vậy chống gian lận cũng thuộc vòng \AxB. Shipper đã nhận hàng có nghĩa vụ hoàn thành đơn và không có tiền công theo lượt giao lại (GD-25), nên treo đơn không có lợi; điều cần chặn là báo thất bại ``cho xong''. Kiến trúc chặn ở ba lớp:
 \begin{enumerate}
 \item \textbf{Bằng chứng lúc ghi (GD-26).} AS-04 chỉ nhận từ đúng shipper của lần giao, kèm vị trí cách địa chỉ không quá 300\,m; khách vắng hoặc sai địa chỉ phải có cuộc gọi qua tổng đài ẩn số trong lần giao đó. Thiếu thì bị \code{ERR_EVIDENCE_REQUIRED}.
 \item \textbf{Khách được khiếu nại.} Trang hẹn lại có ô ``tôi có ở nhà'': lần giao bị gắn cờ và đơn được bù một lượt vào ngân sách, nên khách không chịu thiệt vì lỗi của shipper.

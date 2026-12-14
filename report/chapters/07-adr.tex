@@ -31,11 +31,11 @@ Chương này trình bày bốn ADR. Hai quyết định trả lời trực ti�
 \textbf{Xem xét lại khi} thời gian gán lô vượt 3 phút, hoặc quy mô vượt khoảng 30.000 đơn/ngày. Khi đó cân nhắc chia sổ theo cụm quận hoặc chuyển sang PA3.
 
 \section{ADR-002: Chính sách giao lại có ngân sách (B)}\label{sec:adr002}
-\textbf{Bối cảnh.} Ở hiện trạng, shipper giao lại tới 3 lần mà không báo trước. Mỗi lần giao lại chỉ thành công 50\%, và chi phí giao lại tối đa 54.000đ/đơn. Gate là R2/NFR-B1: tối đa 36.000đ/đơn, trừ ngoại lệ có người duyệt.
+\textbf{Bối cảnh.} Ở hiện trạng, shipper giao lại tới 3 lần mà không báo trước. Mỗi lần giao lại chỉ thành công 50\%, và chi phí giao lại tối đa 30.000đ/đơn. Gate là R2/NFR-B1: tối đa 20.000đ/đơn, trừ ngoại lệ có người duyệt.
 
 \textbf{Phương án.}
 \begin{itemize}
-\item \textbf{PA1:} giới hạn cố định 2 lần. Qua gate chỉ vì mỗi lần giao đúng 18.000đ.
+\item \textbf{PA1:} giới hạn cố định 2 lần. Qua gate chỉ vì mỗi lần giao đúng 10.000đ.
 \item \textbf{PA2:} ngân sách theo đơn, điều phối viên chọn ca giao lại.
 \item \textbf{PA3:} như PA2, cộng thêm ba điểm: khách tự hẹn ca qua liên kết; quy tắc theo lý do thất bại nằm trong bảng quyết định cấu hình được; có hạn chờ 24h và 4h.
 \end{itemize}
@@ -50,7 +50,7 @@ Chương này trình bày bốn ADR. Hai quyết định trả lời trực ti�
 \textbf{Chỉ số/ngày} & \textbf{PA2 (\(q = 50\%\))} & \textbf{PA3 (\(q = 20\%\))} & \textbf{Chênh} \\
 \midrule
 Điểm dừng giao lại \(R\) & 857 & 685 & 172 \\
-Chi phí giao lại & 15,4 triệu & 12,3 triệu & 3,1 triệu \\
+Chi phí giao lại & 8,6 triệu & 6,9 triệu & 1,7 triệu \\
 Đơn phải hoàn & 244 & 124 & 120 \\
 \bottomrule
 \end{tabularx}

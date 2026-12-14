@@ -72,9 +72,9 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 >
 > **Bài A**, bên trái, là sức chứa ca. Mỗi shipper đi được ba mươi điểm dừng một ca. Ngày cao điểm, số đơn tăng bốn mươi phần trăm, lên tám nghìn bốn trăm đơn, trong khi công ty tối đa chỉ có một trăm bốn mươi shipper. Câu hỏi của bài A là xếp đơn thế nào để không ca nào nhận quá sức.
 >
-> **Bài B**, bên phải, là giao thất bại. Mười hai phần trăm đơn giao lần đầu không thành, vì khách vắng nhà, sai địa chỉ hoặc từ chối nhận. Mỗi lần đi giao tốn mười tám nghìn đồng, và tiền giao lại tối đa ba mươi sáu nghìn một đơn. Câu hỏi của bài B là giao lại thế nào để không vượt trần mà vẫn giao được nhiều đơn nhất.
+> **Bài B**, bên phải, là giao thất bại. Mười hai phần trăm đơn giao lần đầu không thành, vì khách vắng nhà, sai địa chỉ hoặc từ chối nhận. Mỗi lần đi giao tốn mười nghìn đồng, và tiền giao lại tối đa hai mươi nghìn một đơn. Câu hỏi của bài B là giao lại thế nào để không vượt trần mà vẫn giao được nhiều đơn nhất.
 
-**Câu chốt:** Bài A là sức chứa ca, bài B là trần ba mươi sáu nghìn cho giao lại.
+**Câu chốt:** Bài A là sức chứa ca, bài B là trần hai mươi nghìn cho giao lại.
 
 **Chuyển:** Đứng riêng thì đây là hai bài toán. Nhưng khi tính ra số, nhóm thấy chúng là một.
 
@@ -197,7 +197,7 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 **Thành · khoảng 50 giây** · Chỉ vào: ô "vé giao lại", rồi lưu đồ từ trên xuống.
 
-> Cách hiểu dễ nhất là mỗi đơn có hai "vé giao lại". Lần đi giao đầu tiên không tính vào ngân sách. Mỗi lần giao lại trừ mười tám nghìn, nên ba mươi sáu nghìn đúng bằng hai vé. Tiền này là chi phí của chính công ty: cước shop trả đã gồm hai lần giao lại, nên không thu thêm của ai, và shipper cũng không được trả thêm khi giao lại.
+> Cách hiểu dễ nhất là mỗi đơn có hai "vé giao lại". Lần đi giao đầu tiên không tính vào ngân sách. Mỗi lần giao lại trừ mười nghìn, nên hai mươi nghìn đúng bằng hai vé. Tiền này là chi phí của chính công ty: cước shop trả đã gồm hai lần giao lại, nên không thu thêm của ai, và shipper cũng không được trả thêm khi giao lại.
 >
 > Lưu đồ chạy như sau. Shipper báo giao không thành, kèm lý do và bằng chứng đã tới nơi: vị trí gần địa chỉ, và với khách vắng thì phải đã gọi khách.
 > - **Khách từ chối nhận:** giao lại cũng vô ích, nên hoàn hàng luôn.
@@ -219,17 +219,17 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 > Đây là kịch bản S3: Khách 07 vắng nhà cả ba lần trong một ngày. Thanh cam là số tiền giao lại còn lại.
 > - **Tám giờ sáng**, lần một, khách vắng. Lần đầu chưa trừ tiền. Còn đủ nên gửi link, khách chọn ca Chiều.
-> - **Một giờ chiều**, lần hai, lại vắng. Trừ mười tám nghìn, còn mười tám nghìn. Gửi link, khách chọn ca Tối.
-> - **Sáu giờ tối**, lần ba, vẫn vắng. Trừ nốt mười tám nghìn, hết tiền. Đơn chuyển cho quản lý, hạn mười giờ tối.
+> - **Một giờ chiều**, lần hai, lại vắng. Trừ mười nghìn, còn mười nghìn. Gửi link, khách chọn ca Tối.
+> - **Sáu giờ tối**, lần ba, vẫn vắng. Trừ nốt mười nghìn, hết tiền. Đơn chuyển cho quản lý, hạn mười giờ tối.
 > - Quản lý không duyệt. Đơn hoàn về kho, thủ kho ký biên nhận.
 >
-> Tổng tiền giao lại đúng ba mươi sáu nghìn, không vượt trần.
+> Tổng tiền giao lại đúng hai mươi nghìn, không vượt trần.
 >
 > Thêm một chi tiết: ở lần hai, nhóm cố ý tắt cổng SMS. Shipper vẫn bấm được bình thường. Tin nhắn nằm chờ trong hộp gửi, rồi được gửi bù khi có mạng lại, và không bị gửi trùng.
 
 **Câu chốt:** Khách 07 vắng ba lần: chi đúng bằng trần, và SMS lỗi không làm mất tin.
 
-**Bản 7 phút, nói nguyên đoạn này:** Kịch bản S3: Khách 07 vắng cả ba lần. Thanh cam là tiền còn lại. Lần một chưa trừ, lần hai còn mười tám nghìn, lần ba hết tiền nên chuyển quản lý, hạn mười giờ tối, rồi hoàn về kho. Tổng chi đúng bằng trần. Ở lần hai, nhóm tắt cổng SMS: shipper vẫn bấm được, tin nhắn được gửi bù sau, không trùng.
+**Bản 7 phút, nói nguyên đoạn này:** Kịch bản S3: Khách 07 vắng cả ba lần. Thanh cam là tiền còn lại. Lần một chưa trừ, lần hai còn mười nghìn, lần ba hết tiền nên chuyển quản lý, hạn mười giờ tối, rồi hoàn về kho. Tổng chi đúng bằng trần. Ở lần hai, nhóm tắt cổng SMS: shipper vẫn bấm được, tin nhắn được gửi bù sau, không trùng.
 
 **Chuyển:** Thuật toán ba lo phần còn lại: những đơn đang phải chờ.
 
@@ -262,7 +262,7 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 > - **Bảy giờ sáng**, điều phối xếp đơn vào ca Sáng. Thuật toán một thấy ca còn chỗ.
 > - **Tám giờ**, shipper tới nơi, khách vắng nhà. Thuật toán hai thấy đơn còn tiền, nên gửi link.
 > - Khách bấm link trên điện thoại, màn hình bên phải, và chọn buổi tối. Thuật toán một cho đơn vào chỗ giữ của ca Tối. Trong lúc chờ khách chọn, thuật toán ba ghi rõ đơn có người giữ và hạn hai mươi bốn giờ.
-> - **Sáu giờ tối**, shipper giao lần hai, trừ mười tám nghìn. Khách đọc mã OTP, đơn kết thúc và có bằng chứng.
+> - **Sáu giờ tối**, shipper giao lần hai, trừ mười nghìn. Khách đọc mã OTP, đơn kết thúc và có bằng chứng.
 
 **Câu chốt:** Ba thuật toán cùng chạy trên một đơn của Khách 11.
 
@@ -482,7 +482,7 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 >
 > Bài học là **giữ chỗ không tạo thêm chỗ, nó chỉ chọn ai phải chờ**. Nhóm ưu tiên khách hẹn lại, vì nếu bị đẩy sang ban ngày thì họ dễ thất bại lần nữa và tốn thêm tiền. Nhưng nhóm chọn không phẩy hai lăm chứ không phải không phẩy ba ba, vì tỷ lệ khách chọn ca Tối chưa được đo thật.
 >
-> Bảng bên phải là năm trường hợp khác đã tính sẵn: thiếu hai mươi phần trăm shipper, tỷ lệ giao lần đầu không tăng, khách không dùng link, chín mươi phần trăm khách chọn Tối, và ngân sách giảm còn mười tám nghìn. Điểm chung của cả năm trường hợp: mọi ngưỡng là tham số, quản lý đổi trên màn hình, không phải sửa code.
+> Bảng bên phải là năm trường hợp khác đã tính sẵn: thiếu hai mươi phần trăm shipper, tỷ lệ giao lần đầu không tăng, khách không dùng link, chín mươi phần trăm khách chọn Tối, và ngân sách giảm còn mười nghìn. Điểm chung của cả năm trường hợp: mọi ngưỡng là tham số, quản lý đổi trên màn hình, không phải sửa code.
 
 **Câu chốt:** Giữ chỗ không tạo thêm chỗ, chỉ chọn ai phải chờ. Mọi ngưỡng là tham số.
 
@@ -549,10 +549,10 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 | 6.000 → 8.400 | Đơn mỗi ngày, ngày thường → cao điểm (+40%) | Bảng 3.1 |
 | 140 × 2 × 30 = 8.400 | Sức chứa ngày cao điểm: shipper × ca × điểm dừng | Mục 3.3 |
 | 12%, trong đó 60% vắng nhà | Tỷ lệ thất bại lần đầu và nguyên nhân chính | Bảng 3.1 |
-| 18.000đ / 36.000đ | Chi phí L&T tự chịu cho một lần giao / trần chi phí giao lại nội bộ mỗi đơn (2 "vé"; cước shop đã gồm, GD-25) | Bảng 3.1 |
+| 10.000đ / 20.000đ | Chi phí L&T tự chịu cho một lần giao / trần chi phí giao lại nội bộ mỗi đơn (2 "vé"; cước shop đã gồm, GD-25) | Bảng 3.1 |
 | ≤ 300 m · 2 tin/đơn | Bằng chứng khi báo thất bại (GD-26) · tin báo ca và tin OTP | Mục 9.3, Bảng 3.1 |
 | 1.500 → 685 | Lượt giao lại mỗi ngày: hiện trạng → đích; 1.500 cũng là phần thiếu chỗ | Bảng 3.2 |
-| 27,0 → 17,4 triệu | Chi phí phát sinh mỗi ngày; tiết kiệm ròng 9,6 triệu | Bảng 3.2 |
+| 15,0 → 11,9 triệu | Chi phí phát sinh mỗi ngày; tiết kiệm ròng 3,1 triệu | Bảng 3.2 |
 | 128% | Nhu cầu so với sức chứa ca Tối (2.310 / 1.800), cách làm hiện nay | Bảng 3.3 |
 | 0,25 | Tỷ lệ chỗ ca Tối giữ riêng cho khách hẹn lại; demo = 1 chỗ | Mục 9.2 |
 | 300 | Đơn luôn phải chờ khi ca Tối mất 20% người, ở mọi mức giữ chỗ | Bảng 9.1 |
@@ -581,7 +581,7 @@ Mở slide 28 và trả lời theo bốn bước:
 
 > Ngày cao điểm, ca Tối thiếu khoảng bảy mươi bảy chỗ, dù đủ shipper. Các đơn đó vào hàng chờ và hệ thống nhớ khung giờ khách muốn. Khi có chỗ, chúng được ưu tiên xếp lại vào ca Tối. Quản lý có thể nâng tỷ lệ giữ chỗ trên màn hình. Nếu tình trạng kéo dài thì cân nhắc mở thêm một khung tối muộn.
 
-**Ví dụ 3. "Nếu ngân sách giao lại chỉ còn 18.000 đồng?"**
+**Ví dụ 3. "Nếu ngân sách giao lại chỉ còn 10.000 đồng?"**
 
 > Mỗi đơn chỉ còn một vé giao lại. Lượt giao lại giảm, nhưng đơn phải hoàn tăng lên khoảng hai trăm mười lăm đơn mỗi ngày, ảnh hưởng tới quan hệ với shop. Vẫn không phải sửa code: đổi ngân sách trên màn hình là chạy. Kịch bản đổi ngân sách cho thấy đơn hết vé sớm hơn một lần, và ngoại lệ chỉ được duyệt một lần.
 

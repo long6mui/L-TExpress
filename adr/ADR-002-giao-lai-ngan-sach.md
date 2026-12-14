@@ -8,14 +8,14 @@
 
 ## Bối cảnh và vấn đề
 
-Ở hiện trạng, 12% đơn thất bại ở lần đầu (GD-06), trong đó 60% do khách vắng (GD-07). Shipper quay lại theo thói quen, trung bình tới 3 lần, mà không báo trước. Vì vậy mỗi lần giao lại chỉ thành công 50% (GD-08), và chi phí giao lại tối đa lên tới 54.000đ/đơn. Ngày cao điểm tốn 27,0 triệu cho 1.500 điểm dừng giao lại. Số điểm dừng này lại đúng bằng phần thiếu hụt sức chứa (AST-01): vấn đề B đang gây ra phần lớn vấn đề A.
+Ở hiện trạng, 12% đơn thất bại ở lần đầu (GD-06), trong đó 60% do khách vắng (GD-07). Shipper quay lại theo thói quen, trung bình tới 3 lần, mà không báo trước. Vì vậy mỗi lần giao lại chỉ thành công 50% (GD-08), và chi phí giao lại tối đa lên tới 30.000đ/đơn. Ngày cao điểm tốn 15,0 triệu cho 1.500 điểm dừng giao lại. Số điểm dừng này lại đúng bằng phần thiếu hụt sức chứa (AST-01): vấn đề B đang gây ra phần lớn vấn đề A.
 
 Câu hỏi cần trả lời: **khi một lần giao thất bại, hệ thống quyết định giao lại hay hoàn bằng quy tắc nào, ai chọn thời điểm giao lại, và quy tắc đó được thay đổi ra sao?**
 
 ## Yếu tố quyết định
 
-- **Gate:** R2 / NFR-B1, tức chi phí giao lại của mỗi đơn ≤ 36.000đ, trừ ngoại lệ có người duyệt. Cả ba phương án dưới đây đều qua gate với `costPerAttempt = 18.000đ`.
-- **Ai trả (GD-25):** cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại, nên 18.000đ/lần là chi phí L&T tự chịu và 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn; lần giao thứ ba chỉ khi shop yêu cầu, phí tính cho shop. Shipper không được trả công theo lượt giao lại, và báo thất bại phải có bằng chứng (GD-26).
+- **Gate:** R2 / NFR-B1, tức chi phí giao lại của mỗi đơn ≤ 20.000đ, trừ ngoại lệ có người duyệt. Cả ba phương án dưới đây đều qua gate với `costPerAttempt = 10.000đ`.
+- **Ai trả (GD-25):** cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại, nên 10.000đ/lần là chi phí L&T tự chịu và 20.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn; lần giao thứ ba chỉ khi shop yêu cầu, phí tính cho shop. Shipper không được trả công theo lượt giao lại, và báo thất bại phải có bằng chứng (GD-26).
 - Giảm tỷ lệ thất bại của lần giao lại mới làm giảm cả chi phí (B) lẫn điểm dừng bị chiếm (A).
 - Khách vắng giờ hành chính muốn được giao buổi tối (AST-02, GD-22), nhưng ca Tối nhỏ nhất (GD-21).
 - Quản lý muốn đổi ngân sách và thời hạn mà không sửa code (PRI-02, NFR-B4).
@@ -23,7 +23,7 @@ Câu hỏi cần trả lời: **khi một lần giao thất bại, hệ thống 
 
 ## Các phương án đã xét
 
-1. **PA1. Giới hạn cố định 2 lần giao lại.** Sau mỗi lần thất bại vì vắng hoặc sai địa chỉ, nếu `attemptCount ≤ 2` thì điều phối gán lại vào ca kế tiếp còn chỗ; nếu không thì hoàn. Qua gate vì 2 × 18.000 = 36.000đ.
+1. **PA1. Giới hạn cố định 2 lần giao lại.** Sau mỗi lần thất bại vì vắng hoặc sai địa chỉ, nếu `attemptCount ≤ 2` thì điều phối gán lại vào ca kế tiếp còn chỗ; nếu không thì hoàn. Qua gate vì 2 × 10.000 = 20.000đ.
 2. **PA2. Ngân sách chi phí theo đơn, điều phối xếp lần giao lại.** Mỗi đơn có DO-BUDGET. Hệ thống trừ `costPerAttempt` mỗi lần giao lại và chỉ cho giao lại khi `limit − spent ≥ costPerAttempt`. Điều phối chọn ca giao lại và thông báo cho khách qua SMS.
 3. **PA3. Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được.** Dùng ngân sách như PA2. Ngoài ra:
    - hệ thống gửi liên kết để khách tự chọn ca, trang chỉ hiện ca còn chỗ cho đơn giao lại (AS-05, đi qua DO-LEDGER của ADR-001);
@@ -61,7 +61,7 @@ Tổng điểm chênh 0,25, dưới ngưỡng 0,3, nên theo quy tắc ở Chư�
 | Chỉ số/ngày cao điểm | PA2 (*q* = 50%) | PA3 (*q* = 20%) | Chênh |
 |---|---:|---:|---:|
 | Điểm dừng giao lại *R* | 857 | 685 | 172 điểm dừng trả lại cho sổ sức chứa |
-| Chi phí giao lại | 15,4 triệu | 12,3 triệu | 3,1 triệu |
+| Chi phí giao lại | 8,6 triệu | 6,9 triệu | 1,7 triệu |
 | Đơn phải hoàn | 101 + 571 × 0,25 ≈ 244 | 124 | 120 đơn |
 
 PA2 chỉ hơn ở độ phức tạp (TC-3). Lợi thế đó không bù được 172 điểm dừng mỗi ngày ở đúng thời điểm sức chứa thiếu nhất. Kiểm tra độ nhạy cho kết quả tương tự: khi trọng số TC-3 tăng thêm 10 điểm phần trăm, PA2 vượt PA3 0,03 điểm nhưng vẫn trong vùng hòa, nên kết luận không đổi. Muốn PA2 thắng ra khỏi vùng hòa thì trọng số TC-3 phải lên khoảng 40%, gấp đôi mức đã khóa, tức coi độ phức tạp nặng hơn mức đáp ứng yêu cầu. Nhóm không chấp nhận cách nhìn đó.
@@ -76,20 +76,20 @@ Chọn **PA3: Ngân sách + khách tự hẹn ca + bảng quyết định cấu 
 | `RC-BAD-ADDRESS` | Như `RC-ABSENT`, nhưng CSKH xác minh địa chỉ trước | Có |
 | `RC-REFUSED` | Yêu cầu hoàn ngay (G-03.3) | Không |
 
-Tham số mặc định: `costPerAttempt` 18.000đ, `retryBudget` 36.000đ, `rescheduleTimeoutH` 24, `decisionTimeoutH` 4, `rescheduleHorizonDays` 2. Mỗi đơn được duyệt ngoại lệ tối đa một lần (+18.000đ), và quyết định ghi tên người duyệt.
+Tham số mặc định: `costPerAttempt` 10.000đ, `retryBudget` 20.000đ, `rescheduleTimeoutH` 24, `decisionTimeoutH` 4, `rescheduleHorizonDays` 2. Mỗi đơn được duyệt ngoại lệ tối đa một lần (+10.000đ), và quyết định ghi tên người duyệt.
 
 ### Hệ quả
 
 - **Tốt:** Lần giao lại được đặt chỗ qua AS-05 trên cùng DO-LEDGER với đơn mới. Vì vậy B không thể "lén" chiếm sức chứa của A (R1 vẫn tuyệt đối). Khung khách chọn được giữ lại trong `preferredSlot` khi ca đầy (AST-02).
-- **Tốt:** Tiết kiệm ròng ước tính 9,6 triệu/ngày cao điểm so với hiện trạng. Chi phí giao lại giảm 14,7 triệu, chi phí tin nhắn tăng 5,0 triệu.
+- **Tốt:** Tiết kiệm ròng ước tính 3,1 triệu/ngày cao điểm so với hiện trạng. Chi phí giao lại giảm 8,2 triệu, chi phí tin nhắn tăng 5,0 triệu.
 - **Đánh đổi:** Thêm phụ thuộc vào nhà cung cấp tin nhắn (AC-EXT-02) và vào việc khách có bấm liên kết hay không. Kỳ vọng *q* = 20% (GD-15) là giả định thiết kế, chưa được đo.
 - **Đánh đổi:** CSKH có thêm việc gọi khách không phản hồi (T-03.3). Quản lý có thêm hàng chờ quyết định ngoại lệ với hạn 4h.
-- **Đánh đổi:** Ngân sách chặt hơn làm số đơn hoàn tăng khi khách khó liên lạc. Với ngân sách 18.000đ, số đơn hoàn lên khoảng 215/ngày (`assumptions.md` mục 4). Đây là đầu vào cho danh mục rủi ro.
+- **Đánh đổi:** Ngân sách chặt hơn làm số đơn hoàn tăng khi khách khó liên lạc. Với ngân sách 10.000đ, số đơn hoàn lên khoảng 215/ngày (`assumptions.md` mục 4). Đây là đầu vào cho danh mục rủi ro.
 
 ### Cách xác nhận
 
-- S3: thất bại ở lần đi giao thứ 1, 2 và 3. Sau lần thứ 3, `retrySpent = 36.000`, đơn sang `AWAITING_DECISION`; Quản lý không duyệt thì sang `RETURN_REQUESTED`, sau đó nhập kho có biên nhận.
-- S4: gọi AS-11 hạ ngân sách còn 18.000đ, chạy lại S3 và thấy đơn chờ quyết định sau lần thất bại thứ 2. Không sửa code (NFR-B4).
+- S3: thất bại ở lần đi giao thứ 1, 2 và 3. Sau lần thứ 3, `retrySpent = 20.000`, đơn sang `AWAITING_DECISION`; Quản lý không duyệt thì sang `RETURN_REQUESTED`, sau đó nhập kho có biên nhận.
+- S4: gọi AS-11 hạ ngân sách còn 10.000đ, chạy lại S3 và thấy đơn chờ quyết định sau lần thất bại thứ 2. Không sửa code (NFR-B4).
 - S5: khách hẹn ca Tối đã hết chỗ thì kết quả là `QUEUED`, không bị từ chối.
 - S6: báo thất bại thiếu vị trí hoặc chưa gọi khách bị `ERR_EVIDENCE_REQUIRED`; khách khiếu nại thì ngân sách được bù một lượt; đơn sai địa chỉ không nhận liên kết, CSKH sửa địa chỉ rồi đặt ca hộ.
 

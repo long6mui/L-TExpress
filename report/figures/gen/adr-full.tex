@@ -109,14 +109,14 @@ Chọn \textbf{PA2: Sổ đặt chỗ nguyên tử tại CSDL}, kèm ba quy tắ
 \item \textbf{Truy vết:} DRV-02, AST-01, AST-02, GOAL-02, OUT-01, PRI-02, CON-02 · R2, R4 · NFR-B1, NFR-B2, NFR-B4, NFR-AB1 · AC-05, AC-06, AS-04, AS-05, AS-06, AS-07, AS-11, DO-POLICY, DO-BUDGET · BP-03 (T-03.1, G-03.3, G-03.1, T-03.2, E-03.1, T-03.3, G-03.4, G-03.5, T-03.4, T-03.7) · S3, S4, S5, S6
 \end{itemize}
 \subsection*{Bối cảnh và vấn đề}
-Ở hiện trạng, 12\% đơn thất bại ở lần đầu (GD-06), trong đó 60\% do khách vắng (GD-07). Shipper quay lại theo thói quen, trung bình tới 3 lần, mà không báo trước. Vì vậy mỗi lần giao lại chỉ thành công 50\% (GD-08), và chi phí giao lại tối đa lên tới 54.000đ/đơn. Ngày cao điểm tốn 27,0 triệu cho 1.500 điểm dừng giao lại. Số điểm dừng này lại đúng bằng phần thiếu hụt sức chứa (AST-01): vấn đề B đang gây ra phần lớn vấn đề A.
+Ở hiện trạng, 12\% đơn thất bại ở lần đầu (GD-06), trong đó 60\% do khách vắng (GD-07). Shipper quay lại theo thói quen, trung bình tới 3 lần, mà không báo trước. Vì vậy mỗi lần giao lại chỉ thành công 50\% (GD-08), và chi phí giao lại tối đa lên tới 30.000đ/đơn. Ngày cao điểm tốn 15,0 triệu cho 1.500 điểm dừng giao lại. Số điểm dừng này lại đúng bằng phần thiếu hụt sức chứa (AST-01): vấn đề B đang gây ra phần lớn vấn đề A.
 
 Câu hỏi cần trả lời: \textbf{khi một lần giao thất bại, hệ thống quyết định giao lại hay hoàn bằng quy tắc nào, ai chọn thời điểm giao lại, và quy tắc đó được thay đổi ra sao?}
 
 \subsection*{Yếu tố quyết định}
 \begin{itemize}
-\item \textbf{Gate:} R2 / NFR-B1, tức chi phí giao lại của mỗi đơn ≤ 36.000đ, trừ ngoại lệ có người duyệt. Cả ba phương án dưới đây đều qua gate với \texttt{costPerAttempt = 18.000đ}.
-\item \textbf{Ai trả (GD-25):} cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại, nên 18.000đ/lần là chi phí L\&T tự chịu và 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn; lần giao thứ ba chỉ khi shop yêu cầu, phí tính cho shop. Shipper không được trả công theo lượt giao lại, và báo thất bại phải có bằng chứng (GD-26).
+\item \textbf{Gate:} R2 / NFR-B1, tức chi phí giao lại của mỗi đơn ≤ 20.000đ, trừ ngoại lệ có người duyệt. Cả ba phương án dưới đây đều qua gate với \texttt{costPerAttempt = 10.000đ}.
+\item \textbf{Ai trả (GD-25):} cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại, nên 10.000đ/lần là chi phí L\&T tự chịu và 20.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn; lần giao thứ ba chỉ khi shop yêu cầu, phí tính cho shop. Shipper không được trả công theo lượt giao lại, và báo thất bại phải có bằng chứng (GD-26).
 \item Giảm tỷ lệ thất bại của lần giao lại mới làm giảm cả chi phí (B) lẫn điểm dừng bị chiếm (A).
 \item Khách vắng giờ hành chính muốn được giao buổi tối (AST-02, GD-22), nhưng ca Tối nhỏ nhất (GD-21).
 \item Quản lý muốn đổi ngân sách và thời hạn mà không sửa code (PRI-02, NFR-B4).
@@ -124,7 +124,7 @@ Câu hỏi cần trả lời: \textbf{khi một lần giao thất bại, hệ th
 \end{itemize}
 \subsection*{Các phương án đã xét}
 \begin{enumerate}
-\item \textbf{PA1. Giới hạn cố định 2 lần giao lại.} Sau mỗi lần thất bại vì vắng hoặc sai địa chỉ, nếu \texttt{attemptCount ≤ 2} thì điều phối gán lại vào ca kế tiếp còn chỗ; nếu không thì hoàn. Qua gate vì 2 × 18.000 = 36.000đ.
+\item \textbf{PA1. Giới hạn cố định 2 lần giao lại.} Sau mỗi lần thất bại vì vắng hoặc sai địa chỉ, nếu \texttt{attemptCount ≤ 2} thì điều phối gán lại vào ca kế tiếp còn chỗ; nếu không thì hoàn. Qua gate vì 2 × 10.000 = 20.000đ.
 \item \textbf{PA2. Ngân sách chi phí theo đơn, điều phối xếp lần giao lại.} Mỗi đơn có DO-BUDGET. Hệ thống trừ \texttt{costPerAttempt} mỗi lần giao lại và chỉ cho giao lại khi \texttt{limit − spent ≥ costPerAttempt}. Điều phối chọn ca giao lại và thông báo cho khách qua SMS.
 \item \textbf{PA3. Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được.} Dùng ngân sách như PA2. Ngoài ra:
 \begin{itemize}
@@ -171,7 +171,7 @@ Tổng điểm chênh 0,25, dưới ngưỡng 0,3, nên theo quy tắc ở Chư�
 \textbf{Chỉ số/ngày cao điểm} & \textbf{PA2 (\emph{q} = 50\%)} & \textbf{PA3 (\emph{q} = 20\%)} & \textbf{Chênh} \\
 \midrule
 Điểm dừng giao lại \emph{R} & 857 & 685 & 172 điểm dừng trả lại cho sổ sức chứa \\
-Chi phí giao lại & 15,4 triệu & 12,3 triệu & 3,1 triệu \\
+Chi phí giao lại & 8,6 triệu & 6,9 triệu & 1,7 triệu \\
 Đơn phải hoàn & 101 + 571 × 0,25 ≈ 244 & 124 & 120 đơn \\
 \bottomrule
 \end{tabularx}\par\smallskip
@@ -190,20 +190,20 @@ Chọn \textbf{PA3: Ngân sách + khách tự hẹn ca + bảng quyết định 
 \texttt{RC-REFUSED} & Yêu cầu hoàn ngay (G-03.3) & Không \\
 \bottomrule
 \end{tabularx}\par\smallskip
-Tham số mặc định: \texttt{costPerAttempt} 18.000đ, \texttt{retryBudget} 36.000đ, \texttt{rescheduleTimeoutH} 24, \texttt{decisionTimeoutH} 4, \texttt{rescheduleHorizonDays} 2. Mỗi đơn được duyệt ngoại lệ tối đa một lần (+18.000đ), và quyết định ghi tên người duyệt.
+Tham số mặc định: \texttt{costPerAttempt} 10.000đ, \texttt{retryBudget} 20.000đ, \texttt{rescheduleTimeoutH} 24, \texttt{decisionTimeoutH} 4, \texttt{rescheduleHorizonDays} 2. Mỗi đơn được duyệt ngoại lệ tối đa một lần (+10.000đ), và quyết định ghi tên người duyệt.
 
 \subsubsection*{Hệ quả}
 \begin{itemize}
 \item \textbf{Tốt:} Lần giao lại được đặt chỗ qua AS-05 trên cùng DO-LEDGER với đơn mới. Vì vậy B không thể ``lén'' chiếm sức chứa của A (R1 vẫn tuyệt đối). Khung khách chọn được giữ lại trong \texttt{preferredSlot} khi ca đầy (AST-02).
-\item \textbf{Tốt:} Tiết kiệm ròng ước tính 9,6 triệu/ngày cao điểm so với hiện trạng. Chi phí giao lại giảm 14,7 triệu, chi phí tin nhắn tăng 5,0 triệu.
+\item \textbf{Tốt:} Tiết kiệm ròng ước tính 3,1 triệu/ngày cao điểm so với hiện trạng. Chi phí giao lại giảm 8,2 triệu, chi phí tin nhắn tăng 5,0 triệu.
 \item \textbf{Đánh đổi:} Thêm phụ thuộc vào nhà cung cấp tin nhắn (AC-EXT-02) và vào việc khách có bấm liên kết hay không. Kỳ vọng \emph{q} = 20\% (GD-15) là giả định thiết kế, chưa được đo.
 \item \textbf{Đánh đổi:} CSKH có thêm việc gọi khách không phản hồi (T-03.3). Quản lý có thêm hàng chờ quyết định ngoại lệ với hạn 4h.
-\item \textbf{Đánh đổi:} Ngân sách chặt hơn làm số đơn hoàn tăng khi khách khó liên lạc. Với ngân sách 18.000đ, số đơn hoàn lên khoảng 215/ngày (\texttt{assumptions.md} mục 4). Đây là đầu vào cho danh mục rủi ro.
+\item \textbf{Đánh đổi:} Ngân sách chặt hơn làm số đơn hoàn tăng khi khách khó liên lạc. Với ngân sách 10.000đ, số đơn hoàn lên khoảng 215/ngày (\texttt{assumptions.md} mục 4). Đây là đầu vào cho danh mục rủi ro.
 \end{itemize}
 \subsubsection*{Cách xác nhận}
 \begin{itemize}
-\item S3: thất bại ở lần đi giao thứ 1, 2 và 3. Sau lần thứ 3, \texttt{retrySpent = 36.000}, đơn sang \texttt{AWAITING\_\allowbreak{}DECISION}; Quản lý không duyệt thì sang \texttt{RETURN\_\allowbreak{}REQUESTED}, sau đó nhập kho có biên nhận.
-\item S4: gọi AS-11 hạ ngân sách còn 18.000đ, chạy lại S3 và thấy đơn chờ quyết định sau lần thất bại thứ 2. Không sửa code (NFR-B4).
+\item S3: thất bại ở lần đi giao thứ 1, 2 và 3. Sau lần thứ 3, \texttt{retrySpent = 20.000}, đơn sang \texttt{AWAITING\_\allowbreak{}DECISION}; Quản lý không duyệt thì sang \texttt{RETURN\_\allowbreak{}REQUESTED}, sau đó nhập kho có biên nhận.
+\item S4: gọi AS-11 hạ ngân sách còn 10.000đ, chạy lại S3 và thấy đơn chờ quyết định sau lần thất bại thứ 2. Không sửa code (NFR-B4).
 \item S5: khách hẹn ca Tối đã hết chỗ thì kết quả là \texttt{QUEUED}, không bị từ chối.
 \item S6: báo thất bại thiếu vị trí hoặc chưa gọi khách bị \texttt{ERR\_\allowbreak{}EVIDENCE\_\allowbreak{}REQUIRED}; khách khiếu nại thì ngân sách được bù một lượt; đơn sai địa chỉ không nhận liên kết, CSKH sửa địa chỉ rồi đặt ca hộ.
 \end{itemize}

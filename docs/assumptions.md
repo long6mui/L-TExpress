@@ -24,8 +24,8 @@
 | GD-06 | Tỷ lệ giao thành công lần đầu (FADR), hiện trạng | 88% | B | Mô hình mục 3 |
 | GD-07 | Cơ cấu lý do thất bại | Khách vắng 60%, sai địa chỉ 25%, từ chối 15% | B | RC-* |
 | GD-08 | Tỷ lệ thành công của lần giao lại, hiện trạng (không hẹn trước) | 50% | B | Mô hình mục 3 |
-| GD-09 | Chi phí một lần giao | 18.000đ: phần lương ca, xăng xe, lưu kho L&T phân bổ cho một điểm dừng (một ca 30 điểm); L&T chịu, không thu shop, không trả thêm shipper | B | DO-POLICY.costPerAttempt |
-| GD-10 | Ngân sách giao lại | 36.000đ/đơn (= 2 lần giao lại) | B | CON-02, ADR-002 |
+| GD-09 | Chi phí một lần giao | 10.000đ: phần lương ca, lưu kho, điều phối L&T phân bổ cho một điểm dừng (một ca 30 điểm ≈ 300.000đ); xe và xăng do shipper tự lo; L&T chịu, không thu shop, không trả thêm shipper | B | DO-POLICY.costPerAttempt |
+| GD-10 | Ngân sách giao lại | 20.000đ/đơn (= 2 lần giao lại) | B | CON-02, ADR-002 |
 | GD-11 | Chi phí tin nhắn SMS/Zalo OA | 300đ/tin, 2 tin/đơn: báo ca khi xếp ca, OTP khi shipper nhận hàng | B | Trade-off ADR-002 |
 | GD-12 | Thời hạn chờ khách hẹn lại | 24h, sau đó CSKH gọi thêm 24h | B | E-03.1, T-03.3 |
 | GD-13 | Hạn xử lý đơn tràn ca | Trước giờ bắt đầu ca kế tiếp | A×B | R4 |
@@ -40,7 +40,7 @@
 | GD-22 | Khung giờ khách chọn khi hẹn lại | 70% đơn hẹn lại chọn Ca Tối, vì khách vắng trong giờ hành chính | A×B | AST-02, mục 3b |
 | GD-23 | Đơn mới yêu cầu giao Tối | 15% số đơn mới (shop chọn khung tối cho khách đi làm) | A | Mục 3b |
 | GD-24 | Hạn hẹn lại | Trang hẹn lại chỉ hiện các ca trong 2 ngày kế tiếp (`rescheduleHorizonDays = 2`) | B | AS-05 |
-| GD-25 | Mô hình chi phí và trả công (như các hãng giao hàng nội địa) | Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L&T chịu, nên 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại | B | CON-02, ADR-002, R2 |
+| GD-25 | Mô hình chi phí và trả công (như các hãng giao hàng nội địa) | Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L&T chịu, nên 20.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại | B | CON-02, ADR-002, R2 |
 | GD-26 | Bằng chứng giao thất bại | Vị trí lúc báo thất bại cách địa chỉ ≤ 300 m (`evidenceRadiusM`); lý do khách vắng và sai địa chỉ phải đã gọi khách qua tổng đài ẩn số. Khách được khiếu nại "có ở nhà" một lần, đơn được bù một lượt; KPI theo dõi tỷ lệ thất bại và khiếu nại theo từng shipper | B | R3, AS-04, AS-05 |
 
 Tham số thiết kế (không phải giả định): `eveningRetryReserveRatio` mặc định = **0,25**, tức giữ 25% sức chứa ca Tối cho đơn giao lại. Giá trị này được chọn ở Chương 9 và có thể đổi qua AS-11.
@@ -73,9 +73,9 @@ Nhu cầu điểm dừng mỗi ngày = *N* + *R*. Sức chứa cao điểm = 140
 | *R*: điểm dừng giao lại/ngày | **1.500** | **685** | công thức trên |
 | Nhu cầu *N* + *R* | 9.900 | 9.085 | |
 | Thiếu hụt so với 8.400 | **1.500 (18%)** | **685 (8%)** | |
-| Chi phí giao lại/ngày | 27,0 triệu | 12,33 triệu | *R* × 18.000đ |
+| Chi phí giao lại/ngày | 15,0 triệu | 6,85 triệu | *R* × 10.000đ |
 | Chi phí tin nhắn/ngày | 0 | 5,04 triệu | 8.400 × 2 × 300đ |
-| Tổng chi phí phát sinh/ngày | **27,0 triệu** | **17,4 triệu** | 12,33 + 5,04 = 17,37, làm tròn |
+| Tổng chi phí phát sinh/ngày | **15,0 triệu** | **11,9 triệu** | 6,85 + 5,04 = 11,89, làm tròn |
 | Đơn phải hoàn/ngày | 258 | 124 | từ chối + thất bại sau lần cuối |
 
 Số đơn phải hoàn được tính như sau. Hiện trạng: 151 đơn từ chối + 857 × 0,5³ ≈ 107, tổng 258. Đích: 101 + 571 × 0,2² ≈ 23, tổng 124.
@@ -84,7 +84,7 @@ Số đơn phải hoàn được tính như sau. Hiện trạng: 151 đơn từ 
 
 Hai chỉ số dẫn xuất dùng trong bảng KPI (Chương 4 báo cáo):
 
-- chi phí giao lại tối đa/đơn ở hiện trạng = 3 lần giao lại × 18.000đ = **54.000đ**;
+- chi phí giao lại tối đa/đơn ở hiện trạng = 3 lần giao lại × 10.000đ = **30.000đ**;
 - nhu cầu/sức chứa ca Tối cao điểm ở hiện trạng = 2.310 / 1.800 ≈ **128%** (mục 3b).
 
 > **Ghi chú: phần tràn ca được hấp thụ thế nào.**
@@ -124,23 +124,23 @@ Giả định: đơn mới được gán theo lô đầu ngày, **trước** khi
 
 1. Chỗ dự phòng **không tạo thêm chỗ**. Tổng số đơn phải chờ (300) không đổi theo tỷ lệ dự phòng. Tỷ lệ này chỉ quyết định **ai phải chờ**.
 2. Chờ là cái giá khác nhau cho hai loại đơn:
-   - Một đơn giao lại bị đẩy sang ca ngày gặp lại đúng vấn đề khách vắng. Tỷ lệ thất bại quay về khoảng 50% thay vì 20%, tốn thêm 18.000đ ngân sách và đẩy đơn gần tới hoàn hàng (R2).
+   - Một đơn giao lại bị đẩy sang ca ngày gặp lại đúng vấn đề khách vắng. Tỷ lệ thất bại quay về khoảng 50% thay vì 20%, tốn thêm 10.000đ ngân sách và đẩy đơn gần tới hoàn hàng (R2).
    - Một đơn mới phải chờ chỉ bị trễ, chưa tốn ngân sách.
-   - Với 300 đơn giao lại bị đẩy (dự phòng 0): khoảng 300 × (0,5 − 0,2) = **90 lần thất bại thêm/ngày** ≈ **1,6 triệu đ/ngày**, chưa kể số đơn hoàn tăng.
+   - Với 300 đơn giao lại bị đẩy (dự phòng 0): khoảng 300 × (0,5 − 0,2) = **90 lần thất bại thêm/ngày** ≈ **0,9 triệu đ/ngày**, chưa kể số đơn hoàn tăng.
 3. Ở điều kiện bình thường của đích, ca Tối còn dư. Vấn đề chỉ lộ ra khi sức chứa bị siết, đúng tinh thần của biến thể A. Vì vậy dự phòng là **cơ chế bảo hiểm cấu hình được** (PRI-02, NFR-B4), không phải giải pháp cho mọi ngày. Mặc định 0,25 là phương án trung gian giữa 0 và *r**. Lựa chọn cuối cùng và lý do sẽ trình bày ở Chương 9.
 
 **Ba kết luận dẫn tới quyết định kiến trúc:**
 
 1. **AST-01.** Ở hiện trạng, phần thiếu hụt (1.500) **đúng bằng** khối lượng giao lại. Nói cách khác, vấn đề A ở cao điểm phần lớn do vấn đề B gây ra. Vì vậy hai biến thể được giải trong một kiến trúc: ADR-001 và ADR-002 phải dùng chung sổ sức chứa (DO-LEDGER).
 2. Ngay cả ở đích vẫn thiếu khoảng 685 điểm dừng/ngày. Phần mềm không tạo ra shipper, nên kiến trúc phải làm cho phần thiếu **hiển thị và có người chịu trách nhiệm** (R4, trạng thái `PENDING_REASSIGN`) thay vì âm thầm dồn vào ca tối. Đây là lý do có R4 và KPI "đơn tràn ca" trên AC-07.
-3. Chi phí tin nhắn (5,0 triệu) là cái giá để giảm 14,7 triệu chi phí giao lại, tức tiết kiệm ròng 9,6 triệu/ngày. Hai tin mỗi đơn (báo ca và OTP, GD-11) là chung cho PA2 và PA3 của ADR-002; riêng liên kết hẹn của PA3 chỉ thêm khoảng 0,2 triệu/ngày. Vì vậy giá tin nhắn tăng không đổi lựa chọn giữa hai phương án; điều kiện xem xét lại ADR-002 là tỷ lệ khách dùng liên kết hẹn (dưới khoảng 40%).
+3. Chi phí tin nhắn (5,0 triệu) là cái giá để giảm 8,2 triệu chi phí giao lại, tức tiết kiệm ròng 3,1 triệu/ngày. Hai tin mỗi đơn (báo ca và OTP, GD-11) là chung cho PA2 và PA3 của ADR-002; riêng liên kết hẹn của PA3 chỉ thêm khoảng 0,2 triệu/ngày. Vì vậy giá tin nhắn tăng không đổi lựa chọn giữa hai phương án; điều kiện xem xét lại ADR-002 là tỷ lệ khách dùng liên kết hẹn (dưới khoảng 40%).
 
 ## 4. Độ nhạy (dùng cho kịch bản S4 và câu hỏi đổi giả định)
 
 | Thay đổi giả định | Hệ quả theo mô hình | Phần kiến trúc phải xem lại |
 |---|---|---|
 | Sức chứa giảm 20% (thiếu shipper) | Thiếu hụt ở đích tăng từ 685 lên ~2.365 | Ngưỡng cảnh báo trên AC-07; quy tắc ưu tiên khi phân lại (T-01.4); RK về dồn ca |
-| Ngân sách giao lại còn 18.000đ (*k* = 1) | *R* còn 571, hoàn/ngày tăng lên ~215 | ADR-002: tỷ lệ hoàn tăng, ảnh hưởng quan hệ với shop |
+| Ngân sách giao lại còn 10.000đ (*k* = 1) | *R* còn 571, hoàn/ngày tăng lên ~215 | ADR-002: tỷ lệ hoàn tăng, ảnh hưởng quan hệ với shop |
 | FADR không cải thiện (vẫn 88%) | *R* = 857 × 0,96 / 0,8 ≈ 1.028; thiếu hụt ~1.028 | Giả định GD-14 sai, cần thí điểm trước khi mở rộng (PL-3) |
 | Khách không dùng liên kết hẹn (q vẫn 50%) | *R* = 571 × 0,75 / 0,5 ≈ 857 | Khối lượng việc của CSKH (T-03.3) tăng; xem lại ADR-002 |
 | 90% khách hẹn lại chọn Tối (thay vì 70%) | Cao điểm đích: giao lại muốn Tối = 617; tổng 1.877 > 1.800, thiếu 77 ngay cả khi đủ shipper | `eveningRetryReserveRatio`; cân nhắc mở thêm khung "Tối muộn" (mục 3b) |
@@ -155,4 +155,4 @@ Prototype dùng tỷ lệ thu nhỏ để demo dễ theo dõi. **Quy tắc giố
 | Ca mỗi ngày | SANG (sức chứa 5), CHIEU (5), TOI (4; với dự phòng 0,25 thì `retryReserve = 1`) |
 | Tuyến | TUY-DD (Đống Đa), TUY-HBT (Hai Bà Trưng) |
 | Đơn | DH-001 … DH-012, trong đó một số đơn có `preferredSlot = TOI` |
-| Chính sách | costPerAttempt 18.000, retryBudget 36.000, rescheduleTimeoutH 24, decisionTimeoutH 4, rescheduleHorizonDays 2, eveningRetryReserveRatio 0,25, evidenceRadiusM 300 |
+| Chính sách | costPerAttempt 10.000, retryBudget 20.000, rescheduleTimeoutH 24, decisionTimeoutH 4, rescheduleHorizonDays 2, eveningRetryReserveRatio 0,25, evidenceRadiusM 300 |

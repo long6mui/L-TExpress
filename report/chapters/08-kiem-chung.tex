@@ -22,7 +22,7 @@ Prototype là một ứng dụng Node.js không dùng thư viện ngoài, gồm 
 \end{tabularx}
 \end{table}
 
-Dữ liệu demo được \textbf{thu nhỏ nhưng giữ nguyên quy tắc}: mỗi shipper trong demo tương ứng 1 điểm dừng thay vì 30 (GD-04), nên sức chứa các ca là Sáng 5, Chiều 5, Tối 4; tỷ lệ dự phòng 0,25 cho đúng 1 chỗ giữ riêng ở ca Tối. Hai ngày 15 và 16/12/2026, hai tuyến TUY-DD và TUY-HBT, mười hai đơn DH-001 đến DH-012, chính sách mặc định 18.000đ mỗi lần giao lại và ngân sách 36.000đ (GD-09, GD-10). Đồng hồ là đồng hồ giả lập để tua tới đầu ca và kích hoạt các bộ hẹn giờ \#11, \#12, \#14 và hết ca \#16, \#17 theo thứ tự hạn.
+Dữ liệu demo được \textbf{thu nhỏ nhưng giữ nguyên quy tắc}: mỗi shipper trong demo tương ứng 1 điểm dừng thay vì 30 (GD-04), nên sức chứa các ca là Sáng 5, Chiều 5, Tối 4; tỷ lệ dự phòng 0,25 cho đúng 1 chỗ giữ riêng ở ca Tối. Hai ngày 15 và 16/12/2026, hai tuyến TUY-DD và TUY-HBT, mười hai đơn DH-001 đến DH-012, chính sách mặc định 10.000đ mỗi lần giao lại và ngân sách 20.000đ (GD-09, GD-10). Đồng hồ là đồng hồ giả lập để tua tới đầu ca và kích hoạt các bộ hẹn giờ \#11, \#12, \#14 và hết ca \#16, \#17 theo thứ tự hạn.
 
 \section{Kịch bản và kiểm thử tự động}\label{sec:proto-test}
 Mỗi kịch bản là một danh sách lời gọi HTTP kèm kết quả mong đợi, lưu trong file \code{scenarios.js} của giao diện. \textbf{Cùng một file} được nút ``Kịch bản mẫu'' trên giao diện và \code{test/api.test.js} dùng, nên điều người xem thấy trên màn hình chính là điều đã được kiểm tự động. Tám kịch bản gồm 131 bước, trong đó 17 bước cố ý gửi lệnh sai để kiểm rằng hệ thống từ chối đúng mã lỗi (Bảng~\ref{tab:ketqua}).
@@ -36,9 +36,9 @@ Mỗi kịch bản là một danh sách lời gọi HTTP kèm kết quả mong �
 \midrule
 S1 & R3, T1 & POD trống \(\to\) \code{ERR_POD_REQUIRED}; OTP sai \(\to\) \code{ERR_OTP_INVALID}; đơn đổi DH-013 chiếm chỗ ca Chiều; thiếu mã kiện \(\to\) \code{ERR_COLLECT_REQUIRED}, ảnh thay OTP bị chặn; kiện KTH-DH-001 chỉ về kho khi có biên nhận \\
 S2 & R1, R4 & SANG-15 đủ 5/5; DH-006 vào hàng chờ, chủ điều phối, hạn 13:00; gán lại \(\to\) \code{ERR_CAPACITY_FULL}; gán CHIEU-15 thành công \\
-S3 & R2, R4 & Chi phí 0 \(\to\) 18.000 \(\to\) 36.000đ; thất bại lần 3 \(\to\) \code{AWAITING_DECISION}, hạn 22:00; SMS lỗi thì tin nằm chờ outbox, phát lại không trùng; hoàn kho có biên nhận \\
+S3 & R2, R4 & Chi phí 0 \(\to\) 10.000 \(\to\) 20.000đ; thất bại lần 3 \(\to\) \code{AWAITING_DECISION}, hạn 22:00; SMS lỗi thì tin nằm chờ outbox, phát lại không trùng; hoàn kho có biên nhận \\
 S4a & R1, B4 & Đổi SANG-15 từ 5 xuống 4 shipper qua AS-11: chỉ 4 đơn vào ca, đơn thứ 5 tràn có chủ \\
-S4b & R2, B4 & Ngân sách 18.000đ: cạn sớm hơn một lần; ngoại lệ duyệt được đúng một lần (\code{ERR_EXCEPTION_USED}) \\
+S4b & R2, B4 & Ngân sách 10.000đ: cạn sớm hơn một lần; ngoại lệ duyệt được đúng một lần (\code{ERR_EXCEPTION_USED}) \\
 S4c & R1, AB1 & Dự phòng 0: DH-004 lấy chỗ cuối TOI-16, đơn hẹn lại DH-012 bị đẩy sang CHIEU-16, ghi lệch khung \\
 S5 & R1, R4, AB1 & Dự phòng 0,25: DH-012 chọn Tối đúng lúc vừa hết \(\to\) \code{QUEUED}, \code{preferredSlot} = TOI; được xếp vào TOI-16 nhờ chỗ giữ riêng \\
 S6 & R2--R4 & Báo vắng thiếu vị trí, ở xa hơn 300\,m hay chưa gọi khách \(\to\) \code{ERR_EVIDENCE_REQUIRED}; ghi hộ \(\to\) \code{ERR_NOT_ATTEMPT_OWNER}; khách khiếu nại \(\to\) bù một lượt; khách tự đặt khi địa chỉ chờ xác minh \(\to\) \code{ERR_ADDRESS_UNVERIFIED}, CSKH sửa rồi đặt hộ; hết ca, hàng về kho \(\to\) \#18 về hàng chờ \\

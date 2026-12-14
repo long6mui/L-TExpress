@@ -66,7 +66,7 @@ const SHOTS = [
     build: async () => `&token=${encodeURIComponent((await run(until('S5', /^Khách mở liên kết/))).token['DH-012'] ?? '')}`,
   },
   {
-    // S3: lần đi giao thứ 3 thất bại, ngân sách 36.000đ đã dùng hết → chờ quản lý quyết định
+    // S3: lần đi giao thứ 3 thất bại, ngân sách 20.000đ đã dùng hết → chờ quản lý quyết định
     file: 'demo-quanly.png', url: '/?tab=quanly', h: 900,
     build: async () => { await run(until('S3', /không duyệt/)); },
   },

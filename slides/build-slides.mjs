@@ -281,12 +281,12 @@ function say(s, who, pace, lines) {
   ], 'Câu hỏi: xếp đơn thế nào để không ca nào nhận quá sức?');
   card(M + 6.17, 'B', 'Biến thể B', 'Giao thất bại tốn tiền', [
     '12% đơn giao lần đầu không thành: khách vắng, sai địa chỉ, từ chối nhận.',
-    'Mỗi lần đi giao tốn 18.000đ; giao lại tối đa 36.000đ một đơn.',
+    'Mỗi lần đi giao tốn 10.000đ; giao lại tối đa 20.000đ một đơn.',
   ], 'Câu hỏi: giao lại thế nào để không vượt trần mà vẫn giao được nhiều nhất?');
   plain(s, 'điểm dừng và ca', 'một lần shipper ghé một địa chỉ là một điểm dừng. Ca Sáng 8–12 giờ, Chiều 13–17 giờ, Tối 18–21 giờ.', M, 5.6, CW, 0.65);
-  foot(s, 'Nguồn: giả định GD-02…GD-06, GD-09, GD-10 (Bảng 3.1). Tra cứu: ràng buộc CON-01 (sức chứa ca), CON-02 (trần 36.000đ).');
+  foot(s, 'Nguồn: giả định GD-02…GD-06, GD-09, GD-10 (Bảng 3.1). Tra cứu: ràng buộc CON-01 (sức chứa ca), CON-02 (trần 20.000đ).');
   say(s, 'Long', 'K', [
-    "Đề giao hai bài toán. Bài A: mỗi shipper chỉ giao được ba mươi điểm dừng một ca, ngày cao điểm đơn tăng bốn mươi phần trăm. Bài B: mười hai phần trăm đơn giao lần đầu thất bại, mỗi lần đi giao tốn mười tám nghìn, trần giao lại ba mươi sáu nghìn một đơn. Ô xanh giải thích điểm dừng và ba ca.",
+    "Đề giao hai bài toán. Bài A: mỗi shipper chỉ giao được ba mươi điểm dừng một ca, ngày cao điểm đơn tăng bốn mươi phần trăm. Bài B: mười hai phần trăm đơn giao lần đầu thất bại, mỗi lần đi giao tốn mười nghìn, trần giao lại hai mươi nghìn một đơn. Ô xanh giải thích điểm dừng và ba ca.",
   ]);
 }
 
@@ -500,12 +500,12 @@ function say(s, who, pace, lines) {
     { text: '  nếu thiếu vị trí ≤ 300 m, cuộc gọi → từ chối', options: { color: 'CBD5E1', breakLine: true } },
     { text: '  nếu lý_do = khách từ chối nhận', options: { breakLine: true } },
     { text: '      → hoàn hàng', options: { color: '93C5FD', breakLine: true } },
-    { text: '  còn_lại = 36.000 − đã_tiêu', options: { breakLine: true } },
-    { text: '  nếu còn_lại ≥ 18.000', options: { breakLine: true } },
+    { text: '  còn_lại = 20.000 − đã_tiêu', options: { breakLine: true } },
+    { text: '  nếu còn_lại ≥ 10.000', options: { breakLine: true } },
     { text: '      → gửi link hẹn lại', options: { color: '86EFAC', breakLine: true } },
     { text: '  ngược lại → chờ quản lý (4 giờ)', options: { color: 'FDBA74' } },
   ], { x: M + 0.25, y: 1.52, w: 4.9, h: 2.16, fontSize: 12, color: 'E2E8F0', fontFace: 'Courier New', valign: 'middle' });
-  T(s, 'Lần giao đầu không tính; mỗi lần giao lại trừ 18.000đ. Đây là chi phí L&T tự chịu: cước shop đã gồm 2 lần giao lại.', { x: M, y: 3.85, w: 5.3, h: 0.75, fontSize: 14 });
+  T(s, 'Lần giao đầu không tính; mỗi lần giao lại trừ 10.000đ. Đây là chi phí L&T tự chịu: cước shop đã gồm 2 lần giao lại.', { x: M, y: 3.85, w: 5.3, h: 0.75, fontSize: 14 });
   plain(s, 'vé giao lại', 'mỗi đơn có 2 "vé"; shipper không có tiền công theo lượt giao lại. Hết vé: chỉ khi shop yêu cầu và chịu phí, quản lý mới duyệt thêm; không thì hoàn, shop trả phí hoàn.', M, 4.7, 5.3, 1.1);
   // Lưu đồ
   const c = 7.85, rx = 10.25, rw = 2.48;
@@ -533,9 +533,9 @@ function say(s, who, pace, lines) {
 {
   const s = slide('Thuật toán 2 chạy thử: Khách 07 vắng nhà 3 lần trong một ngày', 2);
   const cards = [
-    ['08:00 · ca Sáng', 'Lần 1: khách vắng', 'Lần đầu chưa trừ tiền', 36000, 'Còn đủ → gửi link. Khách chọn ca Chiều.', GREEN],
-    ['13:00 · ca Chiều', 'Lần 2: vắng', 'Trừ 18.000đ', 18000, 'Còn đủ → gửi link. Khách chọn ca Tối.', GREEN],
-    ['18:00 · ca Tối', 'Lần 3: vắng', 'Trừ 18.000đ', 0, 'Hết tiền → chờ Quản lý, hạn 22:00.', ORANGE],
+    ['08:00 · ca Sáng', 'Lần 1: khách vắng', 'Lần đầu chưa trừ tiền', 20000, 'Còn đủ → gửi link. Khách chọn ca Chiều.', GREEN],
+    ['13:00 · ca Chiều', 'Lần 2: vắng', 'Trừ 10.000đ', 10000, 'Còn đủ → gửi link. Khách chọn ca Tối.', GREEN],
+    ['18:00 · ca Tối', 'Lần 3: vắng', 'Trừ 10.000đ', 0, 'Hết tiền → chờ Quản lý, hạn 22:00.', ORANGE],
     ['Trước 22:00', 'Quản lý không duyệt', '', null, 'Hoàn hàng về kho, thủ kho ký biên nhận.', SLATE],
   ];
   cards.forEach(([time, head, cost, left, out, color], i) => {
@@ -546,8 +546,8 @@ function say(s, who, pace, lines) {
     if (cost) T(s, cost, { x: x + 0.2, y: y + 0.98, w: w - 0.4, h: 0.32, fontSize: 14, color: MUTED });
     if (left !== null) {
       s.addShape(pres.shapes.RECTANGLE, { x: x + 0.2, y: y + 1.45, w: w - 0.4, h: 0.28, fill: { color: 'E2E8F0' }, line: { color: 'E2E8F0' } });
-      if (left > 0) s.addShape(pres.shapes.RECTANGLE, { x: x + 0.2, y: y + 1.45, w: (w - 0.4) * left / 36000, h: 0.28, fill: { color: ORANGE }, line: { color: ORANGE } });
-      T(s, `Còn ${left.toLocaleString('vi-VN')}đ / 36.000đ`, { x: x + 0.2, y: y + 1.78, w: w - 0.4, h: 0.32, fontSize: 13, bold: true, color: left ? INK : RED });
+      if (left > 0) s.addShape(pres.shapes.RECTANGLE, { x: x + 0.2, y: y + 1.45, w: (w - 0.4) * left / 20000, h: 0.28, fill: { color: ORANGE }, line: { color: ORANGE } });
+      T(s, `Còn ${left.toLocaleString('vi-VN')}đ / 20.000đ`, { x: x + 0.2, y: y + 1.78, w: w - 0.4, h: 0.32, fontSize: 13, bold: true, color: left ? INK : RED });
     }
     box(s, { x: x + 0.2, y: y + 2.3, w: w - 0.4, h: 1.05, fill: { color: WHITE }, line: { color } });
     T(s, out, { x: x + 0.3, y: y + 2.3, w: w - 0.6, h: 1.05, fontSize: 14, bold: true, color, valign: 'middle' });
@@ -555,12 +555,12 @@ function say(s, who, pace, lines) {
   });
   box(s, { x: M, y: 5.2, w: CW, h: 1.1, fill: { color: RED_L }, line: { color: RED_L } });
   T(s, [
-    { text: 'Tổng tiền giao lại 36.000đ: đúng trần, không vượt. ', options: { bold: true, color: RED_D } },
+    { text: 'Tổng tiền giao lại 20.000đ: đúng trần, không vượt. ', options: { bold: true, color: RED_D } },
     { text: 'Ở lần 2, cổng SMS giả lập bị tắt: lệnh của shipper vẫn chạy, tin nhắn nằm chờ trong hộp gửi và được gửi bù khi có mạng lại, không gửi trùng.' },
   ], { x: M + 0.3, y: 5.2, w: CW - 0.6, h: 1.1, fontSize: 15, valign: 'middle' });
   foot(s, 'Nguồn: kịch bản S3 trong prototype/public/scenarios.js (Bảng 8.2). Tra cứu: R2, R4, ADR-003 (hộp gửi outbox).');
   say(s, 'Thành', 'K', [
-    "Kịch bản S3: Khách 07 vắng cả ba lần. Thanh cam là tiền còn lại. Lần một chưa trừ, lần hai còn mười tám nghìn, lần ba hết tiền nên chuyển quản lý, hạn mười giờ tối, rồi hoàn về kho. Tổng chi đúng bằng trần. Ở lần hai, nhóm tắt cổng SMS: shipper vẫn bấm được, tin nhắn được gửi bù sau, không trùng.",
+    "Kịch bản S3: Khách 07 vắng cả ba lần. Thanh cam là tiền còn lại. Lần một chưa trừ, lần hai còn mười nghìn, lần ba hết tiền nên chuyển quản lý, hạn mười giờ tối, rồi hoàn về kho. Tổng chi đúng bằng trần. Ở lần hai, nhóm tắt cổng SMS: shipper vẫn bấm được, tin nhắn được gửi bù sau, không trùng.",
   ]);
 }
 
@@ -625,7 +625,7 @@ function say(s, who, pace, lines) {
     ['07:00', 'Điều phối xếp đơn Khách 11 vào ca Sáng 15/12', 'Thuật toán 1: còn chỗ → xếp', BLUE],
     ['08:00', 'Shipper tới nơi, khách vắng nhà, ghi lý do trên app', 'Thuật toán 2: còn tiền → gửi link', ORANGE],
     ['08:00', 'Khách nhận tin nhắn, bấm link, chọn Buổi tối', 'Thuật toán 1: dùng chỗ giữ của ca Tối', BLUE],
-    ['18:00', 'Shipper giao lần 2, trừ 18.000đ tiền giao lại', 'Thuật toán 2: còn 18.000đ', ORANGE],
+    ['18:00', 'Shipper giao lần 2, trừ 10.000đ tiền giao lại', 'Thuật toán 2: còn 10.000đ', ORANGE],
     ['Tối', 'Khách đọc mã OTP, đơn kết thúc có bằng chứng', 'Yêu cầu 3: có bằng chứng', GREEN],
   ];
   arrow(s, 1.35, 1.6, 1.35, 5.55, { head: false, color: 'CBD5E1', width: 2 });
@@ -724,7 +724,7 @@ function say(s, who, pace, lines) {
   T(s, 'Ba bảng dữ liệu mang ràng buộc của kiến trúc', { x: 5.85, y: 1.45, w: 6.88, h: 0.4, fontSize: 17, bold: true, color: NAVY, fontFace: 'Arial' });
   const data = [
     ['Sổ ca', 'A', 'mỗi ca: sức chứa, số chỗ đã đặt cho đơn mới và đơn giao lại, số chỗ giữ', 'giữ yêu cầu 1'],
-    ['Ngân sách giao lại', 'B', 'mỗi đơn: trần 36.000đ, đã tiêu bao nhiêu, đã được duyệt thêm chưa', 'giữ yêu cầu 2'],
+    ['Ngân sách giao lại', 'B', 'mỗi đơn: trần 20.000đ, đã tiêu bao nhiêu, đã được duyệt thêm chưa', 'giữ yêu cầu 2'],
     ['Đơn hàng', 'A×B', 'trạng thái, người đang giữ, hạn xử lý, khung giờ khách muốn', 'giữ yêu cầu 4'],
   ];
   data.forEach(([h, scope, b, r], i) => {
@@ -989,7 +989,7 @@ function say(s, who, pace, lines) {
     ['S2', 'Ngoại lệ A', 'Ca đầy: đơn thứ 6 vào hàng chờ có người giữ, hạn 13:00'],
     ['S3', 'Ngoại lệ B', 'Khách vắng 3 lần: hết ngân sách → quản lý → hoàn; SMS lỗi không mất tin'],
     ['S4a', 'Đổi giả định', 'Bớt 1 shipper ca Sáng: ca chỉ nhận 4 đơn'],
-    ['S4b', 'Đổi giả định', 'Ngân sách còn 18.000đ: hết sớm hơn một lần; ngoại lệ chỉ duyệt một lần'],
+    ['S4b', 'Đổi giả định', 'Ngân sách còn 10.000đ: hết sớm hơn một lần; ngoại lệ chỉ duyệt một lần'],
     ['S4c', 'Đổi giả định', 'Bỏ chỗ giữ ca Tối: khách hẹn lại bị đẩy sang ca Chiều'],
     ['S5', 'Va chạm A×B', 'Ca Tối vừa hết: khách hẹn lại vào hàng chờ, rồi vào chỗ giữ'],
     ['S6', 'Chống gian lận', 'Báo vắng thiếu vị trí, cuộc gọi bị chặn; khách khiếu nại được bù lượt; hết ca, hàng về kho → hàng chờ'],
@@ -1025,7 +1025,7 @@ function say(s, who, pace, lines) {
     ['Tỷ lệ giao lần đầu không tăng', 'Giao lại khoảng 1.028 lượt/ngày', 'Thí điểm trước khi mở rộng'],
     ['Khách không dùng link', 'Giao lại khoảng 857 lượt/ngày', 'CSKH gọi nhiều hơn; xem lại quyết định 2'],
     ['90% khách hẹn chọn Tối', 'Ca Tối thiếu 77 chỗ dù đủ người', 'Nâng tỷ lệ giữ chỗ trên màn Quản lý'],
-    ['Ngân sách còn 18.000đ', 'Hoàn hàng tăng lên khoảng 215 đơn/ngày', 'Ảnh hưởng quan hệ với shop; quyết định 2'],
+    ['Ngân sách còn 10.000đ', 'Hoàn hàng tăng lên khoảng 215 đơn/ngày', 'Ảnh hưởng quan hệ với shop; quyết định 2'],
   ];
   const tbl = [
     ['Nếu…', 'thì theo mô hình…', 'hệ thống xử lý'].map((t) => ({ text: t, options: { bold: true, color: WHITE, fill: { color: NAVY } } })),
