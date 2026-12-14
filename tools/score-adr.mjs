@@ -5,7 +5,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { md2tex } from './lib/md2tex.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TC = ['TC-1', 'TC-2', 'TC-3', 'TC-4', 'TC-5'];
@@ -17,33 +16,33 @@ export const ADRS = [
   {
     id: 'ADR-001', file: 'ADR-001-suc-chua-ca.md', title: 'Bảo đảm không vượt sức chứa ca',
     options: [
-      { key: 'PA1', name: 'Khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh', s: [3, 3, 4, 4, 3] },
-      { key: 'PA2', name: 'Sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger)', s: [5, 4, 5, 3, 5] },
-      { key: 'PA3', name: 'Bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng', s: [4, 3, 2, 5, 3] },
+      { key: 'PA1', name: 'Khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh', short: 'Chốt danh sách trước ca', s: [3, 3, 4, 4, 3] },
+      { key: 'PA2', name: 'Sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger)', short: 'Sổ giữ chỗ trong cơ sở dữ liệu', s: [5, 4, 5, 3, 5] },
+      { key: 'PA3', name: 'Bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng', short: 'Bộ đếm trên bộ nhớ đệm', s: [4, 3, 2, 5, 3] },
     ],
   },
   {
     id: 'ADR-002', file: 'ADR-002-giao-lai-ngan-sach.md', title: 'Chính sách giao lại có ngân sách',
     options: [
-      { key: 'PA1', name: 'Giới hạn cố định 2 lần giao lại', s: [2, 2, 5, 4, 3] },
-      { key: 'PA2', name: 'Ngân sách chi phí theo đơn, điều phối xếp lần giao lại', s: [3, 4, 4, 4, 4] },
-      { key: 'PA3', name: 'Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được', s: [5, 5, 2, 3, 4] },
+      { key: 'PA1', name: 'Giới hạn cố định 2 lần giao lại', short: 'Cứng 2 lần giao lại', s: [2, 2, 5, 4, 3] },
+      { key: 'PA2', name: 'Ngân sách chi phí theo đơn, điều phối xếp lần giao lại', short: 'Ngân sách, điều phối chọn ca', s: [3, 4, 4, 4, 4] },
+      { key: 'PA3', name: 'Ngân sách + khách tự hẹn ca + bảng quyết định cấu hình được', short: 'Ngân sách, khách tự chọn ca', s: [5, 5, 2, 3, 4] },
     ],
   },
   {
     id: 'ADR-003', file: 'ADR-003-tich-hop.md', title: 'Kiểu tích hợp giữa Điều phối, Tối ưu tuyến và Thông báo khách',
     options: [
-      { key: 'PA1', name: 'Gọi REST đồng bộ, có timeout và thử lại', s: [3, 3, 5, 2, 3] },
-      { key: 'PA2', name: 'Sự kiện bất đồng bộ qua outbox và hàng đợi', s: [5, 5, 2, 5, 4] },
-      { key: 'PA3', name: 'Quét CSDL định kỳ (polling) mỗi phút', s: [4, 3, 4, 3, 4] },
+      { key: 'PA1', name: 'Gọi REST đồng bộ, có timeout và thử lại', short: 'Gọi thẳng và chờ trả lời', s: [3, 3, 5, 2, 3] },
+      { key: 'PA2', name: 'Sự kiện bất đồng bộ qua outbox và hàng đợi', short: 'Hộp gửi đi và hàng đợi', s: [5, 5, 2, 5, 4] },
+      { key: 'PA3', name: 'Quét CSDL định kỳ (polling) mỗi phút', short: 'Quét bảng mỗi phút', s: [4, 3, 4, 3, 4] },
     ],
   },
   {
     id: 'ADR-004', file: 'ADR-004-trang-thai-nhat-ky.md', title: 'Lưu trạng thái đơn kèm nhật ký sự kiện',
     options: [
-      { key: 'PA1', name: 'CRUD, bảng audit ghi bằng trigger CSDL', s: [3, 3, 5, 4, 3] },
-      { key: 'PA2', name: 'Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao dịch', s: [5, 4, 4, 4, 5] },
-      { key: 'PA3', name: 'Event sourcing thuần, trạng thái dựng lại từ sự kiện', s: [5, 4, 2, 3, 5] },
+      { key: 'PA1', name: 'CRUD, bảng audit ghi bằng trigger CSDL', short: 'Bản ghi thường, lịch sử bằng trigger', s: [3, 3, 5, 4, 3] },
+      { key: 'PA2', name: 'Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao dịch', short: 'Trạng thái kèm nhật ký', s: [5, 4, 4, 4, 5] },
+      { key: 'PA3', name: 'Event sourcing thuần, trạng thái dựng lại từ sự kiện', short: 'Chỉ lưu sự kiện (event sourcing)', s: [5, 4, 2, 3, 5] },
     ],
   },
 ];
@@ -108,19 +107,23 @@ for (const { a, d, sens } of results) {
   for (const c of sens.cases) console.log(`   ${c.tc} ${c.d > 0 ? '+' : '-'}10: chọn ${c.winner.key}${c.tie ? ' (hòa, phân xử)' : ''}, ${d.winner.key} dẫn ${fmt(c.lead)}`);
 }
 
-// ---- Bảng LaTeX cho Chương 7 ----
+// ---- Bảng LaTeX cho chương Quyết định kiến trúc ----
+// Báo cáo gọi tiêu chí bằng tên ngắn thay cho mã TC-1..5, phương án bằng tên ngắn `short` (file ADR giữ tên đầy đủ)
+const TC_NAME = { 'TC-1': 'Đáp ứng', 'TC-2': 'Linh hoạt', 'TC-3': 'Đơn giản', 'TC-4': 'Hiệu năng', 'TC-5': 'Truy vết' };
+// Tiêu đề cột tiêu chí xếp hai dòng để cột tên phương án đủ rộng
+const twoLine = (s) => `\\textbf{\\shortstack{${s.replace(' ', '\\\\')}}}`;
 const tex = [
   '% Sinh tự động bởi tools/score-adr.mjs. Không sửa tay.',
-  '\\begin{tabularx}{\\textwidth}{l Y r r r r r r}',
+  '\\begin{tabularx}{\\textwidth}{l Y c c c c c r}',
   '\\toprule',
-  '& \\textbf{Phương án} & \\textbf{TC-1} & \\textbf{TC-2} & \\textbf{TC-3} & \\textbf{TC-4} & \\textbf{TC-5} & \\textbf{Tổng} \\\\',
+  `& \\textbf{Phương án} & ${TC.map((t) => twoLine(TC_NAME[t])).join(' & ')} & \\textbf{Tổng} \\\\`,
   '& \\textit{Trọng số} & 30\\% & 20\\% & 20\\% & 15\\% & 15\\% & \\\\',
 ];
 for (const { a, d } of results) {
   tex.push('\\midrule');
   a.options.forEach((o, k) => {
     const b = (x) => (o === d.winner ? `\\textbf{${x}}` : x);
-    tex.push(`${k === 0 ? a.id : ''} & ${b(`${o.key}. ${o.name}`)} & ${o.s.join(' & ')} & ${b(fmt(total(o.s)))} \\\\`);
+    tex.push(`${k === 0 ? a.id : ''} & ${b(`${o.key}. ${o.short}`)} & ${o.s.join(' & ')} & ${b(fmt(total(o.s)))} \\\\`);
   });
 }
 tex.push('\\bottomrule', '\\end{tabularx}');
@@ -130,7 +133,7 @@ const sensTex = [
   '\\toprule',
   '\\textbf{ADR} & \\textbf{Chọn} & \\textbf{Giữ được} & \\textbf{Trường hợp sát nhất khi đổi một trọng số \\(\\pm\\)10 điểm phần trăm} \\\\',
   '\\midrule',
-  ...results.map(({ a, d, sens }) => `${a.id} & ${d.winner.key}${d.tie ? ' (hòa, quyết theo TC-1)' : ''} & ${sens.held}/${sens.n} & ${sens.worst.tc} ${sens.worst.d > 0 ? '+' : '\\(-\\)'}10: ${d.winner.key} ${sens.worst.lead >= 0 ? 'vẫn dẫn' : 'kém'} ${fmt(Math.abs(sens.worst.lead))} điểm${sens.worst.winner !== d.winner ? `, ${sens.worst.winner.key} được chọn` : ''} \\\\`),
+  ...results.map(({ a, d, sens }) => `${a.id} & ${d.winner.key}${d.tie ? ' (hòa, quyết theo Đáp ứng)' : ''} & ${sens.held}/${sens.n} & ${TC_NAME[sens.worst.tc]} ${sens.worst.d > 0 ? '+' : '\\(-\\)'}10: ${d.winner.key} ${sens.worst.lead >= 0 ? 'vẫn dẫn' : 'kém'} ${fmt(Math.abs(sens.worst.lead))} điểm${sens.worst.winner !== d.winner ? `, ${sens.worst.winner.key} được chọn` : ''} \\\\`),
   '\\bottomrule',
   '\\end{tabularx}',
 ];
@@ -138,14 +141,5 @@ const out = path.join(ROOT, 'report/figures/gen');
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'adr-scores.tex'), tex.join('\n') + '\n', 'utf8');
 fs.writeFileSync(path.join(out, 'adr-sensitivity.tex'), sensTex.join('\n') + '\n', 'utf8');
-
-// ---- Toàn văn ADR cho Phụ lục C (sinh từ adr/*.md sau khi đã điền bảng điểm) ----
-const full = ['% Sinh tự động bởi tools/score-adr.mjs từ adr/*.md. Không sửa tay: sửa file .md rồi chạy lại.',
-  '\\begingroup\\sloppy'];
-for (const a of ADRS) {
-  const md = fs.readFileSync(path.join(ROOT, 'adr', a.file), 'utf8');
-  full.push(md2tex(md, { sectionLabel: `app:${a.id.toLowerCase().replace('-', '')}` }), '\\clearpage');
-}
-full.push('\\endgroup');
-fs.writeFileSync(path.join(out, 'adr-full.tex'), full.join('\n') + '\n', 'utf8');
-console.log('\nreport/figures/gen: adr-scores.tex, adr-sensitivity.tex, adr-full.tex');
+// Toàn văn ADR không in vào báo cáo: nộp riêng ở adr/*.md (điểm đã điền ở trên), Chương 7 tóm tắt.
+console.log('\nreport/figures/gen: adr-scores.tex, adr-sensitivity.tex');

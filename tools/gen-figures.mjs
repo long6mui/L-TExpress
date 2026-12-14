@@ -19,11 +19,17 @@ const tex = (s) => String(s)
   .replace(/([&%$#_{}])/g, '\\$1')
   .replace(/~/g, '\\textasciitilde{}')
   .replace(/\^/g, '\\textasciicircum{}');
-// Giữ mã (vd. AC-EXT-01) trên một dòng: TeX không được ngắt ở dấu gạch nối của mã
+// Hình trong báo cáo chỉ ghi tên cho dễ đọc: bỏ mã đứng đầu (vd. "AC-01 Quản lý đơn" → "Quản lý đơn") và
+// cụm ngoặc chỉ gồm mã (vd. "Hệ thống tự động (AC-05, AC-06)"). Mã vẫn nằm trong file mô hình, tra ở Phụ lục A.
+// Riêng R1–R4 giữ mã vì báo cáo dùng chúng làm tay nắm truy vết.
 const CODE = /^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*(?:\.\d+)?|R\d+)(\s|$)/;
+const ONLY_CODES = /[A-Z][A-Z0-9_]*(?:-[A-Z0-9_]+)*(?:\.\d+)*|R\d+|\.\.|,|và|từ|–|\s/g;
 const label = (s) => {
   const m = CODE.exec(s);
-  return m ? `\\mbox{${tex(m[1])}}${tex(s.slice(m[1].length))}` : tex(s);
+  if (m && /^R\d+$/.test(m[1])) return `\\mbox{${tex(m[1])}}${tex(s.slice(m[1].length))}`;
+  let rest = m ? s.slice(m[1].length).trim() : s;
+  rest = rest.replace(/\s*\(([^()]*)\)/g, (all, inner) => (inner.replace(ONLY_CODES, '') === '' ? '' : all)).trim();
+  return tex(rest || s);
 };
 const header = (src) => [
   `% Sinh tự động bởi tools/gen-figures.mjs từ ${src}. Không sửa tay: sửa tools/gen-models.mjs rồi chạy lại hai script.`,

@@ -1,19 +1,51 @@
-\chapter{Giới thiệu}\label{ch:gioithieu}
+\chapter{Giới thiệu và phương pháp}\label{ch:gioithieu}
 
 \section{Bối cảnh}
-Giao hàng chặng cuối, từ hub tới tay người nhận, là đoạn bất định nhất của chuỗi giao nhận: đơn biến động theo đợt khuyến mãi, mỗi shipper chỉ đi được một số điểm dừng mỗi ca, và người nhận không phải lúc nào cũng có mặt. Chủ đề VI yêu cầu thiết kế kiến trúc hệ thống thông tin cho phân tuyến, bằng chứng giao hàng (POD), xử lý giao thất bại và hoàn/đổi hàng. Nhóm chọn tổ chức giả định \textbf{Long Thành Express (L\&T Express)}: một hub phân loại tại Đống Đa, phục vụ ba quận đông dân Đống Đa, Hai Bà Trưng và Thanh Xuân. Đề cho phép mô phỏng dữ liệu, nên mọi con số về L\&T Express là \emph{giả định} có mã \code{GD-xx} (Mục~\ref{sec:giadinh}), kèm phần kiến trúc phải xem lại nếu giả định đổi.
+Giao hàng chặng cuối là đoạn đưa gói hàng từ kho tới tay người nhận, đoạn khó đoán nhất của chuỗi giao nhận: đơn tăng vọt ngày khuyến mãi, mỗi shipper chỉ đi được một số điểm trong ca, và người nhận không phải lúc nào cũng ở nhà. Chủ đề VI yêu cầu thiết kế hệ thống thông tin cho chia tuyến, bằng chứng giao hàng, giao thất bại và hoàn, đổi hàng. Nhóm chọn một công ty giả định, \textbf{Long Thành Express (L\&T Express)}, có một kho ở Đống Đa và giao cho ba quận Đống Đa, Hai Bà Trưng, Thanh Xuân; mọi con số về công ty là giả định của nhóm (Mục~\ref{sec:giadinh}).
 
-\section{Bài toán: hai biến thể và điểm giao nhau}
-Nhóm làm \textbf{đồng thời hai biến thể} trong một hệ thống chung:
+\section{Bài toán: hai biến thể và chỗ chúng gặp nhau}
+Nhóm làm \textbf{cùng lúc hai biến thể} của đề trong một hệ thống chung:
 \begin{itemize}
-  \item \textbf{VI-A, năng lực ca:} cao điểm đơn tăng 40\% (6.000 \(\to\) 8.400 đơn/ngày), trong khi mỗi shipper đi được 30 điểm dừng/ca và L\&T Express không tuyển được quá 140 shipper.
-  \item \textbf{VI-B, giao thất bại và chi phí:} 12\% đơn thất bại ở lần đầu, 60\% trong số đó do khách vắng; mỗi lần giao tốn khoảng 10.000đ, ngân sách giao lại tối đa 20.000đ/đơn.
+  \item \textbf{Biến thể A, giới hạn năng lực theo ca:} ngày cao điểm số đơn tăng 40\% (từ 6.000 lên 8.400 đơn/ngày). Mỗi shipper chỉ đi được 30 điểm trong một ca, và công ty không thuê được quá 140 shipper.
+  \item \textbf{Biến thể B, giao thất bại trong giới hạn chi phí:} 12\% đơn giao thất bại ở lần đầu, hơn một nửa vì khách vắng nhà. Mỗi lần đi giao tốn khoảng 10.000đ, và mỗi đơn chỉ được chi tối đa 20.000đ cho việc giao lại.
 \end{itemize}
-Phân tích ở Chương~\ref{ch:boicanh} cho thấy hai ràng buộc này \textbf{không độc lập}. Ở hiện trạng, ngày cao điểm thiếu 1.500 điểm dừng, đúng bằng khối lượng giao lại (AST-01). Ngoài ra, khách vắng giờ hành chính hẹn lại vào buổi tối, đúng ca có sức chứa nhỏ nhất (AST-02). Hai lời giải riêng sẽ tranh nhau cùng chỗ trong ca, nên tương tác \AxB{} là trục lập luận của báo cáo.
+Khi tính bằng số (Chương~\ref{ch:boicanh}), hai bài toán \textbf{dính vào nhau}: ngày cao điểm công ty thiếu khoảng 1.500 lượt giao, đúng bằng số lượt phải quay lại giao; khách vắng ban ngày lại hay hẹn giao buổi tối, đúng ca ít shipper nhất. Giải riêng thì đơn mới và đơn giao lại tranh nhau cùng một chỗ trong ca. Vì vậy chỗ hai biến thể gặp nhau, ký hiệu \textbf{\AxB}, là mạch chính của báo cáo.
 
 \section{Mục tiêu và phạm vi}
-Hệ thống đích có ba mục tiêu: GOAL-01 không giao vượt năng lực ca, đo bằng OUT-02 (0 ca bị gán vượt sức chứa); GOAL-02 giữ chi phí giao lại trong ngân sách, đo bằng OUT-01 (giao thành công lần đầu, FADR \(\ge\) 90\%); GOAL-03 mỗi đơn luôn có trạng thái, người chịu trách nhiệm và bằng chứng. Ba mục tiêu được cụ thể hóa thành bốn yêu cầu xương sống R1--R4 (Mục~\ref{sec:yeucau}).
-\textbf{Trong phạm vi:} lập kế hoạch ca có sổ sức chứa; gán đơn và phân cụm điểm dừng theo ca; giao hàng có POD; đổi hàng 1--1 có thu hồi kiện cũ; giao lại có ngân sách, khách tự hẹn lại, duyệt ngoại lệ, hoàn kho có biên nhận; bảng KPI vận hành.
-\textbf{Ngoài phạm vi:} tối ưu tuyến toàn cục (VRP có cửa sổ thời gian), GPS thời gian thực, thanh toán và COD, xác thực thật và shipper mất mạng (biến thể VI-C).
+Hệ thống mới có ba mục tiêu: (1) không ca nào phải nhận quá số đơn shipper đi kịp; (2) giữ chi phí giao lại trong ngân sách và nâng tỷ lệ giao được ngay lần đầu lên ít nhất 90\%; (3) đơn nào cũng có trạng thái rõ, có người phụ trách và có bằng chứng. Ba mục tiêu được viết thành bốn \textbf{yêu cầu xương sống} R1--R4 (Mục~\ref{sec:yeucau}); báo cáo dùng chúng để lần theo từ nhu cầu người dùng tới mô hình, quyết định và kiểm thử.
 
-Báo cáo có ba đóng góp: \textbf{(1)} mô hình định lượng tương tác \AxB; \textbf{(2)} kiến trúc kiểm ràng buộc tại một điểm: đơn mới, giao lại, đơn đổi qua cùng một phép đặt chỗ; \textbf{(3)} truy vết từ stakeholder tới kiểm thử.
+\textbf{Trong phạm vi:} lập kế hoạch ca có sổ giữ chỗ; xếp đơn vào ca và chia điểm theo quận; giao hàng có bằng chứng; đổi hàng một đổi một có thu hồi kiện cũ; giao lại trong ngân sách, cho khách tự hẹn lại, quản lý duyệt ngoại lệ, trả hàng về kho có biên nhận; bảng chỉ số cho quản lý.
+\textbf{Ngoài phạm vi:} tối ưu đường đi cho cả đội xe~\cite{toth} (nhóm chỉ gom điểm theo quận rồi đi tới điểm gần nhất), định vị GPS liên tục, thanh toán và thu hộ, đăng nhập thật, và trường hợp shipper mất mạng (biến thể C của đề).
+
+\section{Phương pháp}\label{sec:phuongphap}
+\textbf{TOGAF}~\cite{togaf} là khung phát triển kiến trúc doanh nghiệp theo một chu trình nhiều pha. Nhóm không điền mọi biểu mẫu mà dùng mỗi pha ở mức đủ để trả lời một câu hỏi thiết kế (Bảng~\ref{tab:togaf}).
+
+\begin{table}[H]
+\centering
+\caption{Các pha TOGAF được dùng và chương tương ứng}\label{tab:togaf}
+\begin{tabularx}{\textwidth}{l Y l}
+\toprule
+\textbf{Pha TOGAF} & \textbf{Câu hỏi nhóm trả lời} & \textbf{Chương} \\
+\midrule
+A. Tầm nhìn & Ai quan tâm điều gì, mục tiêu đo được, tiêu chí đánh giá & \ref{ch:boicanh}, \ref{ch:tieuchi} \\
+Quản lý yêu cầu & Yêu cầu xương sống, chức năng, chất lượng; truy vết & \ref{ch:boicanh}, \ref{ch:kiemchung} \\
+B, C, D. Nghiệp vụ, ứng dụng, hạ tầng & Hiện trạng và kiến trúc đích ở từng tầng & \ref{ch:kientruc}, \ref{ch:bpmn} \\
+E. Cơ hội và giải pháp & Chọn phương án cho từng điểm quyết định & \ref{ch:adr} \\
+F. Kế hoạch chuyển đổi & Khoảng cách, các bước chuyển đổi, điều kiện nghiệm thu & \ref{ch:roadmap} \\
+G, H. Giám sát, quản lý thay đổi & Prototype kiểm chứng; thử đổi giả định & \ref{ch:kiemchung}, \ref{ch:thaoluan} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{ArchiMate}~\cite{archimate,lankhorst} là ngôn ngữ vẽ kiến trúc theo tầng: động lực (ai cần gì, vì sao), nghiệp vụ, ứng dụng, hạ tầng và chuyển đổi. Các mũi tên chính có bốn nghĩa: \emph{hiện thực} (yêu cầu hiện thực mục tiêu), \emph{phục vụ} (dịch vụ phần mềm phục vụ một bước nghiệp vụ), \emph{truy cập} (dịch vụ đọc hoặc ghi dữ liệu) và \emph{kích hoạt} (bước này dẫn tới bước kia).
+\textbf{BPMN}~\cite{bpmn} là ký hiệu vẽ quy trình: mỗi làn là một vai trò; mỗi hộp là một bước do người hoặc hệ thống làm; hình thoi là chỗ rẽ nhánh có điều kiện; vòng tròn có đồng hồ là bộ hẹn giờ, ví dụ chờ khách trả lời trong 24 giờ.
+\textbf{ADR} (bản ghi quyết định kiến trúc)~\cite{nygard,madr} ghi bối cảnh, các phương án đã cân nhắc, lý do chọn và cái giá phải trả. Để tránh chọn theo cảm tính, nhóm thêm một \emph{điều kiện loại} dựa trên ràng buộc cứng và bộ \emph{tiêu chí có trọng số} chốt ở Chương~\ref{ch:tieuchi} trước khi nêu phương án nào~\cite{bass,iso25010}.
+
+\section{Khái niệm dùng trong báo cáo}
+\begin{description}[leftmargin=1em]
+  \item[Ca và sức chứa ca.] Ca là khung giờ giao: Sáng 8--12 giờ, Chiều 13--17 giờ, Tối 18--21 giờ. Sức chứa ca bằng số shipper trong ca nhân 30 điểm dừng. Đơn vị là \emph{điểm dừng} chứ không phải đơn, vì một lần quay lại giao cũng tốn một điểm dừng.
+  \item[Giao lại, hoàn, đổi.] Giao lại là đi giao lần nữa sau khi thất bại. Hoàn là đưa hàng về kho để trả shop. Đổi là giao kiện mới đồng thời thu hồi kiện cũ.
+  \item[Bằng chứng giao hàng.] Mã OTP 4 số nhắn riêng cho khách lúc shipper nhận hàng, khách đọc mã khi nhận; hoặc ảnh kiện tại cửa, loại này được gắn cờ để kiểm tra lại. Không chụp mặt người nhận.
+\end{description}
+
+\textbf{Giữ các sản phẩm khớp nhau.} Mô hình, sơ đồ BPMN, ADR, prototype và slide dùng chung \textbf{một từ điển tên gọi} (\code{docs/glossary.md}); trong file, mỗi phần tử có thêm một mã ngắn để công cụ kiểm tra tự động dò được. Báo cáo gọi bằng tên; bảng tra mã ở Phụ lục~\ref{app:tudien}.

@@ -60,9 +60,27 @@ Báo cáo trình bày từ hiện trạng, yêu cầu và tiêu chí đánh giá
 \toprule
 \textbf{Thành viên} & \textbf{Phụ trách chính} & \textbf{Soát chéo} \\
 \midrule
-Nguyễn Quốc Bảo Long & Chương 1--5 và 10; mô hình ArchiMate; Gap Analysis và roadmap; từ điển kiến trúc & Chương 6--9 \\
-Trần Nguyên Thành & Chương 6--9 và 11; BPMN; bộ ADR; prototype và kiểm thử; slide bảo vệ & Chương 1--5, 10 \\
+Nguyễn Quốc Bảo Long & Chương 1--5 và 10; mô hình ArchiMate; phân tích khoảng cách và lộ trình; bảng tra mã & Chương 6--9 \\
+Trần Nguyên Thành & Chương 6--9 và 11; BPMN; bốn quyết định kiến trúc; prototype và kiểm thử; slide bảo vệ & Chương 1--5, 10 \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\noindent\textit{Ghi chú:} bảng phân công là đề xuất ban đầu; nhóm cập nhật theo thực tế trước khi nộp.
+
+\section*{Chữ viết tắt và ký hiệu}
+Báo cáo gọi mọi thứ bằng tên tiếng Việt. Chỉ vài ký hiệu dưới đây được giữ vì dùng xuyên suốt; mã chi tiết của từng phần tử nằm trong các file nộp kèm và được tra ở Phụ lục~\ref{app:tudien}.
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l Y}
+\toprule
+\textbf{Ký hiệu} & \textbf{Nghĩa} \\
+\midrule
+A, B, \AxB & Biến thể A (sức chứa ca), biến thể B (giao lại có ngân sách), và chỗ hai biến thể tác động lên nhau \\
+R1--R4 & Bốn yêu cầu xương sống: không quá sức chứa ca; chi phí giao lại trong trần; mọi đơn có bằng chứng và dấu vết; mọi đơn đang chờ có người lo và có hạn \\
+S1--S6 & Sáu kịch bản kiểm chứng trên prototype (Bảng~\ref{tab:kichban}) \\
+ADR-001..004 & Bốn quyết định kiến trúc (Architecture Decision Record), mỗi quyết định có ba phương án PA1--PA3 \\
+TOGAF, ArchiMate, BPMN & Khung phương pháp kiến trúc, ngôn ngữ mô hình kiến trúc, ký pháp vẽ quy trình (Mục~\ref{sec:phuongphap}) \\
+OTP & Mã một lần 4 số nhắn riêng cho khách, khách đọc cho shipper để xác nhận đã nhận hàng \\
+API & Giao diện lập trình: địa chỉ mà giao diện hoặc hệ thống khác gọi tới để dùng một dịch vụ \\
+\bottomrule
+\end{tabularx}
+\end{table}

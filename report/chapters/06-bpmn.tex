@@ -1,109 +1,82 @@
 \chapter{Quy trình nghiệp vụ BPMN}\label{ch:bpmn}
 
-Ba quy trình BP-01..03 trên view V3 được chi tiết hóa thành ba file BPMN 2.0, mở được bằng Camunda Modeler. Chương này trình bày từng quy trình. Mục cuối đối chiếu các bước BPMN với bảng chuyển trạng thái của đơn, để chứng minh quy trình, mô hình dữ liệu và prototype nói cùng một ngôn ngữ.
+Ba quy trình trên hình nghiệp vụ đích được vẽ chi tiết thành ba sơ đồ BPMN, mở được bằng Camunda Modeler. Chương này đi qua từng quy trình, rồi đối chiếu các bước với các trạng thái của đơn để cho thấy quy trình, dữ liệu và prototype nói cùng một ngôn ngữ.
 
-\section{Quy ước chung}\label{sec:bpmn-quyuoc}
-\begin{itemize}
-\item \textbf{Pool và lane.} Mỗi file có một pool chính cho L\&T Express (ACT-LT), chia lane theo Business Role. Ngoài ra có một pool thu gọn cho bên ngoài: shop ở BPMN-01, khách ở BPMN-02 và BPMN-03. Các bước do phần mềm tự làm nằm ở lane \emph{Hệ thống tự động}, ghi kèm mã thành phần thực hiện.
-\item \textbf{Mã.} Mỗi task, gateway và sự kiện mang mã ở glossary mục 2.2 và 2.5, ví dụ T-03.1 hay G-03.1. User task và service task ghi dịch vụ ứng dụng AS-xx mà nó gọi.
-\item \textbf{Rẽ nhánh.} Mọi rẽ nhánh có điều kiện đều đi qua exclusive gateway; không task nào có quá một luồng ra. Mỗi gateway rẽ nhánh có đúng một luồng mặc định (gạch chéo trên hình); các luồng còn lại có biểu thức điều kiện.
-\end{itemize}
-Các quy ước trên được kiểm tự động bằng \code{tools/check-models.mjs} (26.940 phép kiểm, 0 lỗi). Phạm vi kiểm gồm: thông tin \emph{incoming/outgoing} hai chiều, gateway có luồng mặc định, mọi nút đều tới được từ sự kiện bắt đầu, và hình không đè nhau.
+\section{Cách đọc sơ đồ}\label{sec:bpmn-quyuoc}
+Mỗi sơ đồ có một khung lớn cho L\&T Express, chia làn theo vai trò (điều phối, shipper, thủ kho, chăm sóc khách hàng, quản lý) và một làn \emph{Hệ thống tự động} cho các bước phần mềm tự làm. Bên ngoài là khung thu gọn của shop hoặc khách. Mọi chỗ rẽ nhánh có điều kiện đều đi qua một hình thoi; mỗi hình thoi có đúng một nhánh mặc định (có gạch chéo). Các quy ước này được một công cụ kiểm tự động trên cả ba sơ đồ (26.940 phép kiểm, không lỗi): mọi bước đều tới được từ điểm bắt đầu, mọi hình thoi có nhánh mặc định, các hình không đè nhau.
 
-\section{BPMN-01: Lập kế hoạch ca và phân tuyến (A)}\label{sec:bpmn01}
-Quy trình có ba cửa vào (Hình~\ref{fig:bpmn01}):
-\begin{itemize}
-\item lô đơn mới từ shop (EV-01.1);
-\item yêu cầu đổi hàng (EV-01.2), tạo đơn đổi qua AS-13;
-\item đơn phải chờ phân lại từ BPMN-02 và BPMN-03 (EV-01.3).
-\end{itemize}
-Hai cửa đầu gộp ở M-01.1 rồi qua \textbf{T-01.2 Đặt chỗ sức chứa ca}. Đây là service task duy nhất ghi DO-LEDGER (ADR-001). Gateway G-01.1 \emph{Ca còn sức chứa?} chia hai nhánh:
-\begin{itemize}
-\item còn chỗ: đơn sang T-01.5, phân cụm và sắp điểm dừng (AS-12);
-\item hết chỗ: T-01.3 đưa đơn vào hàng chờ \code{PENDING_REASSIGN}. Đơn có người chịu trách nhiệm là điều phối viên, hạn là đầu ca kế tiếp (R4).
-\end{itemize}
+\section{Lập kế hoạch ca và chia tuyến (biến thể A)}\label{sec:bpmn01}
+Quy trình có ba cửa vào (Hình~\ref{fig:bpmn01}): lô đơn mới từ shop, yêu cầu đổi hàng, và đơn phải chờ phân lại từ hai quy trình kia. Đơn mới và đơn đổi cùng đi tới bước \textbf{Đặt chỗ sức chứa ca}, bước duy nhất được ghi vào sổ sức chứa (ADR-001). Hình thoi \emph{Ca còn sức chứa?} chia hai nhánh: còn chỗ thì đơn được gom điểm và sắp thứ tự đi; hết chỗ thì đơn vào hàng chờ, có điều phối viên phụ trách và hạn là đầu ca kế (R4).
 
-Đơn trong hàng chờ, cùng đơn vào từ EV-01.3, gộp ở M-01.2 vào user task \textbf{T-01.4 Phân lại đơn tràn ca}. Bước này quay về M-01.1, nên \emph{đi lại qua chính T-01.2}. Không có đường tắt nào để gán đơn mà bỏ qua sổ sức chứa. Đây là hình ảnh BPMN của PRI-01: dù đơn mới, đơn đổi hay đơn giao lại, tất cả đều đi qua cùng một cửa. Thứ tự ưu tiên khi phân lại (đơn gần hạn, rồi đơn giao lại, rồi đơn có \code{preferredSlot} trùng ca) do ADR-001 quyết định, AS-01 áp khi gán lô.
+Đơn trong hàng chờ và đơn từ các quy trình khác đi vào bước \textbf{Phân lại đơn tràn ca}. Bước này quay ngược về đúng bước đặt chỗ, nên \emph{không có đường tắt} nào xếp đơn vào ca mà bỏ qua sổ. Đây là hình ảnh của nguyên tắc ``kiểm tại một chỗ'': đơn mới, đơn đổi hay đơn giao lại đều qua cùng một cửa. Khi phân lại, đơn gần hạn được ưu tiên trước, rồi tới đơn giao lại, rồi tới đơn trùng khung giờ khách muốn.
 
-% BPMN-01 và BPMN-02 xếp trên--dưới trong cùng một trang dọc để giữ quỹ trang
+% Hai sơ đồ đầu xếp trên--dưới trong cùng một trang dọc để giữ quỹ trang
 \begin{figure}[tbp]
 \centering
 \modelfig{bpmn-01}{0.42\textheight}
-\caption{BPMN-01 Lập kế hoạch ca và phân tuyến}\label{fig:bpmn01}
+\caption{Quy trình lập kế hoạch ca và chia tuyến}\label{fig:bpmn01}
 \vspace{6pt}
 \modelfig{bpmn-02}{0.45\textheight}
-\caption{BPMN-02 Giao hàng và ghi POD}\label{fig:bpmn02}
+\caption{Quy trình giao hàng và ghi bằng chứng}\label{fig:bpmn02}
 \end{figure}
 
-\section{BPMN-02: Giao hàng và ghi POD}\label{sec:bpmn02}
-Shipper nhận hàng (T-02.1, AS-02) rồi đi giao (T-02.6). Hệ thống tăng \code{attemptCount}, từ lần giao thứ hai trở đi thì trừ ngân sách, và sinh OTP 4 số mà AC-06 nhắn riêng cho khách. Gateway G-02.1 \emph{Giao được không?} chia hai nhánh (Hình~\ref{fig:bpmn02}):
+\section{Giao hàng và ghi bằng chứng}\label{sec:bpmn02}
+Shipper nhận hàng rồi đi giao (Hình~\ref{fig:bpmn02}). Lúc nhận hàng, hệ thống đếm số lần giao, từ lần thứ hai thì trừ ngân sách, và sinh một mã OTP 4 số nhắn riêng cho khách. Hình thoi \emph{Giao được không?} chia hai nhánh:
 \begin{itemize}
-\item \textbf{Không giao được:} shipper ghi thất bại kèm mã lý do \code{RC-*} và bằng chứng đã tới nơi (T-02.3, AS-04, GD-26), và quy trình chuyển sang BPMN-03 (EV-02.3).
-\item \textbf{Giao được:} G-02.2 \emph{Là đơn đổi?} kiểm loại đơn. Với đơn đổi, shipper phải thu kiện cũ và quét mã (T-02.4) trước khi ghi POD (T-02.2, AS-03); đơn đổi bắt buộc OTP. Đơn thường đi thẳng tới T-02.2, ghi bằng OTP khách đọc, hoặc ảnh tại cửa (gắn cờ hậu kiểm).
-\end{itemize}
-Sau khi ghi POD, gateway G-02.3 \emph{Có kiện thu hồi?} tách đơn đổi sang lane Thủ kho để nhập kho kiện cũ (T-02.5, AS-08 \code{kind: COLLECT}). Hai sự kiện kết thúc đều là trạng thái \code{DELIVERED}:
-\begin{itemize}
-\item EV-02.2 \emph{Đơn đã giao} cho đơn thường;
-\item EV-02.4 \emph{Đơn đổi đã giao, kiện thu hồi đã nhập kho} cho đơn đổi.
+\item \textbf{Không giao được:} shipper ghi lý do và bằng chứng đã tới nơi (vị trí gần địa chỉ, đã gọi khách). Đơn chuyển sang quy trình xử lý giao thất bại.
+\item \textbf{Giao được:} nếu là đơn đổi, shipper phải thu kiện cũ và quét mã trước khi ghi bằng chứng, và bắt buộc dùng OTP. Đơn thường ghi bằng OTP khách đọc, hoặc ảnh tại cửa (gắn cờ để kiểm tra lại). Kiện cũ của đơn đổi được chuyển sang làn thủ kho để nhập kho có biên nhận.
 \end{itemize}
 
-Hết ca có hai timer biên. Chưa nhận hàng: EV-02.5 ngắt T-02.1, đơn về hàng chờ (\#16), không trừ ngân sách, nên ca quá tải (A) không thành giao thất bại (B). Đang giao chưa báo kết quả: EV-02.7 \emph{không ngắt} (viền đứt) giao đơn cho điều phối, hạn đầu ca kế (\#17); kiện có thể đã giao mà quên ghi nên không tự đánh thất bại. Điều phối đối soát với shipper (T-02.7, AS-14): hàng chưa tới khách vì lý do nội bộ và đã về kho thì G-02.4 hủy lần giao, hoàn chi phí lượt đó và đưa đơn về hàng chờ (\#18, EV-02.9), khách không mất lượt vì lỗi của L\&T; EV-02.9 (terminate) dừng cả nhánh T-02.6 còn mở; hàng đã tới khách thì shipper ghi kết quả như thường (EV-02.8).
+\textbf{Hết ca mà đơn chưa xong.} Có hai bộ hẹn giờ gắn trên khung. Nếu shipper \emph{chưa nhận hàng}, đơn về hàng chờ và không bị trừ ngân sách, vì ca quá tải (bài A) không được biến thành giao thất bại (bài B). Nếu shipper \emph{đang giao mà chưa báo kết quả}, đơn được giao cho điều phối viên đối soát, chứ không tự đánh là thất bại, vì có thể hàng đã giao mà shipper quên ghi. Khi đối soát, nếu hàng chưa tới khách vì lý do nội bộ và đã về kho, lần giao bị hủy, chi phí lần đó được hoàn và đơn về hàng chờ: khách không mất lượt vì lỗi của công ty. Nếu hàng đã tới khách, shipper ghi kết quả như thường.
 
-R3 hiện ở hai chỗ: không đường nào tới trạng thái đã giao mà không qua T-02.2, và đơn đổi không tới được T-02.2 nếu chưa qua T-02.4; prototype chặn bằng \code{ERR_POD_REQUIRED}, \code{ERR_OTP_INVALID} và \code{ERR_COLLECT_REQUIRED}.
+R3 thể hiện ở hai chỗ: không đường nào tới ``đã giao'' mà không qua bước ghi bằng chứng, và đơn đổi không tới được bước đó nếu chưa thu kiện cũ.
 
-\section{BPMN-03: Xử lý giao thất bại (B, \AxB)}\label{sec:bpmn03}
-\textbf{Đánh giá chính sách.} Quy trình nhiều quyết định nhất (Hình~\ref{fig:bpmn03}) mở đầu bằng business rule task T-03.1 \emph{Đánh giá chính sách giao lại} chạy ngay sau khi ghi thất bại, cùng giao dịch với AS-04 (ADR-003). Sau đó có hai gateway nối tiếp:
-\begin{itemize}
-\item G-03.3 \emph{Khách từ chối nhận?} tách lý do \code{RC-REFUSED} đi thẳng tới yêu cầu hoàn, không dùng ngân sách;
-\item G-03.1 \emph{Còn ngân sách giao lại?} so \code{limit - spent} với \code{costPerAttempt} (R2).
-\end{itemize}
-\textbf{Nhánh còn ngân sách.} G-03.5 tách đơn sai địa chỉ: đơn này không nhận liên kết tự hẹn, vì địa chỉ chưa đúng thì ca nào cũng thất bại lại, mà qua M-03.3 tới thẳng CSKH. Các lý do khác: T-03.2 gửi liên kết hẹn lại kèm token dùng một lần (send task, AC-06); trang hẹn chỉ hiện ca còn chỗ cho đơn giao lại. Event-based gateway E-03.1 chờ một trong hai sự kiện:
-\begin{itemize}
-\item \textbf{khách chọn ca (EV-03.2):} kết thúc ở EV-03.5 với kết quả \code{BOOKED} hoặc \code{QUEUED};
-\item \textbf{quá 24h không phản hồi (EV-03.3):} CSKH gọi khách (T-03.3). Gateway G-03.4 \emph{Khách nhận giao lại?} quyết định CSKH sửa địa chỉ nếu cần rồi đặt ca hộ (T-03.7, AS-05, EV-03.6), hay yêu cầu hoàn khi khách báo hủy hoặc ngoài vùng; quá hạn chưa liên hệ được thì timer biên EV-03.8 tự chuyển hoàn.
-\end{itemize}
+\section{Xử lý giao thất bại (biến thể B và \AxB)}\label{sec:bpmn03}
+Đây là quy trình nhiều quyết định nhất (Hình~\ref{fig:bpmn03}). Nó bắt đầu bằng bước \textbf{Đánh giá chính sách giao lại}, chạy ngay khi shipper báo thất bại. Hai câu hỏi nối tiếp: khách có \emph{từ chối nhận} không (có thì đi thẳng tới hoàn hàng, không tốn ngân sách); và \emph{còn ngân sách} cho một lần giao nữa không (R2).
 
-\textbf{Nhánh hết ngân sách.} Quản lý duyệt ngoại lệ (T-03.4, AS-06), chỉ khi shop yêu cầu giao thêm và chịu phí lần đó (GD-25); timer biên 4h (EV-03.4) chặn đơn treo quá hạn (R4). G-03.2 \emph{Duyệt ngoại lệ?} đưa đơn về gửi liên kết hẹn (qua M-03.1) hoặc tới yêu cầu hoàn. Đơn chưa khiếu nại được báo kèm liên kết; khách báo ``tôi có ở nhà'' thì message boundary EV-03.9 ngắt việc chờ duyệt, đơn được bù một lượt và đặt ca ngay (EV-03.10).
+\textbf{Còn ngân sách.} Đơn sai địa chỉ không nhận liên kết tự hẹn, vì địa chỉ chưa đúng thì ca nào cũng thất bại lại; đơn này chuyển thẳng cho chăm sóc khách hàng xác minh. Các đơn khác nhận một liên kết hẹn lại dùng một lần; trang hẹn chỉ hiện các ca còn chỗ cho đơn giao lại. Hệ thống chờ một trong hai việc: \emph{khách chọn ca} (đơn được xếp ngay, hoặc vào hàng chờ nếu ca vừa hết chỗ), hoặc \emph{quá 24 giờ không trả lời}. Khi quá 24 giờ, chăm sóc khách hàng gọi khách: khách đồng ý thì nhân viên sửa địa chỉ nếu cần và đặt ca hộ; khách hủy hoặc ở ngoài vùng thì yêu cầu hoàn; quá hạn vẫn không liên lạc được thì hệ thống tự chuyển hoàn.
 
-\begin{table}[H]
-\centering
-\caption{Chuyển trạng thái của đơn và bước BPMN tương ứng}\label{tab:chuyentrangthai}
-\let\small\footnotesize\renewcommand{\arraystretch}{1.0}% bảng dày: chữ nhỏ hơn một bậc
-\begin{tabularx}{\textwidth}{r >{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}p{2.2cm} Y l}
-\toprule
-\textbf{\#} & \textbf{Từ \(\to\) Sang} & \textbf{Bước BPMN} & \textbf{Điều kiện} & \textbf{R} \\
-\midrule
-1 & CREATED, PENDING\_REASSIGN \(\to\) ASSIGNED & T-01.2, T-01.4 & Ca còn chỗ cho loại đơn này & R1 \\
-2 & CREATED \(\to\) PENDING\_REASSIGN & T-01.3 & Ca hết chỗ; chủ = điều phối, hạn = đầu ca kế & R1, R4 \\
-3 & ASSIGNED \(\to\) OUT\_FOR\_DELIVERY & T-02.1 & Ca đang chạy; từ lần 2 trừ ngân sách; sinh OTP & R2, R3 \\
-4 & OUT\_FOR\_DELIVERY \(\to\) DELIVERED & T-02.2 & OTP khớp hoặc ảnh (hậu kiểm); đơn đổi phải OTP và mã kiện & R3 \\
-5 & OUT\_FOR\_DELIVERY \(\to\) FAILED & T-02.3 & Có mã \code{RC-*} và bằng chứng (GD-26) & R2 \\
-6 & FAILED \(\to\) AWAITING\_RESCHEDULE & T-03.1, G-03.5 & Lý do cho phép, còn ngân sách; sai địa chỉ thì chủ = CSKH & R2 \\
-7 & FAILED \(\to\) AWAITING\_DECISION & T-03.1, G-03.1 & Ngân sách không đủ; chủ = quản lý, hạn 4h & R2, R4 \\
-8 & FAILED \(\to\) RETURN\_REQUESTED & G-03.3, T-03.5 & Lý do \code{RC-REFUSED} & R2 \\
-9 & AWAITING\_RESCHEDULE \(\to\) ASSIGNED & EV-03.2, T-03.7 & Ca chọn còn chỗ (\code{BOOKED}); khiếu nại thì từ AWAITING\_DECISION & R1, R2 \\
-10 & AWAITING\_RESCHEDULE \(\to\) PENDING\_REASSIGN & EV-03.2, EV-03.9 & Ca vừa đầy hoặc khung muốn đã hết (\code{QUEUED}) & R1, R4 \\
-11 & AWAITING\_RESCHEDULE (đổi chủ) & EV-03.3, T-03.3 & Quá 24h; chủ = CSKH, hạn +24h & R4 \\
-12 & AWAITING\_RESCHEDULE \(\to\) RETURN\_REQUESTED & G-03.4, EV-03.8 & Khách hủy, ngoài vùng (CSKH); quá hạn không liên hệ được (hệ thống) & R4 \\
-13 & AWAITING\_DECISION \(\to\) AWAITING\_RESCHEDULE & G-03.2 & Duyệt ngoại lệ (1 lần, shop chịu phí) & R2, R4 \\
-14 & AWAITING\_DECISION \(\to\) RETURN\_REQUESTED & G-03.2, EV-03.4 & Không duyệt hoặc quá hạn 4h & R2, R4 \\
-15 & RETURN\_REQUESTED \(\to\) RETURNED & T-03.6 & Có số biên nhận kho & R3 \\
-16 & ASSIGNED \(\to\) PENDING\_REASSIGN & EV-02.5 & Hết ca, chưa nhận hàng & R1, R4 \\
-17 & OUT\_FOR\_DELIVERY (đổi chủ) & EV-02.7 & Hết ca, chưa báo kết quả; chủ = điều phối & R4 \\
-18 & OUT\_FOR\_DELIVERY \(\to\) PENDING\_REASSIGN & T-02.7, G-02.4 & Hàng chưa tới khách, đã về kho; hủy lượt, hoàn chi phí, báo khách & R2, R4 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\textbf{Hết ngân sách.} Quản lý có 4 giờ để quyết định. Chỉ duyệt thêm một lần giao khi shop yêu cầu và chịu phí lần đó; quá 4 giờ thì đơn tự chuyển hoàn để không treo (R4). Trong lúc chờ, nếu khách khiếu nại ``tôi có ở nhà'', việc chờ duyệt bị ngắt, đơn được bù một lượt và đặt ca ngay.
 
-\textbf{Hoàn hàng.} Năm đường tới hoàn hàng (khách từ chối, khách hủy hoặc ngoài vùng, quá hạn liên hệ, quản lý không duyệt, quá hạn 4h) gộp ở M-03.2, rồi tới service task T-03.5 \emph{Yêu cầu hoàn hàng} ở làn hệ thống (AS-07, cửa duy nhất tạo \code{RETURN_REQUESTED}; người quyết định được ghi vào nhật ký) và T-03.6 \emph{Xác nhận nhận hàng hoàn} (AS-08, cần biên nhận kho, R3).
+\textbf{Hoàn hàng.} Năm đường dẫn tới hoàn (khách từ chối; khách hủy hoặc ngoài vùng; quá hạn liên hệ; quản lý không duyệt; quá hạn 4 giờ) gộp về một bước duy nhất \emph{Yêu cầu hoàn hàng} do hệ thống làm, người quyết định được ghi vào nhật ký. Sau đó thủ kho xác nhận nhận hàng, bắt buộc có số biên nhận (R3).
 
-Điểm \AxB{} của BPMN-03 nằm ở hai đầu. Đầu vào: ngân sách quyết định đơn có được \emph{xin} thêm chỗ trong ca không. Đầu ra: EV-03.5, EV-03.6 và EV-03.10 đều dẫn về BPMN-01: đơn đã hẹn được ca thì đã giữ chỗ qua AS-05, đơn không có chỗ vào EV-01.3 kèm \code{preferredSlot} và đi lại qua T-01.2. Nhờ đó, B không thể chiếm sức chứa của A mà không qua sổ.
+Điểm \AxB{} của quy trình này nằm ở hai đầu. Đầu vào: ngân sách quyết định đơn có được \emph{xin} thêm chỗ trong ca hay không. Đầu ra: mọi nhánh hẹn lại đều quay về quy trình lập kế hoạch ca; đơn đã hẹn được ca thì đã giữ chỗ trên sổ, đơn chưa có chỗ thì vào hàng chờ và đi lại qua bước đặt chỗ. Nhờ vậy giao lại (B) không thể chiếm chỗ của đơn mới (A) mà không qua sổ.
 
 \begin{figure}[tbp]
 \centering
 \modelfig{bpmn-03}{0.75\textheight}
-\caption{BPMN-03 Xử lý giao thất bại}\label{fig:bpmn03}
+\caption{Quy trình xử lý giao thất bại}\label{fig:bpmn03}
 \end{figure}
 
 \section{Đối chiếu quy trình với trạng thái đơn}\label{sec:trangthai}
-Bảng~\ref{tab:chuyentrangthai} đặt 18 chuyển trạng thái của DO-ORDER cạnh bước BPMN gây ra chúng; mỗi dòng là một nhánh test. Trạng thái chờ có chủ và hạn ngay khi đơn vào (\#2, \#7, \#10, \#11, \#16, \#17, \#18), nên R4 đúng theo cấu trúc; hai đường vào ASSIGNED (\#1, \#9) đều ghi DO-LEDGER (R1).
+Đơn có mười trạng thái. Bảng~\ref{tab:chuyentrangthai} đặt 18 lần chuyển trạng thái cạnh bước trong sơ đồ gây ra chúng; prototype có một nhánh kiểm thử cho mỗi dòng. Mọi trạng thái ``chờ'' đều có người phụ trách và hạn ngay khi đơn bước vào, nên R4 đúng ngay từ cấu trúc; hai đường duy nhất dẫn tới ``đã xếp ca'' (dòng 1 và 9) đều phải ghi sổ sức chứa (R1).
+
+\begin{table}[H]
+\centering
+\caption{Các lần chuyển trạng thái của đơn và bước BPMN tương ứng}\label{tab:chuyentrangthai}
+\let\small\footnotesize\renewcommand{\arraystretch}{1.0}% bảng dày: chữ nhỏ hơn một bậc
+\begin{tabularx}{\textwidth}{r >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{3.3cm} Y l}
+\toprule
+\textbf{\#} & \textbf{Từ \(\to\) Sang} & \textbf{Bước trong sơ đồ} & \textbf{Điều kiện} & \textbf{} \\
+\midrule
+1 & Mới tạo, Chờ phân lại \(\to\) Đã xếp ca & Đặt chỗ; phân lại & Ca còn chỗ cho loại đơn này & R1 \\
+2 & Mới tạo \(\to\) Chờ phân lại & Đưa vào hàng chờ & Ca hết chỗ; điều phối lo, hạn đầu ca kế & R1, R4 \\
+3 & Đã xếp ca \(\to\) Đang giao & Nhận hàng & Ca đang chạy; từ lần 2 trừ ngân sách; sinh OTP & R2, R3 \\
+4 & Đang giao \(\to\) Đã giao & Ghi bằng chứng & OTP đúng hoặc ảnh (kiểm lại); đơn đổi cần OTP và kiện cũ & R3 \\
+5 & Đang giao \(\to\) Thất bại & Báo thất bại & Có lý do và bằng chứng đã tới nơi & R2 \\
+6 & Thất bại \(\to\) Chờ khách hẹn & Xét chính sách & Còn ngân sách; sai địa chỉ thì chăm sóc khách hàng lo & R2 \\
+7 & Thất bại \(\to\) Chờ quản lý & Xét chính sách & Hết ngân sách; quản lý lo, hạn 4 giờ & R2, R4 \\
+8 & Thất bại \(\to\) Chờ hoàn & Khách từ chối? & Khách từ chối nhận & R2 \\
+9 & Chờ khách hẹn \(\to\) Đã xếp ca & Khách chọn ca; đặt hộ & Ca chọn còn chỗ; nếu khiếu nại thì từ Chờ quản lý & R1, R2 \\
+10 & Chờ khách hẹn \(\to\) Chờ phân lại & Khách chọn ca & Ca vừa hết chỗ, nhớ khung khách muốn & R1, R4 \\
+11 & Chờ khách hẹn (đổi người lo) & Quá 24 giờ & Chuyển chăm sóc khách hàng, hạn thêm 24 giờ & R4 \\
+12 & Chờ khách hẹn \(\to\) Chờ hoàn & Khách nhận giao lại? & Khách hủy, ngoài vùng, hoặc quá hạn không liên lạc được & R4 \\
+13 & Chờ quản lý \(\to\) Chờ khách hẹn & Duyệt ngoại lệ? & Duyệt (một lần, shop chịu phí) & R2, R4 \\
+14 & Chờ quản lý \(\to\) Chờ hoàn & Duyệt ngoại lệ? & Không duyệt hoặc quá 4 giờ & R2, R4 \\
+15 & Chờ hoàn \(\to\) Đã hoàn & Nhận hàng hoàn & Có số biên nhận kho & R3 \\
+16 & Đã xếp ca \(\to\) Chờ phân lại & Hết ca & Hết ca mà chưa nhận hàng & R1, R4 \\
+17 & Đang giao (đổi người lo) & Hết ca & Hết ca chưa báo kết quả; điều phối lo & R4 \\
+18 & Đang giao \(\to\) Chờ phân lại & Đối soát hết ca & Hàng chưa tới khách, đã về kho; hủy lượt, hoàn chi phí & R2, R4 \\
+\bottomrule
+\end{tabularx}
+\end{table}

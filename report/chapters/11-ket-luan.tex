@@ -1,19 +1,19 @@
 \chapter{Kết luận và hướng phát triển}\label{ch:ketluan}
 
 \section{Đóng góp}
-Bài làm đề xuất kiến trúc hệ thống điều phối giao hàng nội thành cho một đơn vị giả định 3 quận, giải đồng thời biến thể A (sức chứa ca) và B (chi phí giao lại). Ba đóng góp chính:
+Bài làm đề xuất kiến trúc hệ thống điều phối giao hàng nội thành cho một công ty giả định ở 3 quận, giải cùng lúc biến thể A (sức chứa ca) và B (chi phí giao lại). Có ba đóng góp chính:
 \begin{enumerate}
-\item \textbf{Chỉ ra A và B là một vòng, và cắt vòng ở một điểm.} Mô hình năng lực cho thấy phần thiếu ngày cao điểm bằng đúng khối lượng giao lại (AST-01). Kiến trúc cho đơn giao lại đi qua cùng sổ sức chứa với đơn mới (DO-LEDGER), và biến va chạm ca Tối thành một tham số cấu hình có lập luận (\code{eveningRetryReserveRatio}, Chương~\ref{ch:thaoluan}).
-\item \textbf{Quyết định kiến trúc có thể kiểm lại.} Bốn ADR khóa tiêu chí và trọng số trước khi chấm, có gate loại, có phân tích độ nhạy và nêu rõ điều kiện xem xét lại; ADR-002 được ghi trung thực là thắng trong vùng hòa và kèm kế hoạch thí điểm để kiểm giả định GD-14, GD-15.
-\item \textbf{Nhất quán từ mô hình tới code.} Cùng một bộ mã (glossary) dùng cho ArchiMate, BPMN, ADR, API và test; mô hình được sinh và kiểm bằng script; tám kịch bản dùng chung cho giao diện và kiểm thử, 103/103 phép thử đạt; R1--R4 truy được từ mục tiêu tới màn hình demo.
+\item \textbf{Chỉ ra A và B là một vòng, và cắt vòng ở một chỗ.} Mô hình năng lực cho thấy phần thiếu ngày cao điểm bằng đúng khối lượng giao lại. Kiến trúc cho đơn giao lại giữ chỗ trên cùng sổ sức chứa với đơn mới, và biến va chạm ở ca Tối thành một tham số có lập luận (Chương~\ref{ch:thaoluan}).
+\item \textbf{Quyết định kiến trúc có thể kiểm lại.} Bốn quyết định khóa tiêu chí và trọng số trước khi chấm, có điều kiện loại, có thử độ vững và nêu rõ khi nào cần xem lại. ADR-002 được ghi trung thực là chỉ thắng trong vùng hòa, kèm kế hoạch thí điểm để kiểm các giả định của nó.
+\item \textbf{Nhất quán từ mô hình tới code.} Cùng một bảng tên gọi dùng cho ArchiMate, BPMN, quyết định kiến trúc, API và kiểm thử; mô hình được sinh và kiểm bằng script; tám kịch bản dùng chung cho giao diện và kiểm thử, 103/103 phép thử đạt; R1--R4 truy được từ mục tiêu tới màn hình demo.
 \end{enumerate}
 
 \section{Hạn chế}
-Số liệu nghiệp vụ là giả định có nguồn lập luận, chưa phải số đo; đặc biệt GD-14, GD-15 và GD-22 quyết định giá trị của ADR-002 và tỷ lệ dự phòng. NFR-A2 mới đo trong bộ nhớ, là cận dưới; chưa có phép đo trên PostgreSQL và mạng thật. Tối ưu tuyến chỉ là phân cụm theo quận và láng giềng gần nhất, đủ để minh họa AS-12 nhưng không phải bài toán định tuyến thực tế. Prototype giả lập nhà cung cấp tin nhắn, tổng đài ẩn số và định vị; vai trò gửi qua header, không có đăng nhập thật, và \code{/api/state} chỉ che số điện thoại, OTP, token chứ chưa tách dữ liệu theo vai trò.
+Số liệu nghiệp vụ là giả định có lập luận, chưa phải số đo; đặc biệt là tỷ lệ giao được lần đầu, tỷ lệ giao lại thất bại và tỷ lệ khách chọn ca Tối, ba con số quyết định giá trị của ADR-002 và mức giữ chỗ. Tốc độ xếp đơn mới đo trong bộ nhớ, là cận dưới; chưa đo trên cơ sở dữ liệu và mạng thật. Chia tuyến chỉ gom theo quận và chọn điểm gần nhất, đủ để minh họa nhưng chưa phải bài toán định tuyến thật. Prototype giả lập nhà mạng, tổng đài ẩn số và định vị; vai trò chọn bằng tab, chưa có đăng nhập thật, và dữ liệu gửi xuống trình duyệt mới che số điện thoại, OTP và liên kết chứ chưa tách hẳn theo vai trò.
 
 \section{Hướng phát triển}
 \begin{enumerate}
-\item \textbf{Định tuyến có cửa sổ thời gian kết hợp sổ động.} Giữ sổ sức chứa cho đơn phát sinh trong ngày nhưng thêm một bước cắt lô đầu ca để chạy bài toán định tuyến có cửa sổ giờ cho phần đơn đã chốt; đây cũng là lối thoát khi quy mô vượt điều kiện của ADR-001.
-\item \textbf{Chế độ ngoại tuyến cho app shipper (VI-C).} Hàng đợi lệnh trên máy, đồng bộ có giải xung đột, trong khi vẫn giữ R1 bằng cách chỉ đặt chỗ ở server.
-\item \textbf{Tích hợp Zalo OA thật và đối soát COD.} Thay cổng tin nhắn giả lập bằng Zalo OA (rẻ hơn SMS, có xác nhận đã đọc để đo RK-04), và đưa tiền thu hộ vào nhật ký sự kiện để đối soát với shop theo từng đơn.
+\item \textbf{Định tuyến có khung giờ kết hợp sổ động.} Giữ sổ sức chứa cho đơn phát sinh trong ngày, thêm một bước chốt lô đầu ca để chạy bài toán định tuyến có khung giờ cho phần đơn đã chốt; đây cũng là lối ra khi quy mô vượt điều kiện của ADR-001.
+\item \textbf{Ứng dụng shipper chạy được khi mất mạng.} Hàng đợi lệnh trên điện thoại, đồng bộ có xử lý xung đột, nhưng vẫn chỉ giữ chỗ ở máy chủ để không vi phạm R1.
+\item \textbf{Nối Zalo OA thật và đối soát tiền thu hộ.} Thay cổng tin nhắn giả lập bằng Zalo OA (rẻ hơn SMS, có xác nhận đã đọc để đo được rủi ro khách không mở liên kết), và đưa tiền thu hộ vào nhật ký để đối soát với shop theo từng đơn.
 \end{enumerate}

@@ -1,597 +1,222 @@
-% SINH TỰ ĐỘNG bởi tools/gen-appendix.mjs từ docs/glossary.md, docs/assumptions.md mục 2. Không sửa tay.
-\section*{0. Quy ước mã}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.186\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.550\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.264\dimexpr\linewidth-6\tabcolsep\relax}@{}}
-\toprule
-\textbf{Tiền tố} & \textbf{Loại} & \textbf{Ví dụ} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Tiền tố} & \textbf{Loại} & \textbf{Ví dụ} \\
-\midrule
-\endhead
-\texttt{R} & Yêu cầu xương sống, dùng để truy vết & R1 … R4 \\
-\texttt{FR-} / \texttt{NFR-} & Yêu cầu chức năng / phi chức năng & FR-03, NFR-A1 \\
-\texttt{ACT-} / \texttt{ROLE-} & Business Actor / Business Role & ROLE-DP \\
-\texttt{BP-} & Business Process, khớp 1–1 với file BPMN & BP-01 ↔ BPMN-01 \\
-\texttt{BS-} & Business Service & BS-02 \\
-\texttt{AC-} & Application Component & AC-02 \\
-\texttt{AS-} & Application Service, khớp 1–1 với endpoint API & AS-01 \\
-\texttt{DO-} & Data Object & DO-ORDER \\
-\texttt{TN-} & Technology Node / System Software & TN-03 \\
-\texttt{ADR-} & Quyết định kiến trúc & ADR-001 \\
-\texttt{PL-} / \texttt{WP-} / \texttt{GAP-} & Plateau / Work Package / Gap (Implementation \& Migration) & PL-1, WP-03, GAP-02 \\
-\texttt{RK-} & Rủi ro & RK-05 \\
-\texttt{S} & Kịch bản kiểm chứng trên prototype & S1 … S6 \\
-\texttt{RC-} & Mã lý do giao thất bại & RC-ABSENT \\
-\texttt{GD-} & Giả định (xem \texttt{assumptions.md}) & GD-10 \\
-\texttt{SH-} & Stakeholder (xem \texttt{requirements.md}) & SH-03 \\
-\texttt{TC-} & Tiêu chí chấm ADR có trọng số (mục 8) & TC-1 \\
-\texttt{BL-} & Phần tử hiện trạng PL-0 trên view Baseline (mục 2.4) & BL-01 \\
-\texttt{EV-} / \texttt{M-} & Sự kiện BPMN / cổng gộp BPMN không tên (mục 2.5) & EV-03.2, M-01.1 \\
-\texttt{SYS} & Làn ``hệ thống tự động'' trong BPMN, không phải Business Role (mục 2.5) & SYS \\
+% SINH TỰ ĐỘNG bởi tools/gen-appendix.mjs từ docs/glossary.md, docs/requirements.md, docs/assumptions.md mục 2. Không sửa tay.
+Phần chính của báo cáo gọi mọi thứ bằng tên. Các file mô hình (Archi, BPMN), bộ ADR và prototype thì đặt một mã ngắn trước tên, ví dụ \code{AS-01 Đặt chỗ sức chứa ca}. Phụ lục này giúp tra một mã ra tên (223 mã, theo nhóm). Mô tả đầy đủ của từng mã ở \code{docs/glossary.md} và \code{docs/requirements.md}.
+\subsection*{Động lực, mục tiêu, yêu cầu xương sống và ràng buộc}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+DRV-01 & Đơn tăng 40\% ở 3 quận đông dân vào cao điểm & OUT-02 & 0 ca bị gán vượt sức chứa \\
+DRV-02 & Chi phí giao lại chiếm phần lớn chi phí vượt kế hoạch & PRI-01 & Ràng buộc được kiểm tại một điểm duy nhất, không ở từng màn hình \\
+DRV-03 & Không giải thích được vì sao một đơn chưa giao & PRI-02 & Chính sách vận hành là cấu hình, không phải code \\
+AST-01 & Thiếu hụt điểm dừng ở cao điểm xấp xỉ bằng khối lượng giao lại & CON-01 & Sức chứa ca = số shipper trong ca × 30 điểm dừng \\
+AST-02 & Khách vắng giờ hành chính nên khi hẹn lại dồn vào Ca Tối, ca có sức chứa nhỏ nhất & CON-02 & Ngân sách giao lại ≤ 20.000đ/đơn \\
+GOAL-01 & Không giao vượt năng lực ca & R1 & Không vượt sức chứa ca \\
+GOAL-02 & Giữ chi phí giao lại trong ngân sách & R2 & Giao lại chỉ khi còn ngân sách \\
+GOAL-03 & Mỗi đơn có trạng thái, người chịu trách nhiệm và bằng chứng & R3 & Kết thúc đơn phải có bằng chứng \\
+OUT-01 & Tỷ lệ giao thành công lần đầu (FADR) đạt ≥ 90\% & R4 & Đơn tồn đọng có chủ và hạn xử lý \\
+\end{longtable}}
+\subsection*{Tác nhân và vai trò}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+ACT-SHOP & Người gửi (shop) & ROLE-SP & Shipper \\
+ACT-KH & Khách nhận & ROLE-KHO & Thủ kho hub \\
+ACT-LT & Đơn vị giao hàng L\&T Express & ROLE-CSKH & Chăm sóc khách hàng \\
+ROLE-DP & Điều phối viên & ROLE-QL & Quản lý vận hành \\
+\end{longtable}}
+\subsection*{Quy trình nghiệp vụ và các bước trong sơ đồ BPMN}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+BP-01 & Lập kế hoạch ca và phân tuyến & T-02.3 & Ghi giao thất bại kèm lý do và bằng chứng \\
+BP-02 & Giao hàng và ghi POD & T-02.5 & Nhập kho kiện thu hồi \\
+BP-03 & Xử lý giao thất bại & T-02.7 & Đối soát đơn hết ca với shipper \\
+T-01.1 & Nhận danh sách đơn đầu ca & G-02.4 & Hàng chưa tới khách? \\
+T-01.6 & Tạo đơn đổi theo yêu cầu shop & T-03.1 & Đánh giá chính sách giao lại \\
+T-01.2 & Đặt chỗ sức chứa ca & G-03.3 & Khách từ chối nhận? \\
+G-01.1 & Ca còn sức chứa? & G-03.1 & Còn ngân sách giao lại? \\
+T-01.3 & Đưa đơn vào hàng chờ phân lại & G-03.5 & Cần xác minh địa chỉ? \\
+T-01.4 & Phân lại đơn tràn ca & T-03.2 & Gửi liên kết hẹn lại cho khách \\
+T-01.5 & Phân cụm và sắp xếp điểm dừng theo ca & E-03.1 & Chờ khách hẹn lại \\
+T-02.1 & Nhận hàng và bắt đầu lần giao & T-03.3 & CSKH gọi khách \\
+T-02.6 & Đi tới địa chỉ khách và giao hàng & G-03.4 & Khách nhận giao lại? \\
+G-02.1 & Giao được không? & T-03.7 & CSKH cập nhật địa chỉ và đặt ca hộ \\
+G-02.2 & Là đơn đổi? & T-03.4 & Duyệt ngoại lệ ngân sách \\
+T-02.4 & Thu hồi kiện cũ và quét mã kiện thu hồi & G-03.2 & Duyệt ngoại lệ? \\
+T-02.2 & Ghi POD & T-03.5 & Yêu cầu hoàn hàng \\
+G-02.3 & Có kiện thu hồi? & T-03.6 & Xác nhận nhận hàng hoàn \\
+\end{longtable}}
+\subsection*{Dịch vụ nghiệp vụ}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+BS-01 & Giao hàng theo ca & BS-03 & Hoàn và đổi hàng \\
+BS-02 & Hẹn lại lịch giao & BS-04 & Tra cứu trạng thái đơn \\
+\end{longtable}}
+\subsection*{Phần tử hiện trạng (chỉ có ở view hiện trạng)}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+BL-01 & Chia đơn theo khu vực bằng Excel & BL-04 & Bảng tính Excel chia đơn \\
+BL-02 & Giao và báo kết quả qua Zalo & BL-05 & Nhóm Zalo shipper \\
+BL-03 & Ghi sổ tay hàng hoàn & BL-06 & Sổ tay hàng hoàn \\
+\end{longtable}}
+\subsection*{Sự kiện và cổng gộp trong sơ đồ BPMN}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+SYS & Hệ thống tự động & EV-02.9 & Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01) \\
+EV-01.1 & Nhận lô đơn từ shop & M-02.1 & – \\
+EV-01.2 & Shop yêu cầu đổi hàng & EV-03.1 & Đơn giao thất bại (từ BP-02) \\
+EV-01.3 & Đơn phải chờ phân lại (từ BP-02, BP-03) & EV-03.2 & Khách chọn ca \\
+EV-01.4 & Ca đã chốt danh sách điểm dừng & EV-03.3 & Quá 24h không phản hồi \\
+M-01.1 & – & EV-03.4 & Quá hạn 4h \\
+M-01.2 & – & EV-03.5 & Đã đặt ca hoặc vào hàng chờ (BP-01) \\
+EV-02.1 & Ca bắt đầu, đơn đã gán ca & EV-03.6 & Đã hẹn lại qua CSKH (BP-01) \\
+EV-02.2 & Đơn đã giao & EV-03.7 & Đã hoàn về kho \\
+EV-02.3 & Chuyển xử lý thất bại (BP-03) & EV-03.8 & Hết hạn, không liên hệ được \\
+EV-02.4 & Đơn đổi đã giao, kiện thu hồi đã nhập kho & EV-03.9 & Khách khiếu nại lần giao \\
+EV-02.5 & Hết ca, chưa nhận hàng & EV-03.10 & Đã hẹn lại qua khiếu nại (BP-01) \\
+EV-02.6 & Đơn về hàng chờ phân lại (BP-01) & M-03.1 & – \\
+EV-02.7 & Hết ca, chưa báo kết quả & M-03.2 & – \\
+EV-02.8 & Shipper ghi kết quả (POD hoặc thất bại) & M-03.3 & – \\
+\end{longtable}}
+\subsection*{Thành phần ứng dụng}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+AC-01 & Quản lý đơn (Order Hub) & AC-06 & Cổng thông báo khách (Notification Gateway) \\
+AC-02 & Lập kế hoạch ca (Shift Planner) & AC-07 & Bảng điều hành KPI (Ops Dashboard) \\
+AC-03 & Tối ưu tuyến (Route Optimizer) & AC-EXT-01 & Hệ thống bán hàng của shop \\
+AC-04 & Ứng dụng shipper (Courier App) & AC-EXT-02 & Nhà cung cấp SMS / Zalo OA \\
+AC-05 & Bộ chính sách giao lại (Retry Policy Engine) &  &  \\
+\end{longtable}}
+\subsection*{Dịch vụ ứng dụng (mỗi dịch vụ là một API của prototype)}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+AS-01 & Gán đơn vào ca & AS-08 & Xác nhận nhập kho (hàng hoàn hoặc kiện thu hồi) \\
+AS-02 & Bắt đầu lần giao & AS-09 & Tra cứu nhật ký đơn \\
+AS-03 & Ghi POD & AS-10 & Báo cáo KPI \\
+AS-04 & Ghi giao thất bại & AS-11 & Cấu hình chính sách vận hành \\
+AS-05 & Hẹn lại lịch giao & AS-12 & Phân cụm và sắp xếp điểm dừng theo ca \\
+AS-06 & Duyệt ngoại lệ ngân sách & AS-13 & Tạo đơn đổi \\
+AS-07 & Yêu cầu hoàn hàng & AS-14 & Đối soát đơn hết ca \\
+\end{longtable}}
+\subsection*{Đối tượng dữ liệu}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+DO-ORDER & Đơn giao & DO-COLLECT & Kiện thu hồi \\
+DO-SHIFT & Ca giao & DO-BUDGET & Ngân sách giao lại \\
+DO-LEDGER & Sổ sức chứa ca & DO-POLICY & Chính sách giao lại \\
+DO-ROUTE & Tuyến & DO-EVENT & Sự kiện đơn \\
+DO-ATTEMPT & Lần giao & DO-RECEIPT & Biên nhận kho \\
+DO-POD & Bằng chứng giao (POD) &  &  \\
+\end{longtable}}
+\subsection*{Hạ tầng}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+TN-01 & Cụm máy chủ ứng dụng (container) & TN-04 & Điện thoại Android của shipper \\
+TN-02 & CSDL quan hệ (PostgreSQL) & TN-05 & Dịch vụ SMS / Zalo OA \\
+TN-03 & Hàng đợi sự kiện (message broker) &  &  \\
+\end{longtable}}
+\subsection*{Trạng thái đơn}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+CREATED & Mới tạo & FAILED & Giao thất bại (trạng thái trung gian, hệ thống đánh giá ngay) \\
+PENDING\_\allowbreak{}REASSIGN & Chờ phân lại (tràn ca hoặc hết ca chưa giao) & AWAITING\_\allowbreak{}RESCHEDULE & Chờ khách hẹn lại \\
+ASSIGNED & Đã gán ca & AWAITING\_\allowbreak{}DECISION & Chờ quyết định ngoại lệ ngân sách \\
+OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY & Đang giao & RETURN\_\allowbreak{}REQUESTED & Chờ hoàn về kho \\
+DELIVERED & Đã giao & RETURNED & Đã hoàn về kho \\
+\end{longtable}}
+\subsection*{Lý do giao thất bại}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+RC-ABSENT & Khách vắng nhà & RC-REFUSED & Khách từ chối nhận \\
+RC-BAD-ADDRESS & Sai hoặc thiếu địa chỉ &  &  \\
+\end{longtable}}
+\subsection*{Quyết định, kịch bản kiểm chứng và rủi ro}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+ADR-001 & Bảo đảm không vượt sức chứa ca & PL-1 & Transition 1: mã đơn thống nhất, nhật ký sự kiện, POD \\
+ADR-002 & Chính sách giao lại có ngân sách & PL-2 & Transition 2: sổ sức chứa và phân tuyến theo ca \\
+ADR-003 & Kiểu tích hợp giữa Điều phối, Tối ưu tuyến và Thông báo khách & PL-3 & Target: chính sách giao lại có ngân sách, hẹn lại với khách, đổi hàng có thu hồi \\
+ADR-004 & Lưu trạng thái đơn kèm nhật ký sự kiện & RK-01 & Số shipper khai báo cho ca sai lệch với thực tế (vắng, nghỉ đột xuất) \\
+S1 & Giao thành công có POD; sau đó tạo đơn đổi, giao đơn đổi có thu hồi và nhập kho kiện cũ & RK-02 & Đơn hẹn lại dồn vào ca Tối vượt phần dự phòng \\
+S2 & Ca đầy: đơn mới vào hàng chờ phân lại; gán lại vào ca đầy bị ERR\_CAPACITY\_FULL; gán vào ca còn chỗ thành công & RK-03 & Ngân sách giao lại quá chặt làm tăng hoàn hàng và mất shop \\
+S3 & Khách vắng ở lần đi giao 1, 2 và 3 (lần đầu + 2 lần giao lại). Sau lần thứ 3, retrySpent = 20.000đ, cạn ngân sách → AWAITING\_DECISION → quản lý không duyệt → hoàn kho có biên nhận & RK-04 & Khách không mở liên kết hẹn lại trong SMS \\
+S4 & Thử thay đổi giả định: giảm sức chứa 20\%, hạ ngân sách còn 10.000đ, hoặc đổi eveningRetryReserveRatio (0 so với 0,25), rồi chạy lại S2, S3, S5 và so sánh KPI & RK-05 & Nhà cung cấp SMS / Zalo OA nghẽn hoặc lỗi kéo dài \\
+S5 & Va chạm ca Tối: khách vắng giờ hành chính → mở trang hẹn lại chỉ thấy ca còn chỗ → chọn Tối nhưng chỗ vừa hết (tranh chấp) → QUEUED, đơn vào PENDING\_REASSIGN với preferredSlot = TOI → điều phối gán vào ca Tối kế tiếp nhờ phần dự phòng & RK-06 & Điều phối viên và shipper phản kháng khi bỏ Excel và nhóm Zalo \\
+S6 & Chống gian lận và đối soát: báo thất bại thiếu bằng chứng bị chặn; khách khiếu nại ``có ở nhà'' được bù lượt; đơn hết ca chưa báo kết quả được điều phối đối soát, hàng về kho (\#18) không mất lượt; đơn sai địa chỉ do CSKH sửa rồi đặt ca hộ & RK-07 & Lộ số điện thoại hoặc ảnh trong POD \\
+PL-0 & Baseline: điều phối bằng Excel và Zalo & RK-08 & Tranh chấp khóa dòng DO-LEDGER khi gán lô đầu ca \\
+\end{longtable}}
+\subsection*{Khoảng cách cần lấp và gói công việc}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+GAP-01 & Chưa có mã đơn thống nhất và nhật ký sự kiện & GAP-06 & Chưa có đổi hàng có thu hồi và bảng KPI \\
+GAP-02 & Chưa có bằng chứng giao hàng số & WP-01 & Triển khai Quản lý đơn, nhật ký sự kiện và POD \\
+GAP-03 & Chưa có sổ sức chứa ca & WP-02 & Triển khai sổ sức chứa ca và phân tuyến theo ca \\
+GAP-04 & Chưa phân tuyến theo ca & WP-03 & Triển khai chính sách giao lại và hẹn lại với khách \\
+GAP-05 & Chưa có giao lại theo ngân sách và hẹn lại với khách & WP-04 & Triển khai đổi hàng có thu hồi và bảng KPI \\
+\end{longtable}}
+\subsection*{Tiêu chí chấm phương án}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+TC-1 & Mức đáp ứng yêu cầu xương sống R1–R4 và NFR liên quan, vượt trên mức tối thiểu của gate & TC-4 & Hiệu năng và khả năng mở rộng ở cao điểm (NFR-A2) \\
+TC-2 & Khả năng thay đổi chính sách và chịu biến động tải mà không sửa code (NFR-B4) & TC-5 & Khả năng truy vết và kiểm chứng (NFR-T1, kiểm thử được trên prototype) \\
+TC-3 & Độ phức tạp triển khai và vận hành đối với một đơn vị 3 quận, đội IT nhỏ &  &  \\
+\end{longtable}}
+\subsection*{Bên liên quan}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+SH-01 & Khách nhận & SH-05 & Thủ kho hub \\
+SH-02 & Người gửi (shop) & SH-06 & Chăm sóc khách hàng \\
+SH-03 & Điều phối viên & SH-07 & Quản lý vận hành \\
+SH-04 & Shipper & SH-08 & Ban giám đốc L\&T Express \\
+\end{longtable}}
+\subsection*{Yêu cầu chức năng}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+FR-01 & Nhận lô đơn từ hệ thống bán hàng của shop & FR-09 & Yêu cầu hoàn hàng (quản lý, CSKH kèm lý do, hoặc tự động khi quá hạn) \\
+FR-02 & Lập kế hoạch ca & FR-10 & Báo cáo KPI \\
+FR-03 & Gán đơn vào ca có đặt chỗ sức chứa & FR-11 & Quyết định ngoại lệ ngân sách cho đơn đang chờ quyết định \\
+FR-04 & Shipper nhận hàng và bắt đầu lần giao & FR-12 & Tra cứu nhật ký đầy đủ của một đơn \\
+FR-05 & Ghi POD (OTP hoặc ảnh kiện) khi giao thành công & FR-13 & Phân cụm theo khu vực và sắp xếp thứ tự điểm dừng cho các đơn đã gán vào một ca, không vượt số đơn đã đặt chỗ \\
+FR-06 & Ghi giao thất bại kèm mã lý do RC-* và bằng chứng & FR-14 & Tạo đơn đổi 1–1 cho một đơn đã giao theo yêu cầu shop \\
+FR-07 & Gửi liên kết cho khách tự chọn ca giao lại & FR-15 & Đối soát đơn hết ca chưa có kết quả \\
+FR-08 & Tự đánh giá chính sách giao lại sau mỗi lần thất bại &  &  \\
+\end{longtable}}
+\subsection*{Yêu cầu chất lượng (phi chức năng)}
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+NFR-A1 & Toàn vẹn & NFR-B4 & Khả năng thay đổi \\
+NFR-A2 & Hiệu năng & NFR-AB1 & Đúng khung hẹn \\
+NFR-A3 & Trách nhiệm & NFR-T1 & Truy vết \\
+NFR-B1 & Chi phí & NFR-AV & Sẵn sàng \\
+NFR-B2 & Hiệu quả & NFR-S1 & Riêng tư \\
+NFR-B3 & Kịp thời &  &  \\
+\end{longtable}}
+\subsection*{Giả định của nhóm}
+Đề cho phép nhóm tự nêu giả định còn thiếu nhưng phải ghi rõ. Dưới đây là đủ 26 giả định; nguồn và lý do của từng giá trị ở \code{docs/assumptions.md}.
+{\small\setstretch{1.0}
+\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{0.3\linewidth} >{\raggedright\arraybackslash}p{0.55\linewidth}@{}}
+\toprule \textbf{Mã} & \textbf{Giả định} & \textbf{Giá trị} \\ \midrule \endhead
+GD-01 & Đơn mới/ngày, ngày thường & 6.000 \\
+GD-02 & Đơn mới/ngày, cao điểm (sale, lễ) & 8.400 (+40\%) \\
+GD-03 & Ca giao & Sáng 8–12, Chiều 13–17, Tối 18–21 \\
+GD-04 & Năng lực một shipper & 30 điểm dừng/ca, 2 ca/ngày \\
+GD-05 & Số shipper & 110 ngày thường, 140 cao điểm (+30 thời vụ, đã là mức tối đa tuyển được) \\
+GD-06 & Tỷ lệ giao thành công lần đầu (FADR), hiện trạng & 88\% \\
+GD-07 & Cơ cấu lý do thất bại & Khách vắng 60\%, sai địa chỉ 25\%, từ chối 15\% \\
+GD-08 & Tỷ lệ thành công của lần giao lại, hiện trạng (không hẹn trước) & 50\% \\
+GD-09 & Chi phí một lần giao & 10.000đ: phần lương ca, lưu kho, điều phối L\&T phân bổ cho một điểm dừng (một ca 30 điểm ≈ 300.000đ); xe và xăng do shipper tự lo; L\&T chịu, không thu shop, không trả thêm shipper \\
+GD-10 & Ngân sách giao lại & 20.000đ/đơn (= 2 lần giao lại) \\
+GD-11 & Chi phí tin nhắn SMS/Zalo OA & 300đ/tin, 2 tin/đơn: báo ca khi xếp ca, OTP khi shipper nhận hàng \\
+GD-12 & Thời hạn chờ khách hẹn lại & 24h, sau đó CSKH gọi thêm 24h \\
+GD-13 & Hạn xử lý đơn tràn ca & Trước giờ bắt đầu ca kế tiếp \\
+GD-14 & Mức kỳ vọng khi có báo trước khung giờ & FADR 88\% → 92\% \\
+GD-15 & Mức kỳ vọng khi khách tự hẹn lại & Thành công lần giao lại 50\% → 80\% \\
+GD-16 & POD & OTP 4 số sinh cho từng lần giao, gửi khách khi shipper nhận hàng, kiểm khi ghi POD (sai 5 lần thì khóa); hoặc ảnh kiện tại cửa, gắn cờ hậu kiểm. Đơn đổi bắt buộc OTP. Không chụp mặt người nhận \\
+GD-17 & Độ dài một đợt cao điểm & Tối đa 2 ngày liên tiếp (flash sale, lễ), cách nhau ≥ 7 ngày \\
+GD-18 & Giữ lực lượng thời vụ sau cao điểm & 30 shipper thời vụ ở lại thêm 1 ngày sau mỗi đợt \\
+GD-19 & Hạn quyết định ngoại lệ ngân sách & 4h kể từ khi đơn vào AWAITING\_DECISION; quá hạn thì hệ thống tự yêu cầu hoàn \\
+GD-20 & Tỷ lệ đơn đổi & \textasciitilde{}1\% số đơn đã giao; mỗi đơn đổi chiếm 1 điểm dừng như đơn thường \\
+GD-21 & Phân bổ ca-người theo ca (mỗi shipper làm 2 ca) & Cao điểm: Sáng 110, Chiều 110, Tối 60 → sức chứa 3.300 / 3.300 / 1.800. Ngày thường: Sáng 90, Chiều 85, Tối 45 → 2.700 / 2.550 / 1.350. Ca Tối ít người nhận nhất \\
+GD-22 & Khung giờ khách chọn khi hẹn lại & 70\% đơn hẹn lại chọn Ca Tối, vì khách vắng trong giờ hành chính \\
+GD-23 & Đơn mới yêu cầu giao Tối & 15\% số đơn mới (shop chọn khung tối cho khách đi làm) \\
+GD-24 & Hạn hẹn lại & Trang hẹn lại chỉ hiện các ca trong 2 ngày kế tiếp (rescheduleHorizonDays = 2) \\
+GD-25 & Mô hình chi phí và trả công (như các hãng giao hàng nội địa) & Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L\&T chịu, nên 20.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại \\
+GD-26 & Bằng chứng giao thất bại & Vị trí lúc báo thất bại cách địa chỉ ≤ 300 m (evidenceRadiusM); lý do khách vắng và sai địa chỉ phải đã gọi khách qua tổng đài ẩn số. Khách được khiếu nại ``có ở nhà'' một lần, đơn được bù một lượt; KPI theo dõi tỷ lệ thất bại và khiếu nại theo từng shipper \\
 \bottomrule
 \end{longtable}}
-Phân loại phạm vi trong mọi bảng:
-
-\begin{itemize}
-\item \textbf{[A]} năng lực ca (biến thể VI-A);
-\item \textbf{[B]} giao thất bại và chi phí (biến thể VI-B);
-\item \textbf{[A×B]} chỗ hai ràng buộc gặp nhau;
-\item \textbf{[CORE]} lõi chung của chủ đề VI, gồm phân tuyến, POD, hoàn và đổi hàng.
-\end{itemize}
-Ký hiệu \textbf{CORE} được dùng thay cho ``C'' để không nhầm với biến thể VI-C (offline). VI-C nằm ngoài phạm vi của nhóm.
-
-\section*{1. Motivation}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.157\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.259\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.471\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.114\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Loại ArchiMate} & \textbf{Tên hiển thị} & \textbf{Phạm vi} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Loại ArchiMate} & \textbf{Tên hiển thị} & \textbf{Phạm vi} \\
-\midrule
-\endhead
-DRV-01 & Driver & Đơn tăng 40\% ở 3 quận đông dân vào cao điểm & A \\
-DRV-02 & Driver & Chi phí giao lại chiếm phần lớn chi phí vượt kế hoạch & B \\
-DRV-03 & Driver & Không giải thích được vì sao một đơn chưa giao & CORE \\
-AST-01 & Assessment & Thiếu hụt điểm dừng ở cao điểm xấp xỉ bằng khối lượng giao lại & A×B \\
-AST-02 & Assessment & Khách vắng giờ hành chính nên khi hẹn lại dồn vào Ca Tối, ca có sức chứa nhỏ nhất & A×B \\
-GOAL-01 & Goal & Không giao vượt năng lực ca & A \\
-GOAL-02 & Goal & Giữ chi phí giao lại trong ngân sách & B \\
-GOAL-03 & Goal & Mỗi đơn có trạng thái, người chịu trách nhiệm và bằng chứng & CORE \\
-OUT-01 & Outcome & Tỷ lệ giao thành công lần đầu (FADR) đạt ≥ 90\% & B \\
-OUT-02 & Outcome & 0 ca bị gán vượt sức chứa & A \\
-PRI-01 & Principle & Ràng buộc được kiểm tại một điểm duy nhất, không ở từng màn hình & CORE \\
-PRI-02 & Principle & Chính sách vận hành là cấu hình, không phải code & B \\
-CON-01 & Constraint & Sức chứa ca = số shipper trong ca × 30 điểm dừng & A \\
-CON-02 & Constraint & Ngân sách giao lại ≤ 20.000đ/đơn & B \\
-R1 & Requirement & Không vượt sức chứa ca & A \\
-R2 & Requirement & Giao lại chỉ khi còn ngân sách & B \\
-R3 & Requirement & Kết thúc đơn phải có bằng chứng & CORE \\
-R4 & Requirement & Đơn tồn đọng có chủ và hạn xử lý & A×B \\
-\bottomrule
-\end{longtable}}
-Phát biểu đầy đủ của R1–R4 và các NFR nằm ở \texttt{requirements.md}; bảng trên chỉ giữ tên ngắn dùng trên sơ đồ. Stakeholder SH-01..08 trên view Motivation lấy tên từ cột ``Stakeholder'' của \texttt{requirements.md}.
-
-Quan hệ trên view Motivation:
-
-\begin{itemize}
-\item Stakeholder \emph{association} Driver;
-\item Driver \emph{association} Assessment;
-\item Assessment và DRV-03 \emph{influence} Goal;
-\item Outcome \emph{realize} Goal;
-\item Requirement \emph{realize} Outcome (R1 → OUT-02, R2 → OUT-01) hoặc Goal (R3 → GOAL-03; R4 → GOAL-01 và GOAL-03, vì đơn tràn có chủ và hạn vừa giữ ca không vượt tải vừa giữ đơn không rơi);
-\item Principle và Constraint \emph{influence} Requirement.
-\end{itemize}
-View V7 (Truy vết xuyên tầng) nối Motivation, Business và Application trên cùng một hình:
-
-\begin{itemize}
-\item quy trình \emph{realize} yêu cầu theo hàng BPMN của bảng truy vết (\texttt{traceability.md}, Bảng 8.4 báo cáo): BP-01 → R1, R3, R4; BP-02 → R3, R4; BP-03 → R2, R3, R4;
-\item Application Service \emph{serve} quy trình có task dùng dịch vụ đó (cột AS ở mục 2.5). AS-09, AS-10, AS-11 không gắn với task nào (tra cứu, KPI, cấu hình) nên không có trên V7.
-\end{itemize}
-\section*{2. Business layer}
-\subsection*{2.1 Actor và Role}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.167\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.166\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.189\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.234\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.244\dimexpr\linewidth-10\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Loại} & \textbf{Tên hiển thị} & \textbf{Mã kỹ thuật (prototype)} & \textbf{Ghi chú} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Loại} & \textbf{Tên hiển thị} & \textbf{Mã kỹ thuật (prototype)} & \textbf{Ghi chú} \\
-\midrule
-\endhead
-ACT-SHOP & Business Actor & Người gửi (shop) & – & Bên ngoài; tạo đơn và yêu cầu đổi hàng \\
-ACT-KH & Business Actor & Khách nhận & \texttt{customer} & Bên ngoài \\
-ACT-LT & Business Actor & Đơn vị giao hàng L\&T Express & – & Tổ chức giả định \\
-ROLE-DP & Business Role & Điều phối viên & \texttt{dispatcher} & Chủ của đơn tràn ca (R4) \\
-ROLE-SP & Business Role & Shipper & \texttt{courier} & Nhận hàng là có nghĩa vụ giao hoặc báo kết quả có bằng chứng; hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại (GD-25) \\
-ROLE-KHO & Business Role & Thủ kho hub & \texttt{hub} &  \\
-ROLE-CSKH & Business Role & Chăm sóc khách hàng & \texttt{care} & Xử lý khách không phản hồi tin hẹn và đơn sai địa chỉ \\
-ROLE-QL & Business Role & Quản lý vận hành & \texttt{manager} & Quyết định ngoại lệ ngân sách, đổi chính sách \\
-\bottomrule
-\end{longtable}}
-\subsection*{2.2 Process (khớp 1–1 với BPMN)}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.104\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.198\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.601\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.097\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{File BPMN} & \textbf{Phạm vi} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{File BPMN} & \textbf{Phạm vi} \\
-\midrule
-\endhead
-BP-01 & Lập kế hoạch ca và phân tuyến & \texttt{BPMN-01-lap-ke-hoach-ca.bpmn} & A \\
-BP-02 & Giao hàng và ghi POD & \texttt{BPMN-02-giao-hang-pod.bpmn} & CORE \\
-BP-03 & Xử lý giao thất bại & \texttt{BPMN-03-xu-ly-giao-that-bai.bpmn} & B, A×B \\
-\bottomrule
-\end{longtable}}
-Các task và gateway có tên cố định. Tên này dùng y hệt trong BPMN, báo cáo và bảng truy vết.
-
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.124\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.105\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.299\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.282\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.191\dimexpr\linewidth-10\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} & \textbf{AS} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} & \textbf{AS} \\
-\midrule
-\endhead
-T-01.1 & BP-01 & User task & Nhận danh sách đơn đầu ca & – \\
-T-01.6 & BP-01 & User task & Tạo đơn đổi theo yêu cầu shop & AS-13 \\
-T-01.2 & BP-01 & Service task & Đặt chỗ sức chứa ca & AS-01 \\
-G-01.1 & BP-01 & Exclusive gateway & Ca còn sức chứa? & – \\
-T-01.3 & BP-01 & Service task & Đưa đơn vào hàng chờ phân lại & AS-01 \\
-T-01.4 & BP-01 & User task & Phân lại đơn tràn ca & AS-01 \\
-T-01.5 & BP-01 & Service task & Phân cụm và sắp xếp điểm dừng theo ca & AS-12 \\
-T-02.1 & BP-02 & User task & Nhận hàng và bắt đầu lần giao & AS-02 \\
-T-02.6 & BP-02 & User task & Đi tới địa chỉ khách và giao hàng & – \\
-G-02.1 & BP-02 & Exclusive gateway & Giao được không? & – \\
-G-02.2 & BP-02 & Exclusive gateway & Là đơn đổi? & – \\
-T-02.4 & BP-02 & User task & Thu hồi kiện cũ và quét mã kiện thu hồi & AS-03 \\
-T-02.2 & BP-02 & User task & Ghi POD & AS-03 \\
-G-02.3 & BP-02 & Exclusive gateway & Có kiện thu hồi? & – \\
-T-02.3 & BP-02 & User task & Ghi giao thất bại kèm lý do và bằng chứng & AS-04 \\
-T-02.5 & BP-02 & User task & Nhập kho kiện thu hồi & AS-08 \\
-T-02.7 & BP-02 & User task & Đối soát đơn hết ca với shipper & AS-14 \\
-G-02.4 & BP-02 & Exclusive gateway & Hàng chưa tới khách? & – \\
-T-03.1 & BP-03 & Business rule task & Đánh giá chính sách giao lại & (tự động sau AS-04) \\
-G-03.3 & BP-03 & Exclusive gateway & Khách từ chối nhận? & – \\
-G-03.1 & BP-03 & Exclusive gateway & Còn ngân sách giao lại? & – \\
-G-03.5 & BP-03 & Exclusive gateway & Cần xác minh địa chỉ? & – \\
-T-03.2 & BP-03 & Send task & Gửi liên kết hẹn lại cho khách & (AC-06) \\
-E-03.1 & BP-03 & Event-based gateway + timer 24h & Chờ khách hẹn lại & AS-05 \\
-T-03.3 & BP-03 & User task & CSKH gọi khách & – \\
-G-03.4 & BP-03 & Exclusive gateway & Khách nhận giao lại? & – \\
-T-03.7 & BP-03 & User task & CSKH cập nhật địa chỉ và đặt ca hộ & AS-05 \\
-T-03.4 & BP-03 & User task & Duyệt ngoại lệ ngân sách & AS-06 \\
-G-03.2 & BP-03 & Exclusive gateway & Duyệt ngoại lệ? & – \\
-T-03.5 & BP-03 & Service task & Yêu cầu hoàn hàng & AS-07 \\
-T-03.6 & BP-03 & User task & Xác nhận nhận hàng hoàn & AS-08 \\
-\bottomrule
-\end{longtable}}
-\subsection*{2.3 Business Service}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.238\dimexpr\linewidth-4\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.762\dimexpr\linewidth-4\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} \\
-\midrule
-\endhead
-BS-01 & Giao hàng theo ca \\
-BS-02 & Hẹn lại lịch giao \\
-BS-03 & Hoàn và đổi hàng \\
-BS-04 & Tra cứu trạng thái đơn \\
-\bottomrule
-\end{longtable}}
-\subsection*{2.4 Phần tử hiện trạng (PL-0, chỉ dùng trên view Baseline)}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.105\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.302\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.246\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.347\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Loại ArchiMate} & \textbf{Tên hiển thị} & \textbf{Ghi chú} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Loại ArchiMate} & \textbf{Tên hiển thị} & \textbf{Ghi chú} \\
-\midrule
-\endhead
-BL-01 & Business Process & Chia đơn theo khu vực bằng Excel & Không có sức chứa ca (DRV-01) \\
-BL-02 & Business Process & Giao và báo kết quả qua Zalo & Giao lại ``đến khi được'', tối đa 3 lần (DRV-02) \\
-BL-03 & Business Process & Ghi sổ tay hàng hoàn & Không truy vết được (DRV-03) \\
-BL-04 & Application Component & Bảng tính Excel chia đơn & Bị thay ở PL-2 \\
-BL-05 & Application Component & Nhóm Zalo shipper & Bị thay ở PL-1 \\
-BL-06 & Representation & Sổ tay hàng hoàn & Bị thay bởi DO-RECEIPT \\
-\bottomrule
-\end{longtable}}
-\subsection*{2.5 Phần tử bổ trợ của BPMN}
-Mỗi file BPMN có một pool chính cho L\&T Express và một pool thu gọn cho bên ngoài. Làn (lane) theo Business Role; riêng các bước do phần mềm tự làm nằm ở làn \texttt{SYS}.
-
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.154\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.210\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.198\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.438\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{File} & \textbf{Pool chính} & \textbf{Pool thu gọn} & \textbf{Làn} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{File} & \textbf{Pool chính} & \textbf{Pool thu gọn} & \textbf{Làn} \\
-\midrule
-\endhead
-BPMN-01 & BP-01 (ACT-LT) & ACT-SHOP & ROLE-DP, SYS (AC-02, AC-03) \\
-BPMN-02 & BP-02 (ACT-LT) & ACT-KH & ROLE-SP, ROLE-KHO, ROLE-DP \\
-BPMN-03 & BP-03 (ACT-LT) & ACT-KH & SYS (AC-05, AC-06), ROLE-CSKH, ROLE-QL, ROLE-KHO \\
-\bottomrule
-\end{longtable}}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.165\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.108\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.393\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.334\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} \\
-\midrule
-\endhead
-SYS & – & Lane & Hệ thống tự động \\
-EV-01.1 & BP-01 & Message start event & Nhận lô đơn từ shop \\
-EV-01.2 & BP-01 & Message start event & Shop yêu cầu đổi hàng \\
-EV-01.3 & BP-01 & Message start event & Đơn phải chờ phân lại (từ BP-02, BP-03) \\
-EV-01.4 & BP-01 & End event & Ca đã chốt danh sách điểm dừng \\
-M-01.1 & BP-01 & Exclusive gateway (gộp) & – \\
-M-01.2 & BP-01 & Exclusive gateway (gộp) & – \\
-EV-02.1 & BP-02 & Start event & Ca bắt đầu, đơn đã gán ca \\
-EV-02.2 & BP-02 & End event & Đơn đã giao \\
-EV-02.3 & BP-02 & End event & Chuyển xử lý thất bại (BP-03) \\
-EV-02.4 & BP-02 & End event & Đơn đổi đã giao, kiện thu hồi đã nhập kho \\
-EV-02.5 & BP-02 & Timer boundary event (trên T-02.1) & Hết ca, chưa nhận hàng \\
-EV-02.6 & BP-02 & End event & Đơn về hàng chờ phân lại (BP-01) \\
-EV-02.7 & BP-02 & Timer boundary event không ngắt (trên T-02.6) & Hết ca, chưa báo kết quả \\
-EV-02.8 & BP-02 & End event & Shipper ghi kết quả (POD hoặc thất bại) \\
-EV-02.9 & BP-02 & Terminate end event & Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01) \\
-M-02.1 & BP-02 & Exclusive gateway (gộp) & – \\
-EV-03.1 & BP-03 & Start event & Đơn giao thất bại (từ BP-02) \\
-EV-03.2 & BP-03 & Message intermediate catch event & Khách chọn ca \\
-EV-03.3 & BP-03 & Timer intermediate catch event & Quá 24h không phản hồi \\
-EV-03.4 & BP-03 & Timer boundary event (trên T-03.4) & Quá hạn 4h \\
-EV-03.5 & BP-03 & End event & Đã đặt ca hoặc vào hàng chờ (BP-01) \\
-EV-03.6 & BP-03 & End event & Đã hẹn lại qua CSKH (BP-01) \\
-EV-03.7 & BP-03 & End event & Đã hoàn về kho \\
-EV-03.8 & BP-03 & Timer boundary event (trên T-03.3) & Hết hạn, không liên hệ được \\
-EV-03.9 & BP-03 & Message boundary event (trên T-03.4) & Khách khiếu nại lần giao \\
-EV-03.10 & BP-03 & End event & Đã hẹn lại qua khiếu nại (BP-01) \\
-M-03.1 & BP-03 & Exclusive gateway (gộp) & – \\
-M-03.2 & BP-03 & Exclusive gateway (gộp) & – \\
-M-03.3 & BP-03 & Exclusive gateway (gộp) & – \\
-\bottomrule
-\end{longtable}}
-Quy ước định tuyến: \textbf{mọi điểm rẽ nhánh có điều kiện đều đi qua exclusive gateway}; không task nào có hơn một luồng ra (\texttt{tools/\allowbreak{}check-models.mjs} chặn trường hợp này).
-
-\begin{itemize}
-\item T-02.1 (AS-02) sinh mã OTP cho lần giao; AC-06 gửi mã cho khách (luồng thông điệp tới ACT-KH). Khách đọc mã cho shipper ở T-02.2.
-\item T-02.6 là quãng shipper đang đi giao (đơn \texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY}). Hết ca mà chưa có kết quả thì timer biên \textbf{không ngắt} EV-02.7 chuyển đơn cho điều phối (\#17 mục 5.1); T-02.6 vẫn tiếp tục. Điều phối đối soát ở T-02.7 (AS-14): G-02.4 tách hàng còn trên xe chưa tới khách (\#18, tới EV-02.9) và trường hợp shipper đã có kết quả, chỉ chưa ghi (tới EV-02.8, shipper ghi POD hoặc thất bại như thường). EV-02.9 là \emph{terminate} end event: lần giao đã bị hủy nên nhánh T-02.6 còn mở (do EV-02.7 không ngắt) cũng kết thúc theo.
-\item Sau T-02.2 (Ghi POD), G-02.3 tách đơn có kiện thu hồi (đơn \texttt{EXCHANGE}) sang T-02.5. Cả hai end event EV-02.2 và EV-02.4 đều là trạng thái đã giao; EV-02.4 còn xác nhận kiện cũ đã về kho.
-\item Sau T-03.1, G-03.3 tách lý do \texttt{RC-REFUSED} (\#8 mục 5.1) đi thẳng tới M-03.2 rồi T-03.5. Các lý do khác sang G-03.1 xét ngân sách.
-\item Còn ngân sách thì G-03.5 tách theo chủ của đơn: lý do \texttt{RC-BAD-ADDRESS} (owner = care) qua M-03.3 tới thẳng T-03.3, không gửi liên kết tự hẹn; lý do còn lại (owner = customer) tới T-03.2. M-03.3 gộp nhánh này với nhánh khách quá 24h không phản hồi (EV-03.3).
-\item Sau T-03.3, G-03.4 tách khách nhận giao lại (T-03.7: CSKH sửa địa chỉ nếu cần rồi đặt ca hộ, tới EV-03.6) và khách báo hủy hoặc địa chỉ ngoài vùng (tới M-03.2, \#12 do CSKH). Chưa liên hệ được thì CSKH gọi lại trong hạn; hết hạn (\texttt{deadline} của đơn: 48h kể từ lần thất bại) thì timer biên EV-03.8 ngắt T-03.3 và đơn tự hoàn (\#12 do system).
-\item T-03.4 có thêm message boundary event EV-03.9: khi hết ngân sách (\#7) mà đơn chưa khiếu nại lần nào, tin báo gửi khách kèm liên kết. Khách báo ``tôi có ở nhà'' và chọn ca trong cùng lệnh AS-05 (\#9 hoặc \#10), nên việc chờ quản lý duyệt dừng lại và đơn rời BP-03 ở EV-03.10.
-\item T-03.5 là service task ở làn hệ thống: hệ thống ghi yêu cầu hoàn (AS-07) sau một trong bốn quyết định: khách từ chối, CSKH chốt không giao được, quản lý không duyệt, quá hạn. Người ra quyết định là người gọi AS-07 và được ghi trong DO-EVENT; hệ thống chỉ là người gọi khi quyết định tự động (\#8, \#12 quá hạn, \#14 quá hạn).
-\end{itemize}
-\section*{3. Application layer}
-\subsection*{3.1 Application Component}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.152\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.249\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.500\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.099\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Module prototype} & \textbf{Phạm vi} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Module prototype} & \textbf{Phạm vi} \\
-\midrule
-\endhead
-AC-01 & Quản lý đơn (Order Hub) & \texttt{domain/\allowbreak{}orderStateMachine.js} & CORE \\
-AC-02 & Lập kế hoạch ca (Shift Planner) & \texttt{domain/\allowbreak{}capacityLedger.js} & A \\
-AC-03 & Tối ưu tuyến (Route Optimizer) & \texttt{domain/\allowbreak{}routePlanner.js}: phân cụm theo quận, sắp xếp láng giềng gần nhất trên tọa độ giả lập & A \\
-AC-04 & Ứng dụng shipper (Courier App) & \texttt{public/\allowbreak{}} tab Shipper & CORE \\
-AC-05 & Bộ chính sách giao lại (Retry Policy Engine) & \texttt{domain/\allowbreak{}retryPolicy.js} + \texttt{config/\allowbreak{}policy.json} & B \\
-AC-06 & Cổng thông báo khách (Notification Gateway) & \texttt{domain/\allowbreak{}notificationGateway.js}: relay outbox theo \texttt{seq}, mock ghi vào hộp thư giả lập & B \\
-AC-07 & Bảng điều hành KPI (Ops Dashboard) & \texttt{domain/\allowbreak{}kpi.js} + \texttt{public/\allowbreak{}} tab Quản lý & A, B \\
-AC-EXT-01 & Hệ thống bán hàng của shop & dữ liệu seed & ngoài phạm vi \\
-AC-EXT-02 & Nhà cung cấp SMS / Zalo OA & mock & ngoài phạm vi \\
-\bottomrule
-\end{longtable}}
-\subsection*{3.3 Data Object}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.173\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.119\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.254\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.453\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Tên kỹ thuật} & \textbf{Thuộc tính chính} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Tên kỹ thuật} & \textbf{Thuộc tính chính} \\
-\midrule
-\endhead
-DO-ORDER & Đơn giao & \texttt{Order} & id, \textbf{orderType} (\texttt{DELIVERY} | \texttt{EXCHANGE}), parentOrderId, exchangeOrderId, expectedCollectId, status, shiftId, \textbf{preferredSlot} (\texttt{SANG} | \texttt{CHIEU} | \texttt{TOI} | \texttt{ANY}), owner, deadline, attemptCount, retrySpent, lastReasonCode, addressCheck (\texttt{PENDING} | \texttt{VERIFIED}), rescheduleToken \\
-DO-SHIFT & Ca giao & \texttt{Shift} & id, date, slot (SANG/CHIEU/TOI), courierCount \\
-DO-LEDGER & Sổ sức chứa ca & \texttt{CapacityLedger} & shiftId, capacity, reservedNew, reservedRetry, retryReserve \\
-DO-ROUTE & Tuyến & \texttt{Route} & id, district, shiftId, stops[] (orderId, seq) \\
-DO-ATTEMPT & Lần giao & \texttt{DeliveryAttempt} & orderId, no, courierId, shiftId, cost, result (\texttt{DELIVERED} | \texttt{FAILED} | \texttt{CANCELLED}), reasonCode, otpHash, otpResends, evidence (lat, lng, distanceM, calledAt), disputed \\
-DO-POD & Bằng chứng giao (POD) & \texttt{ProofOfDelivery} & orderId, method (\texttt{OTP} | \texttt{PHOTO}), photoRef, audit (ảnh chờ hậu kiểm), collectId (chỉ có ở đơn đổi), at; không lưu mã OTP \\
-DO-COLLECT & Kiện thu hồi & \texttt{CollectedParcel} & id, exchangeOrderId, originalOrderId, status (\texttt{COLLECTED} | \texttt{RECEIVED\_\allowbreak{}AT\_\allowbreak{}HUB}), receiptNo \\
-DO-BUDGET & Ngân sách giao lại & \texttt{RetryBudget} & orderId, limit (chốt lúc đánh giá \#6/\#7, không đổi theo chính sách về sau), spent, bonus (lượt cộng thêm do ngoại lệ hoặc khiếu nại), reservedCost (chi phí lượt giao lại chốt lúc mở quyền ở \#6, \#13 hoặc khi khiếu nại; AS-02 trừ đúng số này), exceptionApprovedBy, disputed \\
-DO-POLICY & Chính sách giao lại & \texttt{RetryPolicy} & costPerAttempt (≥ 1.000), retryBudget, rescheduleTimeoutH (1–72), decisionTimeoutH (1–24), rescheduleHorizonDays (1–7), \textbf{eveningRetryReserveRatio}, evidenceRadiusM, rules[] (reasonCode duy nhất, label, action, owner, callRequired) \\
-DO-EVENT & Sự kiện đơn & \texttt{OrderEvent} & seq, orderId, type, fromStatus, toStatus, actorRole, at, data \\
-DO-RECEIPT & Biên nhận kho & \texttt{HubReceipt} & receiptNo, kind (\texttt{RETURN} | \texttt{COLLECT}), refId, hubClerk, at \\
-\bottomrule
-\end{longtable}}
-\textbf{Cơ chế đổi hàng 1–1:}
-
-\begin{enumerate}
-\item Shop yêu cầu đổi một đơn \texttt{DELIVERY} đã \texttt{DELIVERED}. Điều phối gọi AS-13.
-\item Hệ thống sinh đơn \texttt{EXCHANGE} mới (trạng thái \texttt{CREATED}), ghi liên kết hai chiều qua \texttt{parentOrderId} / \texttt{exchangeOrderId} và cấp mã tem thu hồi \texttt{expectedCollectId = KTH-<mã đơn gốc>} (in kèm phiếu xuất kho). Mỗi đơn gốc có tối đa một đơn đổi đang mở; đơn đổi trước đã \texttt{RETURNED} thì shop được yêu cầu đổi lại.
-\item Khi giao đơn đổi, shipper phải thu kiện cũ (T-02.4), dán tem và quét. POD của đơn đổi \textbf{bắt buộc có OTP và \texttt{collectId} đúng mã tem đã cấp}. Ghi POD thành công thì sinh một DO-COLLECT ở trạng thái \texttt{COLLECTED}, ghi tên shipper đang giữ kiện.
-\item Thủ kho kiểm tem và hàng rồi nhập kiện thu hồi qua AS-08 \texttt{kind: COLLECT}. DO-COLLECT chuyển \texttt{RECEIVED\_\allowbreak{}AT\_\allowbreak{}HUB}.
-\item Đơn đổi bị giao thất bại thì đi qua BP-03 giống mọi đơn: dùng ngân sách giao lại của chính nó, và nếu phải hoàn thì cả hàng mới về kho, kiện cũ vẫn ở chỗ khách.
-\end{enumerate}
-\subsection*{3.4 Quy tắc sổ sức chứa và chỗ dự phòng ca Tối (A×B)}
-Định nghĩa:
-
-\begin{itemize}
-\item \textbf{Đơn giao lại} là đơn có \texttt{attemptCount ≥ 1}. \textbf{Đơn mới} là đơn có \texttt{attemptCount = 0}, gồm cả đơn đổi chưa giao lần nào.
-\item \texttt{reserved = reservedNew + reservedRetry}.
-\item Với ca \texttt{TOI}: \texttt{retryReserve = floor(capacity × eveningRetryReserveRatio)}. Với ca \texttt{SANG} và \texttt{CHIEU}: \texttt{retryReserve = 0}.
-\end{itemize}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.219\dimexpr\linewidth-4\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.781\dimexpr\linewidth-4\tabcolsep\relax}@{}}
-\toprule
-\textbf{Loại đơn} & \textbf{Được đặt chỗ khi} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Loại đơn} & \textbf{Được đặt chỗ khi} \\
-\midrule
-\endhead
-Đơn mới & \texttt{reserved < capacity} \textbf{và} \texttt{reservedNew < capacity − retryReserve} \\
-Đơn giao lại & \texttt{reserved < capacity} (được dùng cả phần dự phòng) \\
-\bottomrule
-\end{longtable}}
-Hai hệ quả:
-
-\begin{itemize}
-\item \textbf{R1 vẫn tuyệt đối:} \texttt{reserved} không bao giờ vượt \texttt{capacity}, với mọi giá trị của tỷ lệ dự phòng.
-\item \textbf{Tỷ lệ dự phòng chỉ chia lại chỗ trong ca Tối} giữa đơn mới và đơn giao lại, không tạo thêm chỗ. Đặt tỷ lệ cao thì đơn giao lại hẹn được Tối, nhưng đổi lại nhiều đơn mới muốn giao Tối bị đẩy sang hàng chờ. Điểm cân bằng được phân tích ở Chương 9 và kiểm chứng ở S4.
-\end{itemize}
-Ca Tối có sức chứa nhỏ nhất vì chỉ dài 3 giờ và ít shipper nhận ca (GD-21). Đây lại là ca mà khách vắng giờ hành chính muốn hẹn lại nhất (GD-22). Đó là điểm va chạm A×B cụ thể nhất của hệ thống.
-
-\section*{4. Technology layer}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.108\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.203\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.340\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.350\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Loại} & \textbf{Tên hiển thị} & \textbf{Trong prototype} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Loại} & \textbf{Tên hiển thị} & \textbf{Trong prototype} \\
-\midrule
-\endhead
-TN-01 & Node & Cụm máy chủ ứng dụng (container) & 1 tiến trình \texttt{node server.js} \\
-TN-02 & System Software & CSDL quan hệ (PostgreSQL) & bộ nhớ trong + \texttt{data/\allowbreak{}seed.json} \\
-TN-03 & System Software & Hàng đợi sự kiện (message broker) & mảng outbox trong bộ nhớ \\
-TN-04 & Device & Điện thoại Android của shipper & trình duyệt, tab Shipper \\
-TN-05 & Node (bên ngoài) & Dịch vụ SMS / Zalo OA & hộp thư giả lập \\
-\bottomrule
-\end{longtable}}
-\section*{5. Trạng thái đơn (\texttt{DO-ORDER.status})}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.345\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.245\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.318\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.091\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã kỹ thuật} & \textbf{Tên hiển thị} & \textbf{Chủ (owner) mặc định} & \textbf{Phạm vi} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã kỹ thuật} & \textbf{Tên hiển thị} & \textbf{Chủ (owner) mặc định} & \textbf{Phạm vi} \\
-\midrule
-\endhead
-\texttt{CREATED} & Mới tạo & dispatcher & CORE \\
-\texttt{PENDING\_\allowbreak{}REASSIGN} & Chờ phân lại (tràn ca hoặc hết ca chưa giao) & dispatcher, hạn = đầu ca kế & A \\
-\texttt{ASSIGNED} & Đã gán ca & courier của ca & A \\
-\texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY} & Đang giao & courier → dispatcher khi hết ca chưa có kết quả (\#17) & CORE \\
-\texttt{DELIVERED} & Đã giao & – (kết thúc) & CORE \\
-\texttt{FAILED} & Giao thất bại (trạng thái trung gian, hệ thống đánh giá ngay) & system & B \\
-\texttt{AWAITING\_\allowbreak{}RESCHEDULE} & Chờ khách hẹn lại & customer → care sau 24h; care ngay từ đầu nếu sai địa chỉ (hạn 48h) & B \\
-\texttt{AWAITING\_\allowbreak{}DECISION} & Chờ quyết định ngoại lệ ngân sách & manager, hạn 4h & B \\
-\texttt{RETURN\_\allowbreak{}REQUESTED} & Chờ hoàn về kho & hub & CORE \\
-\texttt{RETURNED} & Đã hoàn về kho & – (kết thúc) & CORE \\
-\bottomrule
-\end{longtable}}
-\section*{6. Mã lý do thất bại}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.275\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.179\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.291\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.255\dimexpr\linewidth-8\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Chính sách mặc định} & \textbf{Bằng chứng khi báo (GD-26)} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tên hiển thị} & \textbf{Chính sách mặc định} & \textbf{Bằng chứng khi báo (GD-26)} \\
-\midrule
-\endhead
-\texttt{RC-ABSENT} & Khách vắng nhà & Giao lại nếu còn ngân sách; khách tự hẹn qua liên kết & Vị trí gần địa chỉ + đã gọi khách \\
-\texttt{RC-BAD-ADDRESS} & Sai hoặc thiếu địa chỉ & Giao lại nếu còn ngân sách; CSKH xác minh, sửa địa chỉ rồi đặt ca hộ; khách không tự đặt & Vị trí gần địa chỉ + đã gọi khách \\
-\texttt{RC-REFUSED} & Khách từ chối nhận & Hoàn ngay, không dùng ngân sách & Vị trí gần địa chỉ \\
-\bottomrule
-\end{longtable}}
-\section*{7. Quyết định, kịch bản, lộ trình, rủi ro}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.163\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.702\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.134\dimexpr\linewidth-6\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tên} & \textbf{Phạm vi} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tên} & \textbf{Phạm vi} \\
-\midrule
-\endhead
-ADR-001 & Bảo đảm không vượt sức chứa ca & A \\
-ADR-002 & Chính sách giao lại có ngân sách & B \\
-ADR-003 & Kiểu tích hợp giữa Điều phối, Tối ưu tuyến và Thông báo khách & A×B \\
-ADR-004 & Lưu trạng thái đơn kèm nhật ký sự kiện & CORE \\
-S1 & Giao thành công có POD; sau đó tạo đơn đổi, giao đơn đổi có thu hồi và nhập kho kiện cũ & CORE \\
-S2 & Ca đầy: đơn mới vào hàng chờ phân lại; gán lại vào ca đầy bị \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}; gán vào ca còn chỗ thành công & A \\
-S3 & Khách vắng ở lần đi giao 1, 2 và 3 (lần đầu + 2 lần giao lại). Sau lần thứ 3, \texttt{retrySpent = 20.000đ}, cạn ngân sách → \texttt{AWAITING\_\allowbreak{}DECISION} → quản lý không duyệt → hoàn kho có biên nhận & B, A×B \\
-S4 & Thử thay đổi giả định: giảm sức chứa 20\%, hạ ngân sách còn 10.000đ, hoặc đổi \texttt{eveningRetryReserveRatio} (0 so với 0,25), rồi chạy lại S2, S3, S5 và so sánh KPI & A, B, A×B \\
-S5 & Va chạm ca Tối: khách vắng giờ hành chính → mở trang hẹn lại chỉ thấy ca còn chỗ → chọn Tối nhưng chỗ vừa hết (tranh chấp) → \texttt{QUEUED}, đơn vào \texttt{PENDING\_\allowbreak{}REASSIGN} với \texttt{preferredSlot = TOI} → điều phối gán vào ca Tối kế tiếp nhờ phần dự phòng & A×B \\
-S6 & Chống gian lận và đối soát: báo thất bại thiếu bằng chứng bị chặn; khách khiếu nại ``có ở nhà'' được bù lượt; đơn hết ca chưa báo kết quả được điều phối đối soát, hàng về kho (\#18) không mất lượt; đơn sai địa chỉ do CSKH sửa rồi đặt ca hộ & B, A×B \\
-PL-0 & Baseline: điều phối bằng Excel và Zalo & – \\
-PL-1 & Transition 1: mã đơn thống nhất, nhật ký sự kiện, POD & CORE \\
-PL-2 & Transition 2: sổ sức chứa và phân tuyến theo ca & A \\
-PL-3 & Target: chính sách giao lại có ngân sách, hẹn lại với khách, đổi hàng có thu hồi & B \\
-RK-01 & Số shipper khai báo cho ca sai lệch với thực tế (vắng, nghỉ đột xuất) & A \\
-RK-02 & Đơn hẹn lại dồn vào ca Tối vượt phần dự phòng & A×B \\
-RK-03 & Ngân sách giao lại quá chặt làm tăng hoàn hàng và mất shop & B \\
-RK-04 & Khách không mở liên kết hẹn lại trong SMS & B \\
-RK-05 & Nhà cung cấp SMS / Zalo OA nghẽn hoặc lỗi kéo dài & B \\
-RK-06 & Điều phối viên và shipper phản kháng khi bỏ Excel và nhóm Zalo & CORE \\
-RK-07 & Lộ số điện thoại hoặc ảnh trong POD & CORE \\
-RK-08 & Tranh chấp khóa dòng DO-LEDGER khi gán lô đầu ca & A \\
-\bottomrule
-\end{longtable}}
-\subsection*{7.1 Gap và Work Package (view Implementation \& Migration)}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.168\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.636\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.196\dimexpr\linewidth-6\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tên} & \textbf{Nối} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tên} & \textbf{Nối} \\
-\midrule
-\endhead
-GAP-01 & Chưa có mã đơn thống nhất và nhật ký sự kiện & PL-0 → PL-1 \\
-GAP-02 & Chưa có bằng chứng giao hàng số & PL-0 → PL-1 \\
-GAP-03 & Chưa có sổ sức chứa ca & PL-1 → PL-2 \\
-GAP-04 & Chưa phân tuyến theo ca & PL-1 → PL-2 \\
-GAP-05 & Chưa có giao lại theo ngân sách và hẹn lại với khách & PL-2 → PL-3 \\
-GAP-06 & Chưa có đổi hàng có thu hồi và bảng KPI & PL-2 → PL-3 \\
-WP-01 & Triển khai Quản lý đơn, nhật ký sự kiện và POD & PL-1 \\
-WP-02 & Triển khai sổ sức chứa ca và phân tuyến theo ca & PL-2 \\
-WP-03 & Triển khai chính sách giao lại và hẹn lại với khách & PL-3 \\
-WP-04 & Triển khai đổi hàng có thu hồi và bảng KPI & PL-3 \\
-\bottomrule
-\end{longtable}}
-Mỗi plateau \emph{aggregate} các thành phần ứng dụng mà nó đưa vào:
-
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.326\dimexpr\linewidth-4\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.674\dimexpr\linewidth-4\tabcolsep\relax}@{}}
-\toprule
-\textbf{Plateau} & \textbf{Thành phần} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Plateau} & \textbf{Thành phần} \\
-\midrule
-\endhead
-PL-0 & BL-04, BL-05 \\
-PL-1 & AC-01, AC-04 \\
-PL-2 & AC-02, AC-03 \\
-PL-3 & AC-05, AC-06, AC-07 \\
-\bottomrule
-\end{longtable}}
-Quan hệ trên view:
-
-\begin{itemize}
-\item Gap và Work Package nối với plateau bằng \emph{association};
-\item các plateau nối nhau bằng \emph{triggering};
-\item các work package nối nhau bằng \emph{triggering}.
-\end{itemize}
-\section*{8. Tiêu chí chấm ADR (khóa ở Chương 4 báo cáo)}
-\textbf{Bước 0: điều kiện loại (gate).} Phương án vi phạm ràng buộc cứng của ADR thì bị loại trước khi chấm điểm. Ràng buộc cứng của từng ADR:
-
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.212\dimexpr\linewidth-4\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.788\dimexpr\linewidth-4\tabcolsep\relax}@{}}
-\toprule
-\textbf{ADR} & \textbf{Ràng buộc cứng} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{ADR} & \textbf{Ràng buộc cứng} \\
-\midrule
-\endhead
-ADR-001 & R1 / NFR-A1. Cả 3 phương án ứng viên đều phải đạt 0 vượt sức chứa \\
-ADR-002 & R2 / NFR-B1 \\
-ADR-003 & NFR-B3 \\
-ADR-004 & NFR-T1 \\
-\bottomrule
-\end{longtable}}
-\textbf{Thang điểm:} 1–5 cho mỗi tiêu chí. Điểm tổng = Σ trọng số × điểm.
-
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.126\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.699\dimexpr\linewidth-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.175\dimexpr\linewidth-6\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tiêu chí} & \textbf{Trọng số} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Tiêu chí} & \textbf{Trọng số} \\
-\midrule
-\endhead
-TC-1 & Mức đáp ứng yêu cầu xương sống R1–R4 và NFR liên quan, vượt trên mức tối thiểu của gate & 30\% \\
-TC-2 & Khả năng thay đổi chính sách và chịu biến động tải mà không sửa code (NFR-B4) & 20\% \\
-TC-3 & Độ phức tạp triển khai và vận hành đối với một đơn vị 3 quận, đội IT nhỏ & 20\% \\
-TC-4 & Hiệu năng và khả năng mở rộng ở cao điểm (NFR-A2) & 15\% \\
-TC-5 & Khả năng truy vết và kiểm chứng (NFR-T1, kiểm thử được trên prototype) & 15\% \\
-\bottomrule
-\end{longtable}}
-\textbf{Quy tắc phân xử:}
-
-\begin{itemize}
-\item Hai phương án chênh nhau dưới 0,3 điểm thì coi là hòa và quyết theo TC-1, rồi đến TC-3.
-\item Mỗi ADR báo cáo thêm \textbf{độ nhạy}: phương án thắng có còn thắng khi bất kỳ trọng số nào thay đổi ±10 điểm phần trăm hay không.
-\end{itemize}
-\section*{Bảng giả định GD-01 đến GD-26}
-{\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.085\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.147\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.335\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.071\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.363\dimexpr\linewidth-10\tabcolsep\relax}@{}}
-\toprule
-\textbf{Mã} & \textbf{Giả định} & \textbf{Giá trị} & \textbf{Phạm vi} & \textbf{Ảnh hưởng} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã} & \textbf{Giả định} & \textbf{Giá trị} & \textbf{Phạm vi} & \textbf{Ảnh hưởng} \\
-\midrule
-\endhead
-GD-01 & Đơn mới/ngày, ngày thường & 6.000 & A & Quy mô NFR-A2 \\
-GD-02 & Đơn mới/ngày, cao điểm (sale, lễ) & 8.400 (+40\%) & A & DRV-01, NFR-A2 \\
-GD-03 & Ca giao & Sáng 8–12, Chiều 13–17, Tối 18–21 & A & DO-SHIFT, BP-01 \\
-GD-04 & Năng lực một shipper & 30 điểm dừng/ca, 2 ca/ngày & A & CON-01 \\
-GD-05 & Số shipper & 110 ngày thường, 140 cao điểm (+30 thời vụ, đã là mức tối đa tuyển được) & A & Sức chứa không co giãn vô hạn \\
-GD-06 & Tỷ lệ giao thành công lần đầu (FADR), hiện trạng & 88\% & B & Mô hình mục 3 \\
-GD-07 & Cơ cấu lý do thất bại & Khách vắng 60\%, sai địa chỉ 25\%, từ chối 15\% & B & RC-* \\
-GD-08 & Tỷ lệ thành công của lần giao lại, hiện trạng (không hẹn trước) & 50\% & B & Mô hình mục 3 \\
-GD-09 & Chi phí một lần giao & 10.000đ: phần lương ca, lưu kho, điều phối L\&T phân bổ cho một điểm dừng (một ca 30 điểm ≈ 300.000đ); xe và xăng do shipper tự lo; L\&T chịu, không thu shop, không trả thêm shipper & B & DO-POLICY.costPerAttempt \\
-GD-10 & Ngân sách giao lại & 20.000đ/đơn (= 2 lần giao lại) & B & CON-02, ADR-002 \\
-GD-11 & Chi phí tin nhắn SMS/Zalo OA & 300đ/tin, 2 tin/đơn: báo ca khi xếp ca, OTP khi shipper nhận hàng & B & Trade-off ADR-002 \\
-GD-12 & Thời hạn chờ khách hẹn lại & 24h, sau đó CSKH gọi thêm 24h & B & E-03.1, T-03.3 \\
-GD-13 & Hạn xử lý đơn tràn ca & Trước giờ bắt đầu ca kế tiếp & A×B & R4 \\
-GD-14 & Mức kỳ vọng khi có báo trước khung giờ & FADR 88\% → 92\% & B & OUT-01 \\
-GD-15 & Mức kỳ vọng khi khách tự hẹn lại & Thành công lần giao lại 50\% → 80\% & B & ADR-002 \\
-GD-16 & POD & OTP 4 số sinh cho từng lần giao, gửi khách khi shipper nhận hàng, kiểm khi ghi POD (sai 5 lần thì khóa); hoặc ảnh kiện tại cửa, gắn cờ hậu kiểm. Đơn đổi bắt buộc OTP. Không chụp mặt người nhận & CORE & R3, NFR-S1 \\
-GD-17 & Độ dài một đợt cao điểm & Tối đa 2 ngày liên tiếp (flash sale, lễ), cách nhau ≥ 7 ngày & A & Ghi chú hấp thụ tràn ca, mục 3 \\
-GD-18 & Giữ lực lượng thời vụ sau cao điểm & 30 shipper thời vụ ở lại thêm 1 ngày sau mỗi đợt & A & Ghi chú hấp thụ tràn ca; RK dồn đơn \\
-GD-19 & Hạn quyết định ngoại lệ ngân sách & 4h kể từ khi đơn vào \texttt{AWAITING\_\allowbreak{}DECISION}; quá hạn thì hệ thống tự yêu cầu hoàn & B & R2, R4, T-03.4 \\
-GD-20 & Tỷ lệ đơn đổi & \textasciitilde{}1\% số đơn đã giao; mỗi đơn đổi chiếm 1 điểm dừng như đơn thường & CORE & Sức chứa, AS-13 \\
-GD-21 & Phân bổ ca-người theo ca (mỗi shipper làm 2 ca) & Cao điểm: Sáng 110, Chiều 110, Tối 60 → sức chứa 3.300 / 3.300 / \textbf{1.800}. Ngày thường: Sáng 90, Chiều 85, Tối 45 → 2.700 / 2.550 / \textbf{1.350}. Ca Tối ít người nhận nhất & A & DO-LEDGER, AST-02 \\
-GD-22 & Khung giờ khách chọn khi hẹn lại & 70\% đơn hẹn lại chọn Ca Tối, vì khách vắng trong giờ hành chính & A×B & AST-02, mục 3b \\
-GD-23 & Đơn mới yêu cầu giao Tối & 15\% số đơn mới (shop chọn khung tối cho khách đi làm) & A & Mục 3b \\
-GD-24 & Hạn hẹn lại & Trang hẹn lại chỉ hiện các ca trong 2 ngày kế tiếp (\texttt{rescheduleHorizonDays = 2}) & B & AS-05 \\
-GD-25 & Mô hình chi phí và trả công (như các hãng giao hàng nội địa) & Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L\&T chịu, nên 20.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại & B & CON-02, ADR-002, R2 \\
-GD-26 & Bằng chứng giao thất bại & Vị trí lúc báo thất bại cách địa chỉ ≤ 300 m (\texttt{evidenceRadiusM}); lý do khách vắng và sai địa chỉ phải đã gọi khách qua tổng đài ẩn số. Khách được khiếu nại ``có ở nhà'' một lần, đơn được bù một lượt; KPI theo dõi tỷ lệ thất bại và khiếu nại theo từng shipper & B & R3, AS-04, AS-05 \\
-\bottomrule
-\end{longtable}}
-Tham số thiết kế (không phải giả định): \texttt{eveningRetryReserveRatio} mặc định = \textbf{0,25}, tức giữ 25\% sức chứa ca Tối cho đơn giao lại. Giá trị này được chọn ở Chương 9 và có thể đổi qua AS-11.
-
-GD-14 và GD-15 là \textbf{kỳ vọng thiết kế}, không phải số đo. Báo cáo phải ghi rõ điều này. Kế hoạch thí điểm ở chương Roadmap là nơi xác nhận hoặc bác bỏ hai con số này.
-

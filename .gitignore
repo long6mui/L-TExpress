@@ -1,7 +1,8 @@
 # Thư viện của script dựng slide (cài lại bằng: cd slides && npm install)
 node_modules/
 
-# File trung gian LaTeX (giữ report/main.pdf)
+# File trung gian LaTeX (bản nộp là report/Nhom_19.pdf, đổi tên từ main.pdf)
+report/main.pdf
 *.aux
 *.log
 *.toc

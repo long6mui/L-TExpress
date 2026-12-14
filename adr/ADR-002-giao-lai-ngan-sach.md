@@ -56,7 +56,7 @@ Lý do của từng điểm:
 
 ### Vì sao không chọn PA2 dù hai phương án hòa
 
-Tổng điểm chênh 0,25, dưới ngưỡng 0,3, nên theo quy tắc ở Chương 4, TC-1 quyết định (5 so với 3). Mô hình ở `assumptions.md` mục 3–4 cho thấy khác biệt ở TC-1 có giá trị thật. Hai phương án cùng ngân sách 2 lần giao lại và cùng thông báo trước khung giờ (FADR 92%). Chúng chỉ khác nhau ở việc ai chọn thời điểm giao lại:
+Tổng điểm chênh 0,25, dưới ngưỡng 0,3, nên theo quy tắc ở Chương 3, TC-1 quyết định (5 so với 3). Mô hình ở `assumptions.md` mục 3–4 cho thấy khác biệt ở TC-1 có giá trị thật. Hai phương án cùng ngân sách 2 lần giao lại và cùng thông báo trước khung giờ (FADR 92%). Chúng chỉ khác nhau ở việc ai chọn thời điểm giao lại:
 
 | Chỉ số/ngày cao điểm | PA2 (*q* = 50%) | PA3 (*q* = 20%) | Chênh |
 |---|---:|---:|---:|

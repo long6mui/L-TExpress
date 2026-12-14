@@ -1,32 +1,32 @@
 \chapter{Lộ trình chuyển đổi và quản trị rủi ro}\label{ch:roadmap}
 
-\section{Phân tích khoảng cách}\label{sec:gap}
-So sánh kiến trúc hiện trạng PL-0 (Mục~\ref{sec:baseline}) với kiến trúc đích PL-3 (Chương~\ref{ch:kientruc}) cho sáu khoảng cách (Bảng~\ref{tab:gap}). Chúng được sắp theo phụ thuộc: phải có mã đơn và nhật ký sự kiện (GAP-01) thì mới đặt chỗ có dấu vết được (GAP-03); phải có sổ sức chứa (GAP-03) thì mới cho khách tự hẹn ca được (GAP-05), vì trang hẹn chỉ hiện ca còn chỗ. Thứ tự này quyết định ba plateau PL-1, PL-2, PL-3 ở mục tiếp theo.
+\section{Khoảng cách giữa hiện trạng và đích}\label{sec:gap}
+So sánh nghiệp vụ hiện trạng (Mục~\ref{sec:baseline}) với kiến trúc đích (Chương~\ref{ch:kientruc}) cho sáu khoảng cách (Bảng~\ref{tab:gap}). Chúng được xếp theo thứ tự phụ thuộc: phải có mã đơn và nhật ký thì mới giữ chỗ có dấu vết được; phải có sổ sức chứa thì mới cho khách tự hẹn ca được, vì trang hẹn chỉ hiện ca còn chỗ. Thứ tự này quyết định ba bước chuyển đổi ở mục sau.
 
 \begin{table}[H]
 \centering
-\caption{Khoảng cách giữa hiện trạng và đích}\label{tab:gap}
-\begin{tabularx}{\textwidth}{l Y l l l}
+\caption{Sáu khoảng cách giữa hiện trạng và đích}\label{tab:gap}
+\begin{tabularx}{\textwidth}{r Y l Y}
 \toprule
-\textbf{Gap} & \textbf{Nội dung} & \textbf{Plateau} & \textbf{Work package} & \textbf{Thành phần} \\
+\textbf{\#} & \textbf{Còn thiếu} & \textbf{Đóng ở} & \textbf{Khối phần mềm cần làm} \\
 \midrule
-GAP-01 & Chưa có mã đơn thống nhất và nhật ký sự kiện & PL-0 \(\to\) PL-1 & WP-01 & AC-01 \\
-GAP-02 & Chưa có bằng chứng giao hàng số & PL-0 \(\to\) PL-1 & WP-01 & AC-01, AC-04 \\
-GAP-03 & Chưa có sổ sức chứa ca & PL-1 \(\to\) PL-2 & WP-02 & AC-02 \\
-GAP-04 & Chưa phân tuyến theo ca & PL-1 \(\to\) PL-2 & WP-02 & AC-03 \\
-GAP-05 & Chưa có giao lại theo ngân sách và hẹn lại với khách & PL-2 \(\to\) PL-3 & WP-03 & AC-05, AC-06 \\
-GAP-06 & Chưa có đổi hàng có thu hồi và bảng KPI & PL-2 \(\to\) PL-3 & WP-04 & AC-01, AC-07 \\
+1 & Mã đơn thống nhất và nhật ký sự kiện & Bước 1 & Quản lý đơn \\
+2 & Bằng chứng giao hàng số & Bước 1 & Quản lý đơn, ứng dụng shipper \\
+3 & Sổ sức chứa ca & Bước 2 & Lập kế hoạch ca \\
+4 & Chia tuyến theo ca & Bước 2 & Tối ưu tuyến \\
+5 & Giao lại theo ngân sách, khách tự hẹn & Bước 3 & Bộ chính sách giao lại, cổng thông báo \\
+6 & Đổi hàng có thu hồi, bảng chỉ số & Bước 3 & Quản lý đơn, bảng điều hành \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Lộ trình qua các plateau}\label{sec:roadmap}
-Hình~\ref{fig:v6} là view Implementation \& Migration: bốn plateau nối nhau bằng quan hệ triggering, mỗi work package hiện thực một bước chuyển và đóng các gap tương ứng. Thứ tự đi theo phụ thuộc kỹ thuật và theo nguyên tắc \emph{mỗi bước tự mang lại giá trị}: dự án dừng ở plateau nào thì đơn vị vẫn tốt hơn trước (Bảng~\ref{tab:lotrinh}).
+\section{Lộ trình ba bước}\label{sec:roadmap}
+Hình~\ref{fig:v6} vẽ lộ trình trên mô hình: từ hiện trạng qua ba trạng thái trung gian tới đích, mỗi gói công việc hiện thực một bước và đóng các khoảng cách tương ứng. Thứ tự theo phụ thuộc kỹ thuật và theo nguyên tắc \emph{mỗi bước tự có giá trị}: dự án dừng ở bước nào thì công ty vẫn tốt hơn trước (Bảng~\ref{tab:lotrinh}).
 
 \begin{figure}[tbp]
 \centering
 \modelfig{archi-v6}{0.42\textheight}
-\caption{V6 Implementation \& Migration: PL-0 đến PL-3 qua WP-01 đến WP-04}\label{fig:v6}
+\caption{Lộ trình chuyển đổi: từ hiện trạng qua ba bước tới kiến trúc đích}\label{fig:v6}
 \end{figure}
 
 \begin{table}[H]
@@ -34,39 +34,39 @@ Hình~\ref{fig:v6} là view Implementation \& Migration: bốn plateau nối nha
 \caption{Lộ trình chuyển đổi và điều kiện nghiệm thu từng bước}\label{tab:lotrinh}
 \begin{tabularx}{\textwidth}{@{}l l Y Y@{}}
 \toprule
-\textbf{Bước} & \textbf{Đóng} & \textbf{Giá trị nhận ngay} & \textbf{Điều kiện nghiệm thu} \\
+\textbf{Bước} & \textbf{Đóng} & \textbf{Giá trị nhận ngay} & \textbf{Nghiệm thu khi} \\
 \midrule
-PL-1 · WP-01 & GAP-01, 02 & Một mã đơn thay tin nhắn Zalo; POD số; CSKH tra được nhật ký & 100\% đơn có mã và sự kiện; 0 đơn \code{DELIVERED} thiếu POD trong 2 tuần; đạt NFR-AV \\
-PL-2 · WP-02 & GAP-03, 04 & Hết xếp vượt ca; đơn tràn hiện trên hàng chờ có chủ; đơn thất bại tạm về hàng chờ & 0 vi phạm R1; gán lô 8.400 đơn dưới 5 phút trên PostgreSQL thật; 0 đơn tràn quá hạn \\
-PL-3 · WP-03 & GAP-05 & Chi phí giao lại có trần; khách tự hẹn ca & Thí điểm đạt; NFR-B1, NFR-B3 đạt; hẹn đúng khung \(\ge\) 90\% \\
-PL-3 · WP-04 & GAP-06 & Đổi hàng có thu hồi; KPI hằng ngày & Kiện thu hồi 100\% có biên nhận; đo được KPI ở Bảng~\ref{tab:kpi} \\
+1. Mã đơn, nhật ký, bằng chứng & 1, 2 & Một mã đơn thay tin nhắn Zalo; bằng chứng giao số; chăm sóc khách hàng tra được lịch sử đơn & Mọi đơn có mã và nhật ký; 2 tuần không đơn ``đã giao'' nào thiếu bằng chứng; ứng dụng chạy 99,5\% trong ca \\
+2. Sổ sức chứa, chia tuyến & 3, 4 & Hết xếp quá ca; đơn tràn hiện trên hàng chờ có người lo; đơn thất bại tạm về hàng chờ & Không lần nào vượt sức chứa; xếp 8.400 đơn dưới 5 phút trên cơ sở dữ liệu thật; không đơn tràn nào quá hạn \\
+3a. Giao lại có ngân sách & 5 & Chi phí giao lại có trần; khách tự hẹn ca & Thí điểm đạt; trần 20.000đ và tin hẹn dưới 5 phút đều đạt; hẹn đúng khung \(\ge\) 90\% \\
+3b. Đổi hàng, bảng chỉ số & 6 & Đổi hàng có thu hồi; chỉ số hằng ngày & Mọi kiện thu hồi có biên nhận; đo được các chỉ số ở Bảng~\ref{tab:kpi} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Thí điểm ADR-002 trước khi mở rộng.} GD-14 (FADR 92\%) và GD-15 (\(q\) = 20\%) là kỳ vọng, không phải số đo, và ADR-002 chỉ thắng trong vùng hòa. Vì vậy WP-03 chạy trước ở Đống Đa trong bốn tuần, hai quận còn lại làm đối chứng. Thí điểm đo FADR, tỷ lệ thất bại của lần giao lại, tỷ lệ khách mở liên kết và tỷ lệ chọn ca Tối (GD-22). Dưới khoảng 40\% khách dùng liên kết thì ADR-002 chuyển sang PA2, chỉ giữ phần ngân sách; tỷ lệ chọn Tối khác 70\% thì chỉnh \code{eveningRetryReserveRatio} qua AS-11 theo Mục~\ref{sec:duphong}. Chỉ khi các số nằm trong vùng của Bảng~\ref{tab:adr002-sosanh} mới mở rộng ra ba quận.
+\textbf{Thí điểm ADR-002 trước khi mở rộng.} Các con số ``giao lần đầu 92\%'' và ``giao lại thất bại 20\%'' là kỳ vọng, chưa phải số đo, và ADR-002 chỉ thắng trong vùng hòa. Vì vậy bước 3a chạy trước ở Đống Đa trong bốn tuần, hai quận còn lại làm đối chứng. Thí điểm đo: tỷ lệ giao được lần đầu, tỷ lệ giao lại thất bại, tỷ lệ khách mở liên kết và tỷ lệ chọn ca Tối. Nếu dưới khoảng 40\% khách dùng liên kết thì chuyển sang phương án điều phối viên chọn ca, chỉ giữ phần ngân sách; nếu tỷ lệ chọn ca Tối khác 70\% thì chỉnh mức giữ chỗ theo Mục~\ref{sec:duphong}. Chỉ khi các số nằm trong vùng của Bảng~\ref{tab:adr002-sosanh} mới mở rộng ra ba quận.
 
 \section{Danh mục rủi ro}\label{sec:ruiro}
-Tám rủi ro ở Bảng~\ref{tab:ruiro} đều gắn với một giả định hoặc quyết định cụ thể của bài và có dấu hiệu sớm đo được trên chính hệ thống, đa số trên AC-07. Xác suất (XS) và tác động (TĐ) chấm ba mức: thấp (T), trung bình (TB), cao (C).
+Tám rủi ro ở Bảng~\ref{tab:ruiro} đều gắn với một giả định hoặc quyết định cụ thể của bài, và đều có dấu hiệu sớm đo được trên chính hệ thống, phần lớn trên bảng điều hành. Khả năng xảy ra và mức tác động chấm ba mức: thấp, vừa, cao.
 
 \begin{table}[H]
 \centering
-\caption{Danh mục rủi ro: dấu hiệu sớm, giảm nhẹ trong kiến trúc và người chịu trách nhiệm}\label{tab:ruiro}
+\caption{Danh mục rủi ro: dấu hiệu sớm, cách giảm nhẹ và người phụ trách}\label{tab:ruiro}
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{30mm} l Y Y@{}}
+\begin{tabularx}{\textwidth}{@{}r >{\raggedright\arraybackslash}p{30mm} >{\raggedright\arraybackslash}p{15mm} Y Y@{}}
 \toprule
-\textbf{Mã} & \textbf{Rủi ro (phạm vi)} & \textbf{XS/TĐ} & \textbf{Dấu hiệu sớm} & \textbf{Giảm nhẹ; chủ} \\
+\textbf{\#} & \textbf{Rủi ro (bài)} & \textbf{Khả năng / tác động} & \textbf{Dấu hiệu sớm} & \textbf{Giảm nhẹ; người phụ trách} \\
 \midrule
-RK-01 & Số shipper khai báo sai thực tế (A) & TB/C & Ca đầy 100\% nhưng nhiều đơn không xuất phát; FADR ca đó giảm & AS-11 sửa số shipper trước ca, không hạ dưới số chỗ đã đặt; đơn dư vào hàng chờ có chủ. ROLE-DP \\
-RK-02 & Hẹn lại dồn ca Tối vượt dự phòng (\AxB) & C/TB & Hàng chờ khung TOI lúc 18:00; hẹn đúng khung dưới 90\% & Nâng tỷ lệ dự phòng về \(r^{*}\) qua AS-11; \code{QUEUED} giữ \code{preferredSlot}. ROLE-QL \\
-RK-03 & Ngân sách quá chặt, tăng hoàn, mất shop (B) & TB/C & Hoàn/ngày vượt 124; ngoại lệ AS-06 dùng nhiều & Ngân sách là tham số (NFR-B4); ngoại lệ một lần; KPI hoàn theo shop. ROLE-QL \\
-RK-04 & Khách không mở liên kết hẹn (B) & TB/C & Tỷ lệ mở dưới 40\% ở thí điểm; đơn chuyển CSKH tăng & Quá 24h chuyển CSKH hẹn hộ (T-03.3); thí điểm trước; xem lại ADR-002. ROLE-CSKH \\
-RK-05 & Nhà cung cấp SMS/Zalo OA nghẽn (B) & TB/TB & Outbox tồn đọng; tin hẹn chậm quá 5 phút (NFR-B3) & Outbox (ADR-003) không chặn shipper, phát lại không trùng; nhà cung cấp dự phòng. Đội IT \\
-RK-06 & Phản kháng khi bỏ Excel và Zalo (CORE) & C/TB & Đơn chia ngoài hệ thống; POD vẫn gửi qua Zalo & PL-1 đi trước vì có lợi ngay (POD, tra cứu); chạy song song 2 tuần. Ban điều hành \\
-RK-07 & Lộ số điện thoại, ảnh POD (CORE) & T/C & Truy cập ảnh POD bất thường; khách khiếu nại & NFR-S1: shipper chỉ thấy số khi đang giao; OTP, liên kết chỉ khách thấy; ảnh chụp kiện. Đội IT \\
-RK-08 & Khóa dòng DO-LEDGER đầu ca (A) & T/TB & Gán lô quá 3 phút; p95 lệnh gán quá 300 ms & Mỗi đơn một giao dịch ngắn, lô 500; nếu vượt thì chia sổ theo quận (ADR-001). Đội IT \\
+1 & Số shipper khai báo khác thực tế (A) & vừa / cao & Ca đầy 100\% nhưng nhiều đơn không xuất phát; tỷ lệ giao được của ca đó giảm & Sửa số shipper trước ca, không hạ dưới số chỗ đã giữ; đơn dư vào hàng chờ có người lo. Điều phối viên \\
+2 & Khách hẹn lại dồn ca Tối vượt phần giữ riêng (\AxB) & cao / vừa & Hàng chờ ca Tối lúc 18:00; hẹn đúng khung dưới 90\% & Nâng mức giữ chỗ lên khoảng 33\% trên màn hình; đơn chờ vẫn nhớ khung khách muốn. Quản lý \\
+3 & Ngân sách quá chặt, tăng hoàn, mất shop (B) & vừa / cao & Đơn hoàn mỗi ngày vượt 124; ngoại lệ được xin nhiều & Ngân sách là tham số; ngoại lệ một lần; theo dõi hoàn theo shop. Quản lý \\
+4 & Khách không mở liên kết hẹn (B) & vừa / cao & Dưới 40\% khách mở ở thí điểm; đơn chuyển chăm sóc khách hàng tăng & Quá 24 giờ thì nhân viên gọi và hẹn hộ; thí điểm trước; xem lại ADR-002. Chăm sóc khách hàng \\
+5 & Nhà cung cấp SMS/Zalo nghẽn (B) & vừa / vừa & Tin chờ gửi tồn đọng; tin hẹn chậm quá 5 phút & Hộp gửi đi (ADR-003) không chặn shipper, gửi lại không trùng; nhà cung cấp dự phòng. Đội IT \\
+6 & Nhân viên ngại bỏ Excel và Zalo (chung) & cao / vừa & Đơn chia ngoài hệ thống; bằng chứng vẫn gửi qua Zalo & Bước 1 đi trước vì có lợi ngay (bằng chứng, tra cứu); chạy song song 2 tuần. Ban điều hành \\
+7 & Lộ số điện thoại hoặc ảnh giao hàng (chung) & thấp / cao & Ảnh bị mở bất thường; khách khiếu nại & Shipper chỉ thấy số khi đang giao đơn đó; OTP, liên kết chỉ khách thấy; ảnh chụp kiện, không chụp người. Đội IT \\
+8 & Tranh chấp dòng sổ đầu ca (A) & thấp / vừa & Xếp lô quá 3 phút; lệnh lẻ chậm quá 300 ms & Mỗi đơn một giao dịch ngắn, lô 500; nếu vượt thì tách sổ theo quận (ADR-001). Đội IT \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Hai rủi ro có XS cao được xử lý khác nhau. RK-02 nằm \emph{trong} kiến trúc: nó đã có tham số, kịch bản S4c, S5 và KPI theo dõi. RK-06 nằm \emph{ngoài} phần mềm nên được xử lý bằng thứ tự lộ trình: bước đầu mang lợi ích trực tiếp cho người dùng hằng ngày, trước khi đưa vào các ràng buộc họ cảm nhận như hạn chế (sổ sức chứa, ngân sách).
+Hai rủi ro có khả năng cao được xử lý khác nhau. Rủi ro số 2 nằm \emph{trong} kiến trúc: đã có tham số, kịch bản S4c, S5 và chỉ số theo dõi. Rủi ro số 6 nằm \emph{ngoài} phần mềm nên được xử lý bằng thứ tự lộ trình: bước đầu mang lợi ích trực tiếp cho người dùng hằng ngày, trước khi đưa vào những ràng buộc mà họ cảm thấy như bị hạn chế (sổ sức chứa, ngân sách).

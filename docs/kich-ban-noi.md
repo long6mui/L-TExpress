@@ -546,23 +546,23 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 
 | Số | Nghĩa là gì | Tra ở đâu |
 |---|---|---|
-| 6.000 → 8.400 | Đơn mỗi ngày, ngày thường → cao điểm (+40%) | Bảng 3.1 |
-| 140 × 2 × 30 = 8.400 | Sức chứa ngày cao điểm: shipper × ca × điểm dừng | Mục 3.3 |
-| 12%, trong đó 60% vắng nhà | Tỷ lệ thất bại lần đầu và nguyên nhân chính | Bảng 3.1 |
-| 10.000đ / 20.000đ | Chi phí L&T tự chịu cho một lần giao / trần chi phí giao lại nội bộ mỗi đơn (2 "vé"; cước shop đã gồm, GD-25) | Bảng 3.1 |
-| ≤ 300 m · 2 tin/đơn | Bằng chứng khi báo thất bại (GD-26) · tin báo ca và tin OTP | Mục 9.3, Bảng 3.1 |
-| 1.500 → 685 | Lượt giao lại mỗi ngày: hiện trạng → đích; 1.500 cũng là phần thiếu chỗ | Bảng 3.2 |
-| 15,0 → 11,9 triệu | Chi phí phát sinh mỗi ngày; tiết kiệm ròng 3,1 triệu | Bảng 3.2 |
-| 128% | Nhu cầu so với sức chứa ca Tối (2.310 / 1.800), cách làm hiện nay | Bảng 3.3 |
-| 0,25 | Tỷ lệ chỗ ca Tối giữ riêng cho khách hẹn lại; demo = 1 chỗ | Mục 9.2 |
-| 300 | Đơn luôn phải chờ khi ca Tối mất 20% người, ở mọi mức giữ chỗ | Bảng 9.1 |
-| 4,50 · 3,95 · 4,25 · 4,45 | Điểm phương án được chọn của 4 quyết định | Bảng 7.1 |
-| 0,25 < 0,3 | Quyết định 2 thắng trong vùng hòa, nên phải thí điểm | Mục 7.2 |
-| 10 trạng thái, 18 chuyển | Máy trạng thái của đơn | Bảng 6.1 |
-| 103/103 · 8 kịch bản · 131 bước | Kết quả kiểm thử | Mục 8.2 |
-| 1,3 giây · ~42 giây · 5 phút | Đo trong bộ nhớ · ước trên CSDL thật · ngưỡng yêu cầu | Bảng 8.3 |
-| 26.940 | Số phép kiểm tự động trên mô hình, 0 lỗi | Mục 6.1 |
-| 4 tuần · 40% | Thời gian thí điểm · ngưỡng khách dùng link | Mục 10.2 |
+| 6.000 → 8.400 | Đơn mỗi ngày, ngày thường → cao điểm (+40%) | Bảng 2.1 |
+| 140 × 2 × 30 = 8.400 | Sức chứa ngày cao điểm: shipper × ca × điểm dừng | Mục 2.3 |
+| 12%, trong đó 60% vắng nhà | Tỷ lệ thất bại lần đầu và nguyên nhân chính | Bảng 2.1 |
+| 10.000đ / 20.000đ | Chi phí L&T tự chịu cho một lần giao / trần chi phí giao lại nội bộ mỗi đơn (2 "vé"; cước shop đã gồm, GD-25) | Bảng 2.1 |
+| ≤ 300 m · 2 tin/đơn | Bằng chứng khi báo thất bại (GD-26) · tin báo ca và tin OTP | Mục 8.3, Bảng 2.1 |
+| 1.500 → 685 | Lượt giao lại mỗi ngày: hiện trạng → đích; 1.500 cũng là phần thiếu chỗ | Bảng 2.2 |
+| 15,0 → 11,9 triệu | Chi phí phát sinh mỗi ngày; tiết kiệm ròng 3,1 triệu | Bảng 2.2 |
+| 128% | Nhu cầu so với sức chứa ca Tối (2.310 / 1.800), cách làm hiện nay | Bảng 2.3 |
+| 0,25 | Tỷ lệ chỗ ca Tối giữ riêng cho khách hẹn lại; demo = 1 chỗ | Mục 8.2 |
+| 300 | Đơn luôn phải chờ khi ca Tối mất 20% người, ở mọi mức giữ chỗ | Bảng 8.1 |
+| 4,50 · 3,95 · 4,25 · 4,45 | Điểm phương án được chọn của 4 quyết định | Bảng 6.1 |
+| 0,25 < 0,3 | Quyết định 2 thắng trong vùng hòa, nên phải thí điểm | Mục 6.2 |
+| 10 trạng thái, 18 chuyển | Máy trạng thái của đơn | Bảng 5.1 |
+| 103/103 · 8 kịch bản · 131 bước | Kết quả kiểm thử | Mục 7.2 |
+| 1,3 giây · ~42 giây · 5 phút | Đo trong bộ nhớ · ước trên CSDL thật · ngưỡng yêu cầu | Bảng 7.3 |
+| 26.940 | Số phép kiểm tự động trên mô hình, 0 lỗi | Mục 5.1 |
+| 4 tuần · 40% | Thời gian thí điểm · ngưỡng khách dùng link | Mục 9.2 |
 
 ## Phụ lục B · Khi thầy đổi một giả định
 
