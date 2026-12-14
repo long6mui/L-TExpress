@@ -8,7 +8,7 @@ Thời lượng ước tính từ số âm tiết trong Notes, nói khoảng 160
 
 | # | Phần | Người | Nhịp | Thời lượng | Câu chốt (bản 7 phút chỉ nói câu này ở slide không in đậm) |
 |---|---|---|---|---|---|
-| 1 | Mở đầu | Long | L | 0:19 | Giao thất bại ăn mất chỗ của ca, nên hai bài toán phải giải chung. |
+| 1 | Mở đầu | Long | L | 0:19 | Giao thất bại làm mất chỗ của ca, nên hai bài toán phải giải chung. |
 | 2 | Mở đầu | Long | L | 0:11 | Sáu phần, mỗi phần ứng với một mục barem. |
 | 3 | ① Đặt vấn đề | Long | K | 0:26 | Ba chỗ đau: không biết ca đầy, giao lại không trần, đơn chờ không ai lo. |
 | 4 | ① | Long | K | 0:24 | A là sức chứa ca, B là trần 20.000đ cho giao lại. |
@@ -66,10 +66,10 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
   1. Giả định đầu vào GD-01…GD-26, ở `docs/assumptions.md` mục 2 và Bảng 2.1 của báo cáo.
   2. Mô hình năng lực – giao lại tính ra số dẫn xuất (1.500, 128%, 300…), ở `docs/assumptions.md` mục 3, 3b, 4 và Bảng 2.2, 2.3, 8.1.
   3. Số chấm và số đo do công cụ sinh: điểm ADR (`tools/score-adr.mjs`), số test (`node --test`), thời gian gán lô (`bench/nfr-a2.json`).
-- Mỗi slide có dòng chữ nhỏ "Nguồn: …" ngay trên chân trang; mã của báo cáo (GD-xx, R1, ADR-001, T-01.2…) chỉ nằm ở dòng đó, để người nghe không vướng mã.
+- Slide không ghi dòng nguồn, để người nghe không vướng mã. Khi thầy hỏi một số trên slide, tra theo ba tầng ở trên; mã của báo cáo (GD-xx, R1, ADR-001…) chỉ dùng khi trả lời.
 - Khi thầy hỏi "số này ở đâu ra", trả lời theo mẫu: **"giả định GD-xx, tính theo công thức ở Bảng 2.2"**. Không trả lời là "số thực tế".
 
-**Đọc màu.** Xanh dương là biến thể A, cam là B, xám là lõi chung (CORE), đỏ là chỗ A gặp B. Ô cam ở slide 13 là trạng thái đơn đang chờ. Ô xanh nhạt "Nói đơn giản" giải thích thuật ngữ ngay tại chỗ (slide 4, 9, 11, 15, 16, 20).
+**Đọc màu.** Xanh dương là biến thể A, cam là B, xám là phần chung của hai biến thể, đỏ là chỗ A gặp B. Ô cam ở slide 13 là trạng thái đơn đang chờ. Ô xanh nhạt "Nói đơn giản" giải thích thuật ngữ ngay tại chỗ (slide 4, 9, 11, 15, 16, 20).
 
 **Slide 3–4, bối cảnh và đề bài.** 6.000 đơn/ngày thường (GD-01), 110 shipper ngày thường và 140 cao điểm (GD-05), ca Sáng 8–12, Chiều 13–17, Tối 18–21 (GD-03), 12% thất bại lần đầu (GD-06), 10.000đ một lần đi giao (GD-09), trần 20.000đ (GD-10, CON-02). "Giao lại tới 3 lần" là hiện trạng (`assumptions.md` mục 1, GD-08).
 
