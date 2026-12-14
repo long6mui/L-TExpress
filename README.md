@@ -37,7 +37,7 @@ Bản demo chạy trên gói miễn phí của Render. Dịch vụ ngủ sau kho
 
 | Sản phẩm | File | Ghi chú |
 |---|---|---|
-| Báo cáo | [`report/main.pdf`](report/main.pdf) | 35 trang phần chính, phụ lục A–E; nguồn LaTeX trong `report/` |
+| Báo cáo | [`report/Nhom_19.pdf`](report/Nhom_19.pdf) | 33 trang phần chính (1–33, tài liệu tham khảo trang 34), viết bằng tên gọi thay cho mã; phụ lục A (bảng tra mã và giả định), B (hướng dẫn demo), C (hình truy vết); nguồn LaTeX trong `report/` |
 | Slide bảo vệ | [`slides/Slide-bao-ve.pptx`](slides/Slide-bao-ve.pptx) | 32 slide 16:9, 6 phần theo barem, bài nói trong Notes; ảnh xem nhanh trong `slides/png/` |
 | Mô hình ArchiMate | [`models/lastmile.archimate`](models/lastmile.archimate) | Mở bằng Archi: 7 view Motivation, Business, Application, Technology, lộ trình, truy vết xuyên tầng |
 | Quy trình BPMN | [`models/bpmn/`](models/bpmn) | 3 quy trình, mở bằng Camunda Modeler |
@@ -59,9 +59,9 @@ Bản demo chạy trên gói miễn phí của Render. Dịch vụ ngủ sau kho
 | `models/` | `lastmile.archimate` (Archi), `bpmn/*.bpmn` (Camunda Modeler) |
 | `adr/` | ADR-001..004 theo mẫu MADR |
 | `prototype/` | Mock REST API (Node.js thuần) + giao diện web theo vai trò + test `node --test` |
-| `report/` | Báo cáo LaTeX (LuaLaTeX): phần chính 35 trang, phụ lục A–E đánh số A-1… |
+| `report/` | Báo cáo LaTeX (LuaLaTeX): phần chính 33 trang, phụ lục A–C đánh số A-1… |
 | `slides/` | `Slide-bao-ve.pptx`, sinh từ `build-slides.mjs` (pptxgenjs) |
-| `tools/` | `gen-models.mjs` sinh Archi + BPMN từ glossary; `check-models.mjs` kiểm XML, quan hệ ArchiMate, DI, rẽ nhánh và độ phủ mã; `gen-figures.mjs` vẽ hình vector cho báo cáo từ mô hình; `score-adr.mjs` chấm điểm và độ nhạy ADR, sinh bảng Chương 7 và Phụ lục C; `gen-appendix.mjs` sinh Phụ lục A, B, D, E từ docs và README; `shoot-demo.mjs` chụp 3 ảnh demo Chương 8; `check-consistency.mjs` soát mã trên mọi hiện vật |
+| `tools/` | `gen-models.mjs` sinh Archi + BPMN từ glossary; `check-models.mjs` kiểm XML, quan hệ ArchiMate, DI, rẽ nhánh và độ phủ mã; `gen-figures.mjs` vẽ hình vector cho báo cáo từ mô hình; `score-adr.mjs` chấm điểm và độ nhạy ADR, sinh hai bảng ở Chương 6 (tên tiêu chí và tên phương án rút gọn); `gen-appendix.mjs` sinh Phụ lục A, B từ docs và README; `shoot-demo.mjs` chụp 3 ảnh demo Chương 7; `check-consistency.mjs` soát mã trên mọi hiện vật |
 
 ## Chạy prototype và test
 
@@ -133,12 +133,13 @@ node tools/check-models.mjs
 ## Sinh lại hình, điểm ADR và biên dịch báo cáo
 
 ```
-node tools/gen-figures.mjs   # models/ -> report/figures/gen/archi-v1..v6.tex, bpmn-01..03.tex
-node tools/score-adr.mjs     # điểm trong adr/*.md -> bảng Chương 7, độ nhạy, Phụ lục C
-node tools/gen-appendix.mjs  # docs/ + README -> report/figures/gen/app-a,b,d,e.tex (Phụ lục A, B, D, E)
+node tools/gen-figures.mjs   # models/ -> report/figures/gen/archi-v1..v7.tex, bpmn-01..03.tex
+node tools/score-adr.mjs     # điểm trong adr/*.md -> bảng điểm và bảng độ nhạy ở Chương 6
+node tools/gen-appendix.mjs  # docs/ + README -> report/figures/gen/app-a,b.tex (Phụ lục A, B)
 node tools/shoot-demo.mjs    # chỉ khi giao diện đổi: chụp report/figures/demo-*.png bằng Edge headless
 cd report
 lualatex main.tex            # chạy 2 lần để cập nhật mục lục và tham chiếu
+copy main.pdf Nhom_19.pdf      # bản nộp mang tên nhóm; main.pdf chỉ là file trung gian
 ```
 
 Hình trong báo cáo mặc định là bản vector vẽ từ chính file mô hình. Muốn thay bằng ảnh xuất từ Archi hoặc Camunda thì đặt file cùng tên vào `report/figures/export/<tên>.pdf` hoặc `models/export/<tên>.png` (ví dụ `bpmn-03.png`); macro `\modelfig` tự chọn ảnh đó.
@@ -163,7 +164,7 @@ lualatex -output-directory=../slides/assets -jobname=$f "\def\fig{$f}\input{../s
 pdftoppm -png -r 150 -singlefile ../slides/assets/$f.pdf ../slides/assets/$f
 ```
 
-Số liệu trên slide lấy từ báo cáo (Bảng 3.2, 3.3, 7.1, 8.3, 9.1, 10.3). Đổi số ở báo cáo thì sửa `build-slides.mjs` và dựng lại.
+Số liệu trên slide lấy từ báo cáo (Bảng 2.2, 2.3, 6.1, 7.3, 8.1, 9.3). Đổi số ở báo cáo thì sửa `build-slides.mjs` và dựng lại.
 
 ## Chuỗi kiểm định trước khi nộp
 

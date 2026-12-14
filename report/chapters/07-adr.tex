@@ -1,8 +1,6 @@
 \chapter{Quyết định kiến trúc}\label{ch:adr}
 
-Chương này trình bày bốn ADR. Hai quyết định trả lời trực tiếp hai biến thể: ADR-001 cho A, ADR-002 cho B. Hai quyết định còn lại là nền mà hai lời giải dùng chung: ADR-003 về tích hợp, ADR-004 về lưu trạng thái. Mỗi ADR đi theo mạch: bối cảnh \(\to\) gate \(\to\) ba phương án đều qua gate \(\to\) chấm điểm theo Bảng~\ref{tab:tc} \(\to\) độ nhạy \(\to\) đánh đổi \(\to\) điều kiện xem xét lại. Toàn văn theo mẫu MADR nằm ở thư mục \code{adr/} và Phụ lục~\ref{app:adr}.
-
-Điểm được tính bằng \code{tools/score-adr.mjs}. Đây là nguồn duy nhất cho cả file ADR lẫn hai bảng dưới đây, nên báo cáo và ADR không thể lệch số.
+Chương này trình bày bốn quyết định kiến trúc (ADR). Hai quyết định trả lời thẳng hai biến thể: ADR-001 cho A (giữ chỗ trong ca), ADR-002 cho B (chính sách giao lại). Hai quyết định còn lại là nền dùng chung: ADR-003 về cách các khối phần mềm báo cho nhau, ADR-004 về cách lưu trạng thái đơn. Mỗi quyết định đi theo cùng một mạch: bối cảnh \(\to\) điều kiện loại \(\to\) ba phương án đều qua điều kiện \(\to\) chấm điểm theo Bảng~\ref{tab:tc} \(\to\) cái giá phải trả \(\to\) khi nào cần xem lại. Toàn văn từng quyết định nằm trong thư mục \code{adr/} nộp kèm. Điểm do một script tính và ghi vào cả file ADR lẫn hai bảng dưới đây, nên hai nơi không thể lệch nhau.
 
 \begin{table}[H]
 \centering
@@ -11,90 +9,80 @@ Chương này trình bày bốn ADR. Hai quyết định trả lời trực ti�
 \end{table}
 
 \section{ADR-001: Bảo đảm không vượt sức chứa ca (A)}\label{sec:adr001}
-\textbf{Bối cảnh.} Sức chứa ca bị chiếm từ bốn nguồn, có thể chạy đồng thời: lô đơn mới, đơn khách tự hẹn lại, đơn đổi, và đơn tràn được phân lại. Gate là R1/NFR-A1: 0 vi phạm sức chứa.
+\textbf{Bối cảnh.} Chỗ trong ca bị lấy từ bốn nguồn, có thể cùng lúc: lô đơn mới, đơn khách tự hẹn lại, đơn đổi và đơn tràn được phân lại. Điều kiện loại là R1: không lần nào vượt sức chứa.
 
-\textbf{Phương án.} Ba phương án đều qua gate, khác nhau ở \emph{thời điểm} và \emph{nơi} kiểm sức chứa:
+\textbf{Phương án.} Ba phương án đều bảo đảm R1, chỉ khác ở \emph{lúc nào} và \emph{ở đâu} kiểm sức chứa:
 \begin{itemize}
-\item \textbf{PA1} kiểm một lần bằng cắt lô trước ca;
-\item \textbf{PA2} kiểm từng lần đặt chỗ bằng một câu lệnh cập nhật có điều kiện trên dòng DO-LEDGER của ca, cùng giao dịch với việc đổi trạng thái đơn;
-\item \textbf{PA3} kiểm từng lần bằng bộ đếm nguyên tử trên bộ nhớ đệm.
+\item \textbf{PA1} kiểm một lần: chốt danh sách đơn trước ca rồi mới chia tuyến;
+\item \textbf{PA2} kiểm từng lần giữ chỗ bằng một lệnh cập nhật có điều kiện trên dòng sổ của ca trong cơ sở dữ liệu, cùng lúc với việc đổi trạng thái đơn;
+\item \textbf{PA3} kiểm từng lần bằng bộ đếm trên bộ nhớ đệm.
 \end{itemize}
 
-\textbf{Quyết định: PA2} (4,50 điểm), hơn phương án thứ hai 1,10 điểm. PA1 tối ưu tuyến tốt hơn nhưng không xử lý được đơn giao lại phát sinh trong ngày. Khách hẹn lại sau giờ cắt luôn bị đẩy sang ca sau, nên NFR-AB1 khó đạt. PA3 nhanh nhất nhưng sổ và trạng thái đơn nằm ở hai nơi, và thêm một hạ tầng phải vận hành (TC-3 = 2). PA2 có hai đặc điểm phù hợp với \AxB:
-\begin{itemize}
-\item tách \code{reservedNew}/\code{reservedRetry}, nên hiện thực được chỗ dự phòng ca Tối (AST-02);
-\item đặt chỗ cùng giao dịch với sự kiện (ADR-004), nên mọi lần đặt chỗ đều truy vết được.
-\end{itemize}
+\textbf{Chọn PA2} (4,50 điểm, hơn phương án thứ hai 1,10 điểm). PA1 chia tuyến tốt hơn nhưng không xử lý được đơn giao lại phát sinh trong ngày: khách hẹn lại sau giờ chốt luôn bị đẩy sang ca sau. PA3 nhanh nhất nhưng sổ và trạng thái đơn nằm ở hai nơi, và thêm một hệ thống phải vận hành. PA2 hợp với chỗ gặp nhau \AxB{} ở hai điểm: sổ đếm riêng chỗ đơn mới và chỗ đơn giao lại, nên làm được phần giữ riêng ở ca Tối; và mỗi lần giữ chỗ được ghi nhật ký ngay trong cùng thao tác (ADR-004).
 
-\textbf{Đánh đổi.} Tối ưu tuyến chỉ còn cục bộ trong từng ca, vì AS-12 chạy sau khi đặt chỗ. Dòng sổ của ca đầu ngày là điểm tranh chấp. Ước tính 8.400 lệnh tuần tự, mỗi lệnh khoảng 5\,ms, mất khoảng 42 giây, vẫn trong ngưỡng 5 phút của NFR-A2. ADR-001 cũng chốt thứ tự ưu tiên khi phân lại đơn tràn: đơn gần hạn trước, rồi đơn giao lại (đã tốn ngân sách), rồi đơn có \code{preferredSlot} trùng ca.
+\textbf{Cái giá.} Tuyến chỉ được tối ưu trong từng ca, vì chia tuyến chạy sau khi giữ chỗ. Dòng sổ của ca lúc đầu ngày là nơi nhiều lệnh tranh nhau; ước tính 8.400 lệnh nối tiếp, mỗi lệnh khoảng 5 ms, mất khoảng 42 giây, vẫn trong ngưỡng 5 phút. Quyết định này cũng chốt thứ tự ưu tiên khi phân lại đơn tràn: đơn gần hạn trước, rồi đơn giao lại (đã tốn ngân sách), rồi đơn trùng khung giờ khách muốn.
 
-\textbf{Xem xét lại khi} thời gian gán lô vượt 3 phút, hoặc quy mô vượt khoảng 30.000 đơn/ngày. Khi đó cân nhắc chia sổ theo cụm quận hoặc chuyển sang PA3.
+\textbf{Xem lại khi} xếp một lô mất quá 3 phút, hoặc quy mô vượt khoảng 30.000 đơn mỗi ngày. Khi đó tách sổ theo cụm quận hoặc chuyển sang PA3.
 
 \section{ADR-002: Chính sách giao lại có ngân sách (B)}\label{sec:adr002}
-\textbf{Bối cảnh.} Ở hiện trạng, shipper giao lại tới 3 lần mà không báo trước. Mỗi lần giao lại chỉ thành công 50\%, và chi phí giao lại tối đa 30.000đ/đơn. Gate là R2/NFR-B1: tối đa 20.000đ/đơn, trừ ngoại lệ có người duyệt.
+\textbf{Bối cảnh.} Hiện nay shipper giao lại tới 3 lần mà không báo trước, mỗi lần chỉ thành công 50\%, tốn tối đa 30.000đ một đơn. Điều kiện loại là R2: tối đa 20.000đ một đơn, trừ ngoại lệ có người duyệt.
 
 \textbf{Phương án.}
 \begin{itemize}
-\item \textbf{PA1:} giới hạn cố định 2 lần. Qua gate chỉ vì mỗi lần giao đúng 10.000đ.
-\item \textbf{PA2:} ngân sách theo đơn, điều phối viên chọn ca giao lại.
-\item \textbf{PA3:} như PA2, cộng thêm ba điểm: khách tự hẹn ca qua liên kết; quy tắc theo lý do thất bại nằm trong bảng quyết định cấu hình được; có hạn chờ 24h và 4h.
+\item \textbf{PA1:} giới hạn cứng 2 lần giao lại. Chỉ qua điều kiện vì mỗi lần giao đúng 10.000đ; đổi chi phí là có thể vượt trần mà không ai biết.
+\item \textbf{PA2:} ngân sách theo từng đơn, điều phối viên chọn ca giao lại.
+\item \textbf{PA3:} như PA2, cộng thêm: khách tự chọn ca qua liên kết; quy tắc theo từng lý do thất bại nằm trong bảng cấu hình; có hạn chờ 24 giờ và 4 giờ.
 \end{itemize}
 
-\textbf{Quyết định: PA3} (3,95 điểm). Đây là ADR duy nhất mà quy tắc hòa phải dùng tới. PA3 chỉ hơn PA2 0,25 điểm, dưới ngưỡng 0,3, nên theo Chương~\ref{ch:tieuchi} kết quả được quyết theo TC-1 (5 so với 3). Mô hình định lượng cho thấy khác biệt ở TC-1 là có thật (Bảng~\ref{tab:adr002-sosanh}). Hai phương án cùng ngân sách 2 lần giao lại và cùng thông báo trước khung giờ; chúng chỉ khác ở chỗ ai chọn thời điểm giao lại. Vì khách chọn ca mình có nhà, PA3 trả lại 172 điểm dừng mỗi ngày cao điểm cho sổ sức chứa. Lợi ích của B vì thế được tính cả bằng sức chứa của A.
+\textbf{Chọn PA3} (3,95 điểm). Đây là quyết định duy nhất phải dùng tới quy tắc hòa: PA3 chỉ hơn PA2 0,25 điểm, dưới ngưỡng 0,3, nên theo Chương~\ref{ch:tieuchi} quyết theo tiêu chí ``Đáp ứng'' (5 so với 3). Mô hình bằng số cho thấy khác biệt đó là thật (Bảng~\ref{tab:adr002-sosanh}). Hai phương án cùng ngân sách 2 lần và cùng báo trước khung giờ; chúng chỉ khác ở \emph{ai chọn giờ giao lại}. Khi khách tự chọn ca mình có nhà, PA3 trả lại 172 điểm dừng mỗi ngày cao điểm cho sổ sức chứa. Lợi ích của bài B được tính cả bằng chỗ trong ca của bài A.
 
 \begin{table}[H]
 \centering
-\caption{ADR-002: PA2 và PA3 trên mô hình ngày cao điểm (\(F_r = 571\), \(k = 2\))}\label{tab:adr002-sosanh}
+\caption{PA2 và PA3 trên mô hình một ngày cao điểm (cùng ngân sách 2 lần giao lại)}\label{tab:adr002-sosanh}
 \begin{tabularx}{\textwidth}{Y r r r}
 \toprule
-\textbf{Chỉ số/ngày} & \textbf{PA2 (\(q = 50\%\))} & \textbf{PA3 (\(q = 20\%\))} & \textbf{Chênh} \\
+\textbf{Mỗi ngày} & \textbf{PA2 (giao lại thất bại 50\%)} & \textbf{PA3 (20\%)} & \textbf{Chênh} \\
 \midrule
-Điểm dừng giao lại \(R\) & 857 & 685 & 172 \\
+Điểm dừng dành cho giao lại & 857 & 685 & 172 \\
 Chi phí giao lại & 8,6 triệu & 6,9 triệu & 1,7 triệu \\
 Đơn phải hoàn & 244 & 124 & 120 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Đánh đổi.} PA3 phức tạp nhất (TC-3 = 2). Nó thêm trang hẹn cho khách, cổng tin nhắn, hai bộ hẹn giờ và việc cho CSKH. Ngoài ra, nó phụ thuộc vào giả định GD-15 (khách tự hẹn thì lần giao lại thành công 80\%), một giả định chưa được đo.
+\textbf{Cái giá.} PA3 phức tạp nhất: thêm trang hẹn cho khách, cổng tin nhắn, hai bộ hẹn giờ và việc cho chăm sóc khách hàng. Nó còn dựa vào giả định ``khách tự hẹn thì giao lại thành công 80\%'', con số chưa được đo.
 
-\textbf{Xem xét lại khi} thí điểm cho thấy dưới khoảng 40\% khách dùng liên kết hẹn. Khi đó PA3 mất lợi thế ở TC-1 và PA2 thắng vì đơn giản hơn. Giá tin nhắn thì không phải điều kiện: tin báo ca và OTP là chung cho PA2 và PA3 (GD-11), riêng PA3 chỉ thêm tin liên kết khoảng 0,2 triệu/ngày.
+\textbf{Xem lại khi} thí điểm cho thấy dưới khoảng 40\% khách dùng liên kết hẹn. Khi đó PA3 mất lợi thế và PA2 thắng vì đơn giản hơn. Giá tin nhắn thì không phải lý do để xem lại: tin báo ca và tin OTP là chung cho cả PA2 và PA3; PA3 chỉ thêm tin liên kết, khoảng 0,2 triệu mỗi ngày.
 
-\section{ADR-003: Kiểu tích hợp giữa các thành phần (\AxB)}\label{sec:adr003}
-\textbf{Bối cảnh.} Ghi giao thất bại kéo theo gửi tin hẹn qua nhà cung cấp bên ngoài; gán đơn kéo theo sắp lại tuyến; mọi chuyển trạng thái kéo theo cập nhật KPI. Gate là NFR-B3: liên kết hẹn đến khách trong vòng 5 phút. Phạm vi quyết định chỉ là các tác động phụ giữa thành phần. Lệnh của người dùng luôn là REST đồng bộ, vì người gọi cần kết quả ngay.
+\section{ADR-003: Cách các khối phần mềm báo cho nhau (\AxB)}\label{sec:adr003}
+\textbf{Bối cảnh.} Báo giao thất bại kéo theo gửi tin hẹn qua nhà cung cấp bên ngoài; xếp đơn kéo theo sắp lại tuyến; mọi thay đổi kéo theo cập nhật chỉ số. Điều kiện loại: liên kết hẹn tới khách trong vòng 5 phút. Quyết định chỉ bàn các việc ``kéo theo'' giữa các khối; lệnh của người dùng luôn trả kết quả ngay.
 
-\textbf{Phương án.} PA1 gọi REST đồng bộ có timeout và thử lại. PA2 phát sự kiện bất đồng bộ qua outbox và hàng đợi. PA3 cho bên nhận quét bảng sự kiện mỗi phút.
+\textbf{Phương án.} PA1 gọi thẳng và chờ trả lời, có giới hạn thời gian và thử lại. PA2 ghi một ``việc cần làm'' vào hộp gửi đi (outbox) rồi chuyển qua hàng đợi, không chờ. PA3 để bên nhận cứ mỗi phút quét bảng sự kiện một lần.
 
-\textbf{Quyết định: PA2} (4,25 điểm), hơn PA3 0,60 điểm. PA1 buộc thao tác của shipper vào tình trạng của nhà cung cấp tin nhắn. Khi nhà cung cấp lỗi, PA1 chỉ còn hai lựa chọn xấu: chặn shipper, hoặc mất tin, mà mất tin nghĩa là đơn treo 24h và tốn một ngày sức chứa. PA2 dùng chính DO-EVENT làm outbox (ADR-004), nên tin không mất, và độ trễ tính bằng giây. Riêng bước đánh giá chính sách (T-03.1) vẫn chạy đồng bộ, vì kết quả của nó quyết định trạng thái kế tiếp và người chịu trách nhiệm (R4).
+\textbf{Chọn PA2} (4,25 điểm, hơn PA3 0,60 điểm). PA1 buộc thao tác của shipper vào tình trạng của nhà cung cấp tin nhắn. Khi nhà cung cấp lỗi, chỉ còn hai lựa chọn xấu: chặn shipper, hoặc mất tin; mà mất tin nghĩa là đơn treo 24 giờ và tốn một ngày chỗ trong ca. PA2 dùng chính nhật ký của ADR-004 làm hộp gửi đi, nên tin không mất và trễ chỉ vài giây. Riêng bước xét chính sách giao lại vẫn chạy ngay, vì kết quả của nó quyết định trạng thái kế tiếp và người phụ trách (R4).
 
-\textbf{Đánh đổi.} Sự kiện được giao ít nhất một lần, nên bên nhận phải xử lý trùng theo \code{seq}. KPI chỉ nhất quán sau vài giây. Đội IT phải vận hành thêm một broker; prototype thay broker bằng mảng trong bộ nhớ.
+\textbf{Cái giá.} Một tin có thể được gửi hai lần, nên bên nhận phải tự bỏ tin trùng. Chỉ số trên bảng điều hành trễ vài giây. Đội IT phải vận hành thêm hàng đợi; prototype thay hàng đợi bằng một danh sách trong bộ nhớ.
 
-\textbf{Xem xét lại khi} đội IT không vận hành nổi broker. Khi đó chuyển sang PA3, đọc chính bảng outbox, nên chi phí chuyển thấp.
+\textbf{Xem lại khi} đội IT không vận hành nổi hàng đợi. Khi đó chuyển sang PA3, đọc chính hộp gửi đi, nên chuyển đổi rẻ.
 
-\section{ADR-004: Lưu trạng thái đơn kèm nhật ký sự kiện (CORE)}\label{sec:adr004}
-\textbf{Bối cảnh.} DRV-03: không ai biết vì sao một đơn chưa giao. Kiến trúc đích có 10 trạng thái, 18 chuyển trạng thái và 14 quy tắc từ chối. Gate là NFR-T1: đúng 1 sự kiện cho mỗi chuyển trạng thái, 0 sự kiện cho lệnh bị từ chối.
+\section{ADR-004: Lưu trạng thái đơn kèm nhật ký (chung)}\label{sec:adr004}
+\textbf{Bối cảnh.} Hiện nay không ai biết vì sao một đơn chưa giao. Hệ thống mới có 10 trạng thái, 18 lần chuyển và 14 trường hợp từ chối. Điều kiện loại: đúng một dòng nhật ký cho mỗi lần chuyển, không dòng nào khi lệnh bị từ chối.
 
-\textbf{Phương án.} PA1 dùng CRUD, ghi audit bằng trigger CSDL. PA2 lưu trạng thái hiện tại kèm nhật ký sự kiện, ghi cùng giao dịch, và kiểm điều kiện tại một bảng chuyển trạng thái. PA3 dùng event sourcing thuần.
+\textbf{Phương án.} PA1 lưu bản ghi thông thường, ghi lịch sử bằng trigger của cơ sở dữ liệu. PA2 lưu trạng thái hiện tại kèm nhật ký sự kiện, ghi cùng một giao dịch, và kiểm điều kiện tại một bảng chuyển trạng thái duy nhất. PA3 chỉ lưu sự kiện, trạng thái được dựng lại từ chuỗi sự kiện (event sourcing).
 
-\textbf{Quyết định: PA2} (4,45 điểm), hơn PA3 0,55 điểm. PA1 ghi được \emph{cái gì} đổi nhưng không ghi được \emph{lệnh nghiệp vụ nào} gây ra. PA3 đáp ứng yêu cầu ngang PA2 (TC-1 = 5) nhưng cần bản chiếu, ảnh chụp trạng thái và quản lý phiên bản sự kiện. Ngoài ra, PA3 khó ghép với phép đặt chỗ nguyên tử của ADR-001, vì phép đó cần trạng thái hiện tại nằm trên một dòng.
+\textbf{Chọn PA2} (4,45 điểm, hơn PA3 0,55 điểm). PA1 ghi được \emph{cái gì} đổi nhưng không ghi được \emph{lệnh nghiệp vụ nào} gây ra. PA3 đáp ứng ngang PA2 nhưng cần thêm nhiều thứ phải xây và giữ (bản chiếu, ảnh chụp trạng thái, phiên bản sự kiện), và khó ghép với cách giữ chỗ của ADR-001, vốn cần trạng thái hiện tại nằm trên một dòng.
 
-\textbf{Đánh đổi.} Trạng thái và nhật ký là hai nguồn có thể lệch nhau nếu ai đó sửa thẳng CSDL. Giảm nhẹ bằng cách chỉ cấp quyền ghi cho ứng dụng và đối soát hằng đêm. Phương án này cũng không tua lại được trạng thái tại thời điểm bất kỳ.
+\textbf{Cái giá.} Trạng thái và nhật ký có thể lệch nhau nếu có người sửa thẳng cơ sở dữ liệu; giảm nhẹ bằng cách chỉ ứng dụng được quyền ghi và đối soát mỗi đêm. Phương án này cũng không tua lại được trạng thái ở một thời điểm bất kỳ.
 
-\textbf{Xem xét lại khi} có yêu cầu kiểm toán cần dựng lại trạng thái quá khứ.
+\textbf{Xem lại khi} có yêu cầu kiểm toán cần dựng lại trạng thái trong quá khứ.
 
-\section{Độ nhạy và quan hệ giữa các quyết định}\label{sec:adr-donhay}
-Với mỗi ADR, từng trọng số được đổi \(\pm 10\) điểm phần trăm; các trọng số còn lại co giãn theo tỷ lệ để tổng vẫn bằng 100\%. Như vậy có 10 trường hợp cho mỗi ADR. Bảng~\ref{tab:adr-donhay} cho thấy cả bốn quyết định đều giữ nguyên trong 10/10 trường hợp. Tuy vậy, độ vững không đều:
-\begin{itemize}
-\item ADR-001 và ADR-004 vững, phương án thắng luôn dẫn ít nhất 0,37 điểm.
-\item ADR-003 vào vùng hòa khi trọng số độ phức tạp tăng lên 30\%.
-\item ADR-002 nằm trong vùng hòa ở 6/10 trường hợp và chỉ thắng nhờ quy tắc phân xử theo TC-1.
-\end{itemize}
-Nhóm trình bày điểm yếu này thay vì chỉnh điểm cho đẹp. Nó cho biết ADR-002 là quyết định cần thí điểm sớm nhất ở Chương~\ref{ch:roadmap}.
+\section{Độ vững và quan hệ giữa các quyết định}\label{sec:adr-donhay}
+Với mỗi quyết định, từng trọng số được tăng hoặc giảm 10 điểm phần trăm (các trọng số khác co giãn để tổng vẫn 100\%), tức 10 trường hợp. Bảng~\ref{tab:adr-donhay} cho thấy cả bốn quyết định đều giữ nguyên trong 10/10 trường hợp, nhưng độ vững không đều. ADR-001 và ADR-004 rất vững. ADR-003 rơi vào vùng hòa khi trọng số ``Đơn giản'' tăng lên 30\%. ADR-002 nằm trong vùng hòa ở 6/10 trường hợp và chỉ thắng nhờ quy tắc phân xử. Nhóm nêu điểm yếu này thay vì chỉnh điểm cho đẹp: nó cho biết ADR-002 là quyết định cần thí điểm sớm nhất (Chương~\ref{ch:roadmap}).
 
 \begin{table}[H]
 \centering
-\caption{Độ nhạy của quyết định khi đổi trọng số \(\pm 10\) điểm phần trăm}\label{tab:adr-donhay}
+\caption{Độ vững của quyết định khi đổi một trọng số \(\pm 10\) điểm phần trăm}\label{tab:adr-donhay}
 \input{figures/gen/adr-sensitivity.tex}
 \end{table}
 
-Bốn quyết định không độc lập. ADR-004 là nền: nhật ký ghi cùng giao dịch vừa là chỗ để ADR-001 đặt chỗ có dấu vết, vừa là outbox cho ADR-003. ADR-001 và ADR-002 gặp nhau ở DO-LEDGER. Lần giao lại do khách hẹn (ADR-002) phải đặt chỗ qua đúng cửa của ADR-001, và chỗ dự phòng ca Tối là tham số chung của hai quyết định. Nếu chọn PA1 của ADR-001 (cắt lô) thì PA3 của ADR-002 mất ý nghĩa, vì khách hẹn xong vẫn phải chờ tới lô kế tiếp. Đây là lý do hai biến thể phải quyết định cùng nhau. Phần thảo luận về điểm cân bằng của tỷ lệ dự phòng nằm ở Chương~\ref{ch:thaoluan}.
+Bốn quyết định không độc lập. ADR-004 là nền: nhật ký ghi cùng giao dịch vừa giúp ADR-001 giữ chỗ có dấu vết, vừa là hộp gửi đi cho ADR-003. ADR-001 và ADR-002 gặp nhau ở sổ sức chứa: lần giao lại do khách hẹn phải giữ chỗ qua đúng cửa của ADR-001, và phần giữ riêng ở ca Tối là tham số chung của hai quyết định. Nếu chọn PA1 của ADR-001 (chốt danh sách trước ca) thì PA3 của ADR-002 mất ý nghĩa, vì khách hẹn xong vẫn phải đợi lô sau. Đây là lý do hai biến thể phải được quyết định cùng nhau.

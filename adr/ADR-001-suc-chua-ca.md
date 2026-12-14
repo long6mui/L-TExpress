@@ -78,7 +78,7 @@ Chọn **PA2: Sổ đặt chỗ nguyên tử tại CSDL**, kèm ba quy tắc b�
 
 - Test gán song song vào ca còn 1 chỗ: đúng 1 lệnh thành công, `reserved` không vượt `capacity` (NFR-A1).
 - Kịch bản S2 (đơn mới tràn, `ERR_CAPACITY_FULL`, gán sang CHIEU) và S5 (đơn giao lại dùng phần dự phòng ca Tối).
-- Đo thời gian gán lô 8.400 đơn sinh ngẫu nhiên trên prototype. Đây là ước lượng; giới hạn của phép đo ghi ở Chương 8.
+- Đo thời gian gán lô 8.400 đơn sinh ngẫu nhiên trên prototype. Đây là ước lượng; giới hạn của phép đo ghi ở Chương 7.
 
 ## Điều kiện xem xét lại
 

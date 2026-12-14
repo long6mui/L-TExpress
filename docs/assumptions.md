@@ -43,7 +43,7 @@
 | GD-25 | Mô hình chi phí và trả công (như các hãng giao hàng nội địa) | Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L&T chịu, nên 20.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại | B | CON-02, ADR-002, R2 |
 | GD-26 | Bằng chứng giao thất bại | Vị trí lúc báo thất bại cách địa chỉ ≤ 300 m (`evidenceRadiusM`); lý do khách vắng và sai địa chỉ phải đã gọi khách qua tổng đài ẩn số. Khách được khiếu nại "có ở nhà" một lần, đơn được bù một lượt; KPI theo dõi tỷ lệ thất bại và khiếu nại theo từng shipper | B | R3, AS-04, AS-05 |
 
-Tham số thiết kế (không phải giả định): `eveningRetryReserveRatio` mặc định = **0,25**, tức giữ 25% sức chứa ca Tối cho đơn giao lại. Giá trị này được chọn ở Chương 9 và có thể đổi qua AS-11.
+Tham số thiết kế (không phải giả định): `eveningRetryReserveRatio` mặc định = **0,25**, tức giữ 25% sức chứa ca Tối cho đơn giao lại. Giá trị này được chọn ở Chương 8 và có thể đổi qua AS-11.
 
 GD-14 và GD-15 là **kỳ vọng thiết kế**, không phải số đo. Báo cáo phải ghi rõ điều này. Kế hoạch thí điểm ở chương Roadmap là nơi xác nhận hoặc bác bỏ hai con số này.
 
@@ -82,7 +82,7 @@ Số đơn phải hoàn được tính như sau. Hiện trạng: 151 đơn từ 
 
 Đơn đổi (GD-20, khoảng 80 đơn/ngày) chưa được cộng vào bảng trên vì nhỏ hơn sai số của các giả định khác. Báo cáo cần nêu rõ điều này.
 
-Hai chỉ số dẫn xuất dùng trong bảng KPI (Chương 4 báo cáo):
+Hai chỉ số dẫn xuất dùng trong bảng KPI (Chương 3 báo cáo):
 
 - chi phí giao lại tối đa/đơn ở hiện trạng = 3 lần giao lại × 10.000đ = **30.000đ**;
 - nhu cầu/sức chứa ca Tối cao điểm ở hiện trạng = 2.310 / 1.800 ≈ **128%** (mục 3b).
@@ -120,14 +120,14 @@ Giả định: đơn mới được gán theo lô đầu ngày, **trước** khi
 | **Cao điểm + sức chứa giảm 20% (S4)**, dự phòng 0,25 (giữ 360 chỗ) | 1.440 | 1.080 được nhận, 180 phải chờ | 360 được nhận, 120 phải chờ | 1.740 | **300** = 180 đơn mới + 120 đơn giao lại |
 | Dự phòng cân bằng *r** = 480 / 1.440 ≈ 0,33 | 1.440 | 960 được nhận, 300 phải chờ | 480 | 1.740 | **300**, toàn bộ là đơn mới |
 
-**Kết luận cho Chương 9:**
+**Kết luận cho Chương 8:**
 
 1. Chỗ dự phòng **không tạo thêm chỗ**. Tổng số đơn phải chờ (300) không đổi theo tỷ lệ dự phòng. Tỷ lệ này chỉ quyết định **ai phải chờ**.
 2. Chờ là cái giá khác nhau cho hai loại đơn:
    - Một đơn giao lại bị đẩy sang ca ngày gặp lại đúng vấn đề khách vắng. Tỷ lệ thất bại quay về khoảng 50% thay vì 20%, tốn thêm 10.000đ ngân sách và đẩy đơn gần tới hoàn hàng (R2).
    - Một đơn mới phải chờ chỉ bị trễ, chưa tốn ngân sách.
    - Với 300 đơn giao lại bị đẩy (dự phòng 0): khoảng 300 × (0,5 − 0,2) = **90 lần thất bại thêm/ngày** ≈ **0,9 triệu đ/ngày**, chưa kể số đơn hoàn tăng.
-3. Ở điều kiện bình thường của đích, ca Tối còn dư. Vấn đề chỉ lộ ra khi sức chứa bị siết, đúng tinh thần của biến thể A. Vì vậy dự phòng là **cơ chế bảo hiểm cấu hình được** (PRI-02, NFR-B4), không phải giải pháp cho mọi ngày. Mặc định 0,25 là phương án trung gian giữa 0 và *r**. Lựa chọn cuối cùng và lý do sẽ trình bày ở Chương 9.
+3. Ở điều kiện bình thường của đích, ca Tối còn dư. Vấn đề chỉ lộ ra khi sức chứa bị siết, đúng tinh thần của biến thể A. Vì vậy dự phòng là **cơ chế bảo hiểm cấu hình được** (PRI-02, NFR-B4), không phải giải pháp cho mọi ngày. Mặc định 0,25 là phương án trung gian giữa 0 và *r**. Lựa chọn cuối cùng và lý do sẽ trình bày ở Chương 8.
 
 **Ba kết luận dẫn tới quyết định kiến trúc:**
 

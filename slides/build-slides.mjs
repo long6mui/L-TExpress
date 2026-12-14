@@ -4,7 +4,7 @@
 // Ảnh sơ đồ:  slides/assets/*.png dựng từ report/figures/gen/*.tex (lệnh ở README); ảnh demo từ tools/shoot-demo.mjs.
 // Chạy:       node slides/build-slides.mjs
 // Quy tắc: tiêu đề là câu nói thường; mã chỉ nằm ở dòng nguồn/tra cứu chữ nhỏ; mọi số liệu chép từ báo cáo
-// (Bảng 3.2, 3.3, 4.4, 7.1, 7.3, 8.2, 8.3, 8.4, 9.1, 10.1, 10.2, 10.3) và docs/assumptions.md; mọi mã khớp docs/glossary.md.
+// (Bảng 2.2, 2.3, 3.4, 6.1, 6.3, 7.2, 7.3, 7.4, 8.1, 9.1, 9.2, 9.3) và docs/assumptions.md; mọi mã khớp docs/glossary.md.
 // Bài nói nguyên văn nằm trong notes của từng slide; bảng thời lượng ở docs/defense-QA.md.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,6 +84,7 @@ const SLATE = '475569', SLATE_L = 'F1F5F9';
 const THEME = { name: 'LT Express', headFontFace: 'Arial', bodyFontFace: 'Calibri',
   colors: { dk1: INK, lt1: WHITE, dk2: NAVY, lt2: TINT, accent1: RED, accent2: ORANGE, accent3: BLUE, accent4: GREEN, accent5: SLATE, accent6: MUTED, hlink: BLUE, folHlink: RED_D } };
 const SCOPE = { A: [BLUE, BLUE_L], B: [ORANGE, ORANGE_L], CORE: [SLATE, SLATE_L], 'A×B': [RED, RED_L] };
+const SCOPE_LABEL = (k) => (k === 'CORE' ? 'Chung' : k); // nhãn hiển thị, khớp báo cáo
 // Màu bốn tầng ArchiMate (nhạt), khớp màu sơ đồ trong báo cáo
 const LAYER = { mot: 'E4E1FF', bus: 'FFFBD1', app: 'D9FBFB', tech: 'E3F2DA' };
 
@@ -259,7 +260,7 @@ function say(s, who, pace, lines) {
     T(s, h, { x: x + 0.3, y: y + 0.55, w: 3.3, h: 0.8, fontSize: 19, bold: true, color: NAVY, fontFace: 'Arial' });
     T(s, b, { x: x + 0.3, y: y + 1.45, w: 3.3, h: 1.5, fontSize: 15 });
   });
-  foot(s, 'Nguồn: docs/assumptions.md mục 1, GD-01, GD-05. Tra cứu: hiện trạng PL-0 (Hình 5.2), động lực DRV-01..03.');
+  foot(s, 'Nguồn: giả định ở Bảng 2.1 (docs/assumptions.md mục 1); nghiệp vụ hiện trạng ở Hình 4.2.');
   say(s, 'Long', 'K', [
     "L&T Express là công ty giả định, một kho ở Đống Đa, khoảng sáu nghìn đơn mỗi ngày. Hàng trên là cách giao hiện nay: chia đơn bằng Excel, báo kết quả qua Zalo. Hàng dưới là ba chỗ đau: không biết ca nào đã đầy, giao lại không có trần tiền, và đơn đang chờ không ai chịu trách nhiệm. Đây là ba thứ kiến trúc phải sửa.",
   ]);
@@ -284,7 +285,7 @@ function say(s, who, pace, lines) {
     'Mỗi lần đi giao tốn 10.000đ; giao lại tối đa 20.000đ một đơn.',
   ], 'Câu hỏi: giao lại thế nào để không vượt trần mà vẫn giao được nhiều nhất?');
   plain(s, 'điểm dừng và ca', 'một lần shipper ghé một địa chỉ là một điểm dừng. Ca Sáng 8–12 giờ, Chiều 13–17 giờ, Tối 18–21 giờ.', M, 5.6, CW, 0.65);
-  foot(s, 'Nguồn: giả định GD-02…GD-06, GD-09, GD-10 (Bảng 3.1). Tra cứu: ràng buộc CON-01 (sức chứa ca), CON-02 (trần 20.000đ).');
+  foot(s, 'Nguồn: giả định ở Bảng 2.1. Hai ràng buộc cứng của đề: sức chứa ca và trần 20.000đ chi phí giao lại mỗi đơn.');
   say(s, 'Long', 'K', [
     "Đề giao hai bài toán. Bài A: mỗi shipper chỉ giao được ba mươi điểm dừng một ca, ngày cao điểm đơn tăng bốn mươi phần trăm. Bài B: mười hai phần trăm đơn giao lần đầu thất bại, mỗi lần đi giao tốn mười nghìn, trần giao lại hai mươi nghìn một đơn. Ô xanh giải thích điểm dừng và ba ca.",
   ]);
@@ -322,7 +323,7 @@ function say(s, who, pace, lines) {
     { text: 'Ngày cao điểm, sức chứa vừa đủ cho đơn mới, nên toàn bộ 1.500 lượt giao lại là phần thiếu. ', options: { color: WHITE } },
     { text: 'Giảm giao thất bại (B) chính là trả lại chỗ cho ca (A).', options: { color: 'FCA5A5', bold: true } },
   ], { x: M + 0.3, y: 5.2, w: CW - 0.6, h: 1.1, fontSize: 18, valign: 'middle' });
-  foot(s, 'Nguồn: mô hình ở Bảng 3.2 (docs/assumptions.md mục 3): 1.500 ≈ 857 × (1 + 0,5 + 0,25). Số liệu mô phỏng, không phải số đo. Tra cứu: AST-01.');
+  foot(s, 'Nguồn: mô hình ở Bảng 2.2 (docs/assumptions.md mục 3): 1.500 ≈ 857 × (1 + 0,5 + 0,25). Số liệu mô phỏng, không phải số đo.');
   say(s, 'Long', 'K', [
     "Đây là phát hiện chính của nhóm. Đi theo bốn ô: tám nghìn bốn trăm đơn, một nghìn không trăm linh tám đơn thất bại lần đầu, tám trăm năm mươi bảy đơn được giao lại, cộng các lần giao lại thành khoảng một nghìn năm trăm lượt mỗi ngày. Hai thanh bên dưới cho thấy sức chứa vừa đủ cho đơn mới, nên toàn bộ phần giao lại là phần thiếu. Giảm giao thất bại chính là trả chỗ cho ca.",
   ]);
@@ -355,7 +356,7 @@ function say(s, who, pace, lines) {
     T(s, t, { x: 5.2, y: y + 0.02, w: 7.5, h: 0.6, fontSize: 16 });
   });
   T(s, 'Va chạm A×B không xảy ra đều cả ngày: nó dồn vào một ca.', { x: M, y: 4.0, w: 3.6, h: 1.5, fontSize: 16, bold: true, color: RED_D });
-  foot(s, 'Nguồn: Bảng 3.3 (docs/assumptions.md mục 3b), giả định GD-21, GD-22, GD-23. 2.310 / 1.800 ≈ 128%. Tra cứu: AST-02.');
+  foot(s, 'Nguồn: Bảng 2.3 (docs/assumptions.md mục 3b). 2.310 / 1.800 ≈ 128%.');
   say(s, 'Long', 'K', [
     "Giao lại không chia đều cho các ca. Ca Tối ngày cao điểm có một nghìn tám trăm chỗ, nhưng nhu cầu là hai nghìn ba trăm mười, tức một trăm hai mươi tám phần trăm. Lý do ở bên phải: ca Tối ít shipper nhất, và khách đã vắng ban ngày thì hẹn lại buổi tối. Thuật toán một sẽ xử lý đúng điểm này.",
   ]);
@@ -377,11 +378,11 @@ function say(s, who, pace, lines) {
     box(s, { x, y, w, h, fill: { color: SCOPE[scope][1] }, line: { color: SCOPE[scope][1] } });
     dot(s, i + 1, x + 0.25, y + 0.25, SCOPE[scope][0]);
     T(s, head, { x: x + 0.9, y: y + 0.25, w: 4.0, h: 0.46, fontSize: 18, bold: true, color: NAVY, fontFace: 'Arial', valign: 'middle' });
-    chip(s, scope, x + w - 0.95, y + 0.32, SCOPE[scope], 0.75, 0.3, 10);
+    chip(s, SCOPE_LABEL(scope), x + w - 0.95, y + 0.32, SCOPE[scope], 0.75, 0.3, 10);
     T(s, body, { x: x + 0.3, y: y + 0.85, w: w - 0.6, h: 0.75, fontSize: 15 });
     T(s, ft, { x: x + 0.3, y: y + 1.62, w: w - 0.6, h: 0.3, fontSize: 11, color: MUTED });
   });
-  foot(s, 'Nguồn: docs/requirements.md (SH-01..08, R1–R4), Bảng 3.4 và 3.5. Mỗi yêu cầu có chỉ tiêu đo được ở Bảng 4.1.');
+  foot(s, 'Nguồn: Bảng 2.4 (bên liên quan) và 2.5 (bốn yêu cầu); chỉ tiêu đo được ở Bảng 3.1.');
   say(s, 'Long', 'K', [
     "Từ đó nhóm rút ra bốn điều hệ thống phải bảo đảm. Một, không ca nào nhận quá sức. Hai, chỉ giao lại khi còn ngân sách. Ba, giao xong phải có bằng chứng. Bốn, đơn nào đang chờ cũng có người giữ và có hạn. Dòng chữ nhỏ là kịch bản dùng để kiểm từng điều. Em xin mời bạn Thành trình bày giải pháp.",
   ]);
@@ -400,7 +401,7 @@ function say(s, who, pace, lines) {
   });
   const roles = [
     ['Điều phối', 'xếp đơn vào ca, lo hàng chờ'], ['Shipper', 'nhận hàng, giao, ghi kết quả và bằng chứng'], ['Khách nhận', 'bấm link, tự chọn ca giao lại'],
-    ['CSKH', 'gọi khách không phản hồi sau 24 giờ'], ['Quản lý', 'duyệt ngoại lệ, chỉnh tham số, xem KPI'], ['Thủ kho', 'nhận hàng hoàn, ký biên nhận'],
+    ['CSKH', 'gọi khách không phản hồi sau 24 giờ'], ['Quản lý', 'duyệt ngoại lệ, chỉnh tham số, xem chỉ số'], ['Thủ kho', 'nhận hàng hoàn, ký biên nhận'],
   ];
   roles.forEach(([h, b], i) => {
     const left = i < 3, x = left ? M : 9.33, y = 1.5 + (i % 3) * 1.42, w = 3.4;
@@ -411,7 +412,7 @@ function say(s, who, pace, lines) {
   });
   box(s, { x: M, y: 5.88, w: CW, h: 0.5, fill: { color: RED_L }, line: { color: RED_L } });
   T(s, 'Không có đường vòng: đơn mới, đơn giao lại, đơn đổi hàng đều phải giữ chỗ qua cùng một cửa.', { x: M + 0.3, y: 5.88, w: CW - 0.6, h: 0.5, fontSize: 16, bold: true, color: RED_D, valign: 'middle' });
-  foot(s, 'Tra cứu: nguyên tắc PRI-01 (kiểm ràng buộc tại một điểm), 7 thành phần AC-01..07 ở Hình 5.5.');
+  foot(s, 'Nguồn: nguyên tắc "kiểm ràng buộc tại một chỗ"; bảy khối phần mềm ở Hình 4.5.');
   say(s, 'Thành', 'K', [
     "Ý tưởng chính chỉ một câu: mọi đơn đi qua một cửa giữ chỗ. Hai bên là sáu vai trò dùng chung hệ thống, ở giữa là ba thuật toán: sổ ca, luật ngân sách và đồng hồ hạn. Dòng đỏ là điểm mấu chốt: đơn giao lại cũng phải xin chỗ như đơn mới, không có đường vòng.",
   ]);
@@ -449,8 +450,8 @@ function say(s, who, pace, lines) {
   node(s, 'Vào hàng chờ: Điều phối giữ, hạn tới đầu ca kế', qx, 2.2, 1.68, 2.3, { fill: ORANGE_L, line: ORANGE, color: ORANGE, size: 14 });
   arrow(s, c + 1.6, 2.7, qx, 2.7); lab(s, 'Hết', c + 1.68, 2.74, 0.6);
   arrow(s, c + 1.6, 4.0, qx, 4.0); lab(s, 'Đúng', c + 1.62, 4.04, 0.6, { fontSize: 11 });
-  T(s, 'Kiểm và cộng trong cùng một lệnh của CSDL, nên hai người bấm cùng lúc cũng không vượt.', { x: 7.3, y: 5.7, w: 5.43, h: 0.65, fontSize: 14, italic: true, color: INK });
-  foot(s, 'Nguồn: prototype/domain/capacityLedger.js (hàm tryReserve), tham số giữ chỗ ca Tối 0,25. Tra cứu: R1, ADR-001, AS-01, DO-LEDGER.');
+  T(s, 'Kiểm và cộng trong cùng một lệnh của cơ sở dữ liệu, nên hai người bấm cùng lúc cũng không vượt.', { x: 7.3, y: 5.7, w: 5.43, h: 0.65, fontSize: 14, italic: true, color: INK });
+  foot(s, 'Nguồn: prototype/domain/capacityLedger.js (hàm tryReserve), tỷ lệ giữ chỗ ca Tối 0,25; quyết định ADR-001.');
   say(s, 'Thành', 'K', [
     "Thuật toán một là sổ ca, giống sổ đặt bàn nhà hàng. Ca Tối trong demo có bốn chỗ, một chỗ giữ riêng cho khách hẹn lại. Lưu đồ chỉ có hai câu hỏi: ca còn chỗ không, và nếu là đơn mới thì chỗ còn lại có phải chỗ giữ không. Kiểm và cộng nằm trong cùng một lệnh cơ sở dữ liệu, nên hai người bấm cùng lúc cũng không vượt.",
   ]);
@@ -485,7 +486,7 @@ function say(s, who, pace, lines) {
   });
   box(s, { x: M, y: 5.85, w: CW, h: 0.55, fill: { color: TINT } });
   T(s, 'Nếu không giữ chỗ (tỷ lệ 0): Khách 04 lấy chỗ cuối, Khách 12 bị dời sang ca Chiều, đúng giờ khách lại vắng nhà.', { x: M + 0.3, y: 5.85, w: CW - 0.6, h: 0.55, fontSize: 15, valign: 'middle' });
-  foot(s, 'Nguồn: kịch bản S5 (và S4c cho tỷ lệ 0) trong prototype/public/scenarios.js; chạy được bằng nút "Kịch bản mẫu". Kết quả ở Bảng 8.2.');
+  foot(s, 'Nguồn: kịch bản S5 (và S4c cho tỷ lệ 0) trong prototype/public/scenarios.js; chạy được bằng nút "Kịch bản mẫu". Kết quả ở Bảng 7.2.');
   say(s, 'Thành', 'K', [
     "Đây là năm bước của kịch bản S5. Ba đơn mới lần lượt vào. Đơn mới thứ tư vào hàng chờ, dù ca còn một ô, vì ô đó là chỗ giữ. Khách 12 hẹn lại buổi tối thì vào được chỗ giữ, ca đầy bốn trên bốn. Nếu không giữ chỗ, Khách 12 bị đẩy sang ca chiều, đúng giờ khách lại vắng.",
   ]);
@@ -523,7 +524,7 @@ function say(s, who, pace, lines) {
   node(s, 'Duyệt → gửi link (phí shop). Không duyệt, quá 4 giờ → hoàn', rx, 4.75, rw, 0.9, { fill: WHITE, size: 12 });
   arrow(s, c + 1.65, 5.2, rx, 5.2);
   T(s, 'Quyết định chạy ngay lúc shipper bấm; tin nhắn gửi sau, nên mạng SMS chậm cũng không bắt shipper chờ.', { x: 6.2, y: 5.8, w: 6.53, h: 0.6, fontSize: 14, italic: true });
-  foot(s, 'Nguồn: prototype/domain/retryPolicy.js, giả định GD-09, GD-10, GD-19, GD-25, GD-26. Tra cứu: R2, ADR-002, bước T-03.1 và G-03.5 của BPMN-03, DO-BUDGET.');
+  foot(s, 'Nguồn: prototype/domain/retryPolicy.js; chi phí, trần và bằng chứng ở Bảng 2.1; quyết định ADR-002; bước "Đánh giá chính sách" ở Hình 5.3.');
   say(s, 'Thành', 'K', [
     "Thuật toán hai trả lời: giao thất bại thì làm gì. Mỗi đơn có hai vé giao lại, cước shop đã gồm nên công ty chịu; shipper không được trả thêm, và báo thất bại phải kèm vị trí, cuộc gọi. Khách từ chối thì hoàn luôn. Khách vắng hay sai địa chỉ thì xét còn tiền không: còn thì gửi link cho khách tự chọn ca, lựa chọn đó lại qua sổ ca; hết thì chỉ khi shop yêu cầu, quản lý mới duyệt trong bốn giờ. Nhóm tính theo tiền vì đề cho trần bằng tiền.",
   ]);
@@ -558,7 +559,7 @@ function say(s, who, pace, lines) {
     { text: 'Tổng tiền giao lại 20.000đ: đúng trần, không vượt. ', options: { bold: true, color: RED_D } },
     { text: 'Ở lần 2, cổng SMS giả lập bị tắt: lệnh của shipper vẫn chạy, tin nhắn nằm chờ trong hộp gửi và được gửi bù khi có mạng lại, không gửi trùng.' },
   ], { x: M + 0.3, y: 5.2, w: CW - 0.6, h: 1.1, fontSize: 15, valign: 'middle' });
-  foot(s, 'Nguồn: kịch bản S3 trong prototype/public/scenarios.js (Bảng 8.2). Tra cứu: R2, R4, ADR-003 (hộp gửi outbox).');
+  foot(s, 'Nguồn: kịch bản S3 trong prototype/public/scenarios.js (Bảng 7.2). Hộp gửi đi theo ADR-003.');
   say(s, 'Thành', 'K', [
     "Kịch bản S3: Khách 07 vắng cả ba lần. Thanh cam là tiền còn lại. Lần một chưa trừ, lần hai còn mười nghìn, lần ba hết tiền nên chuyển quản lý, hạn mười giờ tối, rồi hoàn về kho. Tổng chi đúng bằng trần. Ở lần hai, nhóm tắt cổng SMS: shipper vẫn bấm được, tin nhắn được gửi bù sau, không trùng.",
   ]);
@@ -612,7 +613,7 @@ function say(s, who, pace, lines) {
     T(s, [{ text: h, options: { bold: true, color: ORANGE, fontSize: 17, breakLine: true } }, { text: b }], { x: rx + 0.2, y, w: 3.4, h: bh2, fontSize: 13, valign: 'middle' });
   });
   T(s, 'Ô cam = đơn đang chờ: luôn ghi ai giữ và hạn tới khi nào.', { x: rx, y: 6.0, w: 3.78, h: 0.45, fontSize: 13, italic: true });
-  foot(s, 'Nguồn: 18 chuyển trạng thái ở Bảng 6.1 (rút gọn tên trạng thái), giả định GD-12, GD-13, GD-19. Tra cứu: R4, DO-ORDER (owner, deadline).');
+  foot(s, 'Nguồn: 18 chuyển trạng thái ở Bảng 5.1 (rút gọn tên trạng thái).');
   say(s, 'Thành', 'K', [
     "Thuật toán ba bảo đảm không đơn nào bị quên. Hàng trên là đường giao thuận lợi; giao thất bại thì rẽ xuống theo luật ngân sách. Các ô cam là chỗ đơn đang chờ, ô nào cũng ghi ai giữ và hạn bao lâu. Bên phải là ba đồng hồ tự chạy: hai mươi bốn giờ cho khách, bốn giờ cho quản lý, và hết ca: đơn chưa nhận hàng quay về chờ xếp lại, còn đơn đang giao mà shipper chưa báo kết quả thì chuyển cho điều phối gọi đối soát, có hạn là đầu ca sau; hàng về kho thì hủy lượt, hoàn tiền.",
   ]);
@@ -641,7 +642,7 @@ function say(s, who, pace, lines) {
   const r = cropImg(s, IMG.khach, [1300, 380, 575, 850], 9.2, 1.4, 3.3);
   frame(s, r);
   T(s, 'Trang hẹn trên điện thoại (ảnh prototype, cùng kịch bản, màn hình của Khách 12)', { x: 9.2, y: r.y + r.h + 0.05, w: 3.3, h: 0.45, fontSize: 11, color: MUTED });
-  foot(s, 'Nguồn: kịch bản S5 (bước xếp ca, thất bại, khách đặt ca Tối) và S1 (giao có OTP) trong scenarios.js; ảnh: Hình 8.2.');
+  foot(s, 'Nguồn: kịch bản S5 (bước xếp ca, thất bại, khách đặt ca Tối) và S1 (giao có OTP) trong scenarios.js; ảnh: Hình 7.2.');
   say(s, 'Thành', 'K', [
     "Ghép ba thuật toán trên một đơn: Khách 11. Bảy giờ xếp vào ca sáng. Tám giờ khách vắng, còn tiền nên gửi link; khách chọn buổi tối và dùng đúng chỗ giữ. Trong lúc chờ, đơn có người giữ và hạn hai mươi bốn giờ. Sáu giờ tối giao lần hai, khách đọc OTP, đơn kết thúc có bằng chứng. Em xin trả lại cho bạn Long.",
   ]);
@@ -660,13 +661,13 @@ function say(s, who, pace, lines) {
   col(M, 3.55, 'Hiện trạng', SLATE, SLATE_L, ['Chia đơn bằng Excel', 'Kết quả và ảnh giao hàng gửi qua Zalo', 'Giao lại "đến khi được"', 'Không ai theo dõi đơn đang chờ']);
   arrow(s, 4.2, 3.6, 4.5, 3.6, { color: MUTED, width: 2.25 });
   col(4.55, 4.2, 'Khoảng cách', RED_D, RED_L, [
-    ['GAP-01', 'Mã đơn thống nhất và nhật ký sự kiện'], ['GAP-02', 'Bằng chứng giao hàng dạng số'], ['GAP-03', 'Sổ sức chứa của từng ca'],
-    ['GAP-04', 'Phân tuyến theo ca'], ['GAP-05', 'Giao lại theo ngân sách, khách tự hẹn'], ['GAP-06', 'Đổi hàng có thu hồi, bảng KPI'],
+    ['1', 'Mã đơn thống nhất và nhật ký sự kiện'], ['2', 'Bằng chứng giao hàng dạng số'], ['3', 'Sổ sức chứa của từng ca'],
+    ['4', 'Phân tuyến theo ca'], ['5', 'Giao lại theo ngân sách, khách tự hẹn'], ['6', 'Đổi hàng có thu hồi, bảng chỉ số'],
   ]);
   arrow(s, 8.8, 3.6, 9.1, 3.6, { color: MUTED, width: 2.25 });
-  col(9.15, 3.58, 'Đích', GREEN, GREEN_L, ['Mọi đơn có mã, nhật ký, người giữ', 'Sổ ca chặn xếp quá sức', 'Giao lại có trần tiền, khách tự hẹn', 'Quản lý có bảng KPI hằng ngày']);
+  col(9.15, 3.58, 'Đích', GREEN, GREEN_L, ['Mọi đơn có mã, nhật ký, người giữ', 'Sổ ca chặn xếp quá sức', 'Giao lại có trần tiền, khách tự hẹn', 'Quản lý có bảng chỉ số hằng ngày']);
   plain(s, 'TOGAF', 'khung các bước thiết kế kiến trúc: hiểu hiện trạng → vẽ đích → tìm khoảng cách → lập lộ trình.', M, 5.9, CW, 0.5);
-  foot(s, 'Nguồn: Bảng 10.1 (Gap Analysis), hiện trạng PL-0 ở Hình 5.2, đích PL-3 ở Chương 5. Thứ tự lấp khoảng cách là lộ trình ở slide 29.');
+  foot(s, 'Nguồn: Bảng 9.1 (khoảng cách), hiện trạng ở Hình 4.2, đích ở Chương 4. Thứ tự lấp khoảng cách là lộ trình ở slide 29.');
   say(s, 'Long', 'K', [
     "Phần kiến trúc bắt đầu bằng TOGAF: hiểu hiện trạng, vẽ đích, tìm khoảng cách, lập lộ trình. Cột giữa là sáu khoảng cách phải lấp. Chúng được xếp theo phụ thuộc, ví dụ phải có sổ ca rồi mới cho khách tự hẹn, vì trang hẹn chỉ hiện ca còn chỗ. Thứ tự này thành lộ trình ở cuối bài.",
   ]);
@@ -676,10 +677,10 @@ function say(s, who, pace, lines) {
 {
   const s = slide('Kiến trúc nhìn theo 4 tầng (ArchiMate)', 3);
   const tiers = [
-    ['Lý do', 'Motivation', LAYER.mot, '8 nhóm người liên quan · 3 động lực · 4 yêu cầu · 2 nguyên tắc: kiểm ở một chỗ, mọi ngưỡng là tham số', 'Vì sao?', 'Hình 5.1'],
-    ['Nghiệp vụ', 'Business', LAYER.bus, '5 vai trò trong công ty + shop + khách · 3 quy trình: xếp ca, giao hàng, xử lý thất bại · 4 dịch vụ cho shop và khách', 'Ai làm gì?', 'Hình 5.3'],
-    ['Ứng dụng', 'Application', LAYER.app, '7 khối phần mềm · 14 dịch vụ (đúng 14 API của prototype) · 3 bảng dữ liệu quan trọng: sổ ca, ngân sách, đơn', 'Phần mềm nào?', 'Hình 5.5'],
-    ['Hạ tầng', 'Technology', LAYER.tech, 'Máy chủ ứng dụng · CSDL PostgreSQL · hàng đợi sự kiện · điện thoại shipper · nhà cung cấp SMS/Zalo', 'Chạy ở đâu?', 'Hình 5.4'],
+    ['Lý do', 'Motivation', LAYER.mot, '8 nhóm người liên quan · 3 động lực · 4 yêu cầu · 2 nguyên tắc: kiểm ở một chỗ, mọi ngưỡng là tham số', 'Vì sao?', 'Hình 4.1'],
+    ['Nghiệp vụ', 'Business', LAYER.bus, '5 vai trò trong công ty + shop + khách · 3 quy trình: xếp ca, giao hàng, xử lý thất bại · 4 dịch vụ cho shop và khách', 'Ai làm gì?', 'Hình 4.3'],
+    ['Ứng dụng', 'Application', LAYER.app, '7 khối phần mềm · 14 dịch vụ (đúng 14 API của prototype) · 3 bảng dữ liệu quan trọng: sổ ca, ngân sách, đơn', 'Phần mềm nào?', 'Hình 4.5'],
+    ['Hạ tầng', 'Technology', LAYER.tech, 'Máy chủ ứng dụng · cơ sở dữ liệu PostgreSQL · hàng đợi sự kiện · điện thoại shipper · nhà cung cấp SMS/Zalo', 'Chạy ở đâu?', 'Hình 4.4'],
   ];
   tiers.forEach(([vn, en, fill, body, q, fig], i) => {
     const y = 1.45 + i * 1.12, h = 0.98;
@@ -711,7 +712,7 @@ function say(s, who, pace, lines) {
     T(s, h, { x: 9.6, y: y + 0.02, w: 3.13, h: 0.45, fontSize: 17, bold: true, color: NAVY, fontFace: 'Arial' });
     T(s, b, { x: 9.6, y: y + 0.5, w: 3.13, h: 1.0, fontSize: 14 });
   });
-  foot(s, 'Nguồn: Hình 5.3 (view V3 Business đích). Tra cứu: ROLE-DP, ROLE-SP, ROLE-KHO, ROLE-CSKH, ROLE-QL; BP-01..03; BS-01..04.');
+  foot(s, 'Nguồn: Hình 4.3 (nghiệp vụ đích): năm vai trò, ba quy trình, bốn dịch vụ nghiệp vụ.');
   say(s, 'Long', 'L', [
     "Tầng nghiệp vụ: năm vai trò, ba quy trình nối nhau, bốn dịch vụ cho shop và khách. Mũi tên từ xử lý thất bại quay về xếp ca chính là vòng A và B trên mô hình.",
   ]);
@@ -735,7 +736,7 @@ function say(s, who, pace, lines) {
     T(s, b, { x: 6.1, y: y + 0.5, w: 6.4, h: 0.55, fontSize: 14 });
   });
   T(s, 'Mỗi dịch vụ ứng dụng là đúng một API của prototype, nên mô hình và code không thể lệch nhau mà không bị phát hiện.', { x: 5.85, y: 5.75, w: 6.88, h: 0.65, fontSize: 14, italic: true });
-  foot(s, 'Nguồn: Hình 5.5 (view V4), Bảng 5.2. Tra cứu: DO-LEDGER, DO-BUDGET, DO-ORDER; AC-01..07; AS-01..14.');
+  foot(s, 'Nguồn: Hình 4.5 (ứng dụng: bảy khối, mười bốn dịch vụ), Bảng 4.2 (ba dữ liệu giữ ràng buộc).');
   say(s, 'Long', 'K', [
     "Tầng ứng dụng có bảy khối và mười bốn dịch vụ, mỗi dịch vụ là đúng một API của prototype. Điều cần nhớ là ba bảng dữ liệu bên phải, mỗi bảng giữ một yêu cầu: sổ ca giữ yêu cầu một, ngân sách giữ yêu cầu hai, bảng đơn với người giữ và hạn giữ yêu cầu bốn.",
   ]);
@@ -747,8 +748,8 @@ function say(s, who, pace, lines) {
   frame(s, fit(s, IMG.v5, M, 1.4, 7.6, 4.95));
   const notes = [
     ['Một ứng dụng, chia module', 'Đội IT nhỏ, và lệnh giữ chỗ cần đơn và sổ ca trong cùng một giao dịch, nên chưa tách microservice.'],
-    ['Đủ dùng trong ca', 'Ít nhất 2 bản ứng dụng và CSDL có bản dự phòng để đạt 99,5% thời gian trong ca.'],
-    ['Prototype thay thế', 'CSDL thành bộ nhớ, SMS thành hộp thư giả lập; bản demo đang chạy trên cloud Render.'],
+    ['Đủ dùng trong ca', 'Ít nhất 2 bản ứng dụng và cơ sở dữ liệu có bản dự phòng để đạt 99,5% thời gian trong ca.'],
+    ['Prototype thay thế', 'Cơ sở dữ liệu thành bộ nhớ, SMS thành hộp thư giả lập; bản demo đang chạy trên cloud Render.'],
   ];
   notes.forEach(([h, b], i) => {
     const y = 1.5 + i * 1.6;
@@ -756,7 +757,7 @@ function say(s, who, pace, lines) {
     T(s, h, { x: 9.1, y: y + 0.02, w: 3.63, h: 0.45, fontSize: 17, bold: true, color: NAVY, fontFace: 'Arial' });
     T(s, b, { x: 9.1, y: y + 0.5, w: 3.63, h: 1.05, fontSize: 14 });
   });
-  foot(s, 'Nguồn: Hình 5.4 (view V5 Technology), Mục 5.5, Bảng 8.1. Tra cứu: TN-01..05, NFR-AV.');
+  foot(s, 'Nguồn: Hình 4.4 (hạ tầng), Mục 4.5, Bảng 7.1.');
   say(s, 'Long', 'L', [
     "Tầng hạ tầng: một ứng dụng chia module, chưa tách microservice, vì đội IT nhỏ và lệnh giữ chỗ cần đơn và sổ ca trong cùng một giao dịch. Prototype thay cơ sở dữ liệu bằng bộ nhớ và SMS bằng hộp thư giả lập.",
   ]);
@@ -783,7 +784,7 @@ function say(s, who, pace, lines) {
     T(s, b, { x: 9.9, y: y + 0.4, w: 2.83, h: 0.65, fontSize: 14 });
   });
   plain(s, 'BPMN', 'tròn = sự kiện, chữ nhật = việc, thoi = rẽ nhánh, mỗi làn là một người.', M, 5.95, CW, 0.45);
-  foot(s, 'Nguồn: Hình 6.1, models/bpmn/BPMN-01-lap-ke-hoach-ca.bpmn (mở bằng Camunda Modeler). Tra cứu: T-01.2, G-01.1, T-01.3, EV-01.3.');
+  foot(s, 'Nguồn: Hình 5.1, models/bpmn/BPMN-01-lap-ke-hoach-ca.bpmn (mở bằng Camunda Modeler).');
   say(s, 'Long', 'K', [
     "BPMN là cách vẽ quy trình: tròn là sự kiện, chữ nhật là việc, thoi là rẽ nhánh, mỗi làn là một người. Đây là quy trình xếp ca. Số hai, ô khoanh đỏ, là cửa giữ chỗ nơi thuật toán một chạy. Số bốn cho thấy đơn giao thất bại cũng quay lại đúng cửa này.",
   ]);
@@ -808,7 +809,7 @@ function say(s, who, pace, lines) {
     dot(s, i + 1, 7.55, y, ORANGE, 0.4);
     T(s, [{ text: `${h}. `, options: { bold: true, color: NAVY } }, { text: b }], { x: 8.1, y: y - 0.04, w: 4.63, h: 0.9, fontSize: 15 });
   });
-  foot(s, 'Nguồn: Hình 6.3, models/bpmn/BPMN-03-xu-ly-giao-that-bai.bpmn. Tra cứu: T-03.1..T-03.7, G-03.1..G-03.5, EV-03.3, EV-03.4.');
+  foot(s, 'Nguồn: Hình 5.3, models/bpmn/BPMN-03-xu-ly-giao-that-bai.bpmn (mở bằng Camunda Modeler).');
   say(s, 'Long', 'K', [
     "Quy trình ngoại lệ xử lý giao thất bại, các số khớp lưu đồ thuật toán hai: đánh giá ngay, gửi link qua hộp gửi, quá hai mươi bốn giờ thì chăm sóc khách hàng gọi, hết ngân sách thì quản lý duyệt, cuối cùng hoàn hàng có biên nhận. Nhóm có ba quy trình, quy trình giao hàng nằm trong báo cáo. Em mời bạn Thành.",
   ]);
@@ -832,7 +833,7 @@ function say(s, who, pace, lines) {
     T(s, `${w}%`, { x: 5.1 + w * 0.055, y: y + 0.12, w: 0.8, h: 0.5, fontSize: 16, bold: true, valign: 'middle' });
   });
   const steps = [
-    'Chốt tiêu chí và trọng số trước (Chương 4)',
+    'Chốt tiêu chí và trọng số trước (Chương 3)',
     'Loại phương án không qua yêu cầu bắt buộc',
     'Chấm 1–5 từng ô; script tính tổng có trọng số',
     'Đổi từng trọng số ±10 điểm % xem kết quả có đổi không',
@@ -848,7 +849,7 @@ function say(s, who, pace, lines) {
     { text: '5×0,3+4×0,2+5×0,2+3×0,15+5×0,15 = 4,50', options: { fontFace: 'Courier New', breakLine: true } },
     { text: 'Chênh dưới 0,3 điểm coi là hòa → chọn theo tiêu chí 1.', options: { color: RED_D } },
   ], { x: 7.8, y: 4.95, w: 4.8, h: 1.4, fontSize: 14, valign: 'middle' });
-  foot(s, 'Nguồn: Bảng 4.4 (tiêu chí TC-1..TC-5), Bảng 7.1 (điểm), Bảng 7.3 (độ nhạy); điểm từng ô trong tools/score-adr.mjs.');
+  foot(s, 'Nguồn: Bảng 3.4 (năm tiêu chí), Bảng 6.1 (điểm), Bảng 6.3 (độ vững); điểm từng ô trong tools/score-adr.mjs.');
   say(s, 'Thành', 'K', [
     "Trước khi so phương án, nhóm chốt năm tiêu chí và trọng số, nặng nhất là đáp ứng yêu cầu. Trọng số chốt trước khi chấm, điểm do script tính, và có thử đổi trọng số để xem quyết định có còn đứng không. Chênh dưới không phẩy ba thì coi là hòa.",
   ]);
@@ -856,8 +857,8 @@ function say(s, who, pace, lines) {
 
 // ================================================================ ④ 23. ADR-001
 {
-  const s = slide('Quyết định 1: giữ chỗ ngay trong CSDL, mỗi đơn một lệnh', 4);
-  s.addChart(pres.charts.BAR, [{ name: 'Điểm', labels: ['PA1 Chốt danh sách trước ca', 'PA2 Giữ chỗ trong CSDL', 'PA3 Bộ đếm phân tán'], values: [335, 450, 340] }], {
+  const s = slide('Quyết định 1: giữ chỗ trong cơ sở dữ liệu, mỗi đơn một lệnh', 4);
+  s.addChart(pres.charts.BAR, [{ name: 'Điểm', labels: ['PA1 Chốt danh sách trước ca', 'PA2 Sổ giữ chỗ trong cơ sở dữ liệu', 'PA3 Bộ đếm trên bộ nhớ đệm'], values: [335, 450, 340] }], {
     x: M, y: 1.4, w: 6.2, h: 3.0, barDir: 'bar', chartColors: ['94A3B8', RED, '94A3B8'], showValue: true, dataLabelPosition: 'outEnd',
     dataLabelFormatCode: '0","00', dataLabelFontSize: 14, dataLabelColor: INK, dataLabelFontFace: 'Calibri',
     valAxisMinVal: 0, valAxisMaxVal: 500, valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
@@ -885,7 +886,7 @@ function say(s, who, pace, lines) {
     T(s, h, { x: 7.45, y: y + 0.12, w: 5, h: 0.4, fontSize: 16, bold: true, color: i === 0 ? RED_D : NAVY, fontFace: 'Arial' });
     T(s, b, { x: 7.45, y: y + 0.52, w: W - M - 7.7, h: 0.9, fontSize: 14 });
   });
-  foot(s, 'Nguồn: adr/ADR-001-suc-chua-ca.md, Bảng 7.1; ước tính 8.400 lệnh × 5 ms ≈ 42 giây (Mục 7.1). Tra cứu: R1, RK-08.');
+  foot(s, 'Nguồn: adr/ADR-001-suc-chua-ca.md, Bảng 6.1; ước tính 8.400 lệnh × 5 ms ≈ 42 giây (Mục 6.1).');
   say(s, 'Thành', 'K', [
     "Quyết định một là làm sổ ca thế nào. Phương án một chốt danh sách trước ca, không nhận được đơn hẹn lại trong ngày. Phương án ba nhanh nhưng khó vận hành. Nhóm chọn phương án hai, giữ chỗ ngay trong cơ sở dữ liệu, bốn phẩy năm mươi điểm. Cái giá là đầu ca có thể nghẽn ở một dòng sổ, ước tính vẫn trong năm phút.",
   ]);
@@ -896,21 +897,21 @@ function say(s, who, pace, lines) {
   const s = slide('Quyết định 2–4: ngân sách, hộp gửi tin, nhật ký', 4);
   const A = [
     ['Quyết định 2', 'B', 'Giao lại theo ngân sách, khách tự hẹn ca', '3,95', 'Hơn "ngân sách, điều phối xếp lại" 0,25: coi là hòa, chọn theo tiêu chí 1. Vì thắng sát nút nên phải thí điểm trước.', 'Dưới khoảng 40% khách dùng link → bỏ phần tự hẹn'],
-    ['Quyết định 3', 'A×B', 'Gửi tin qua hộp gửi (outbox)', '4,25', 'Hơn quét CSDL định kỳ 0,60: SMS lỗi không bắt shipper chờ; tin không mất, không gửi trùng.', 'Đội IT không vận hành nổi hàng đợi riêng'],
+    ['Quyết định 3', 'A×B', 'Gửi tin qua hộp gửi (outbox)', '4,25', 'Hơn quét bảng mỗi phút 0,60: SMS lỗi không bắt shipper chờ; tin không mất, không gửi trùng.', 'Đội IT không vận hành nổi hàng đợi riêng'],
     ['Quyết định 4', 'CORE', 'Lưu trạng thái và nhật ký trong cùng một giao dịch', '4,45', 'Hơn event sourcing 0,55: ghép được với lệnh giữ chỗ, đơn giản hơn.', 'Cần dựng lại trạng thái quá khứ cho kiểm toán'],
   ];
   A.forEach(([id, scope, dec, score, why, rev], i) => {
     const x = M + i * 4.1, w = 3.85, y = 1.45, h = 4.9;
     box(s, { x, y, w, h, fill: { color: TINT } });
     T(s, id, { x: x + 0.3, y: y + 0.22, w: 2.2, h: 0.4, fontSize: 17, bold: true, color: NAVY, fontFace: 'Arial' });
-    chip(s, scope, x + w - 1.2, y + 0.25, SCOPE[scope]);
+    chip(s, SCOPE_LABEL(scope), x + w - 1.2, y + 0.25, SCOPE[scope]);
     T(s, dec, { x: x + 0.3, y: y + 0.72, w: w - 0.6, h: 0.8, fontSize: 17, bold: true, color: SCOPE[scope][0] });
     T(s, score, { x: x + 0.3, y: y + 1.5, w: 2, h: 0.75, fontSize: 38, bold: true, color: INK, fontFace: 'Arial' });
     T(s, why, { x: x + 0.3, y: y + 2.3, w: w - 0.6, h: 1.35, fontSize: 14 });
     T(s, 'Xem lại khi', { x: x + 0.3, y: y + 3.7, w: w - 0.6, h: 0.3, fontSize: 12, bold: true, color: MUTED });
     T(s, rev, { x: x + 0.3, y: y + 4.0, w: w - 0.6, h: 0.8, fontSize: 14 });
   });
-  foot(s, 'ADR = bản ghi quyết định kiến trúc: vấn đề, ≥ 2 phương án, tiêu chí, chọn gì, đánh đổi gì. Nguồn: adr/ADR-002..004, Bảng 7.1, 7.3.');
+  foot(s, 'ADR = bản ghi quyết định kiến trúc: vấn đề, ≥ 2 phương án, tiêu chí, chọn gì, đánh đổi gì. Nguồn: adr/ADR-002..004, Bảng 6.1, 6.3.');
   say(s, 'Thành', 'K', [
     "Ba quyết định còn lại. Quyết định hai là quyết định yếu nhất, chỉ hơn không phẩy hai lăm, nằm trong vùng hòa, nên lộ trình bắt buộc thí điểm trước. Quyết định ba là hộp gửi tin, chính là điều thầy thấy ở Khách 07. Quyết định bốn ghi trạng thái và nhật ký trong cùng một giao dịch. Mỗi thẻ ghi rõ khi nào phải xem lại.",
   ]);
@@ -921,16 +922,16 @@ function say(s, who, pace, lines) {
   const s = slide('Một yêu cầu đi xuyên mọi mô hình (truy vết)', 5);
   const head = (t, sub, on) => ({ text: `${t}\n${sub}`, options: { bold: true, color: on ? WHITE : NAVY, fill: { color: on ? RED : SLATE_L }, align: 'center' } });
   const rows = [
-    ['Mục tiêu', 'GOAL-01', 'GOAL-02', 'GOAL-03', 'GOAL-01, GOAL-03'],
-    ['Quy trình (BPMN)', 'T-01.2, G-01.1', 'T-03.1, G-03.1, T-03.4', 'T-01.6, T-02.4, T-03.6', 'T-01.4, T-03.3'],
-    ['Phần mềm', 'AC-02, AS-01, AS-12', 'AC-05, AS-04, AS-06', 'AC-01, AS-03, AS-08', 'AC-07, AS-05, AS-10'],
+    ['Mục tiêu', 'Không quá sức chứa ca', 'Chi phí trong ngân sách', 'Đơn có trạng thái, bằng chứng', 'Có người lo, không quá sức'],
+    ['Quy trình (BPMN)', 'Đặt chỗ; ca còn chỗ?', 'Xét chính sách; quản lý duyệt', 'Ghi bằng chứng; thu kiện cũ', 'Phân lại đơn tràn; gọi khách'],
+    ['Phần mềm', 'Lập kế hoạch ca', 'Bộ chính sách giao lại', 'Quản lý đơn', 'Bảng điều hành, hẹn lại'],
     ['Quyết định', 'ADR-001', 'ADR-002', 'ADR-004', 'ADR-001, 002, 003'],
-    ['Kiểm bằng kịch bản', 'S2, S4a, S4c, S5', 'S3, S4b', 'S1', 'S2, S3, S5'],
-    ['Rủi ro liên quan', 'RK-01, RK-02, RK-08', 'RK-03, RK-04, RK-05', 'RK-06, RK-07', 'RK-02, RK-04'],
+    ['Kiểm bằng kịch bản', 'S2, S4a, S4c, S5', 'S3, S4b, S6', 'S1, S6', 'S2, S3, S5, S6'],
+    ['Rủi ro (slide 30)', 'số 1, 2, 8', 'số 3, 4, 5', 'số 6, 7', 'số 2, 4'],
   ];
   const tbl = [[
     { text: '', options: { fill: { color: WHITE } } },
-    head('R1 · Không quá sức', '(A)', true), head('R2 · Trong hạn mức tiền', '(B)'), head('R3 · Có bằng chứng', '(CORE)'), head('R4 · Đơn chờ có người lo', '(A×B)'),
+    head('R1 · Không quá sức', '(A)', true), head('R2 · Trong hạn mức tiền', '(B)'), head('R3 · Có bằng chứng', '(chung)'), head('R4 · Đơn chờ có người lo', '(A×B)'),
   ], ...rows.map((r) => r.map((c, j) => ({ text: c, options: j === 0 ? { bold: true, color: NAVY, fill: { color: TINT } } : { fill: { color: j === 1 ? RED_L : WHITE }, align: 'center' } })))];
   s.addTable(tbl, { x: M, y: 1.45, w: CW, colW: [2.1, 2.5, 2.5, 2.5, 2.5], fontSize: 13, fontFace: 'Calibri', color: INK, border: { type: 'solid', pt: 0.75, color: LINE }, valign: 'middle', rowH: [0.62, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52], margin: 0.06 });
   box(s, { x: M, y: 5.35, w: CW, h: 1.0, fill: { color: NAVY }, line: { color: NAVY } });
@@ -938,7 +939,7 @@ function say(s, who, pace, lines) {
     { text: 'Đọc từ trên xuống: ', options: { bold: true, color: 'FCA5A5' } }, { text: 'mục tiêu được bảo đảm bằng gì. ', options: { color: WHITE } },
     { text: 'Đọc từ dưới lên: ', options: { bold: true, color: 'FCA5A5' } }, { text: 'một test hỏng thì mục tiêu nào bị ảnh hưởng. Cả 4 yêu cầu đều đi được tới một phép thử tự động.', options: { color: WHITE } },
   ], { x: M + 0.3, y: 5.35, w: CW - 0.6, h: 1.0, fontSize: 16, valign: 'middle' });
-  foot(s, 'Nguồn: Bảng 8.4 (bản rút gọn); bản đầy đủ có cả stakeholder, FR, NFR ở docs/traceability.md. Cột đỏ: đường đi của R1.');
+  foot(s, 'Nguồn: Bảng 7.4; bản đầy đủ, có mã từng phần tử, ở docs/traceability.md. Cột đỏ: đường đi của R1.');
   say(s, 'Thành', 'K', [
     "Phần kiểm chứng. Nhóm truy vết cả bốn yêu cầu. Cột đỏ là yêu cầu không nhận quá sức: từ mục tiêu, xuống bước BPMN cửa giữ chỗ, khối sổ ca, quyết định một, tới bốn kịch bản test. Đọc ngược lên thì biết test hỏng ảnh hưởng mục tiêu nào.",
   ]);
@@ -964,7 +965,7 @@ function say(s, who, pace, lines) {
     { text: 'Ngoại lệ: vắng 3 lần → quản lý → hoàn', options: { bullet: true, breakLine: true } },
     { text: 'Laptop là Điều phối, điện thoại là Shipper và Khách, tự đồng bộ', options: { bullet: true } },
   ], { x: 9.6, y: 4.35, w: 3.13, h: 2.0, fontSize: 13, paraSpaceAfter: 4 });
-  foot(s, 'Nguồn: prototype/ (Node, không thư viện ngoài), ảnh Hình 8.1–8.3. Gói miễn phí của Render ngủ khi không dùng: mở link trước 2 phút.');
+  foot(s, 'Nguồn: prototype/ (Node, không thư viện ngoài), ảnh Hình 7.1–7.3. Gói miễn phí của Render ngủ khi không dùng: mở link trước 2 phút.');
   say(s, 'Thành', 'K', [
     "Prototype đang chạy trên cloud, quét mã QR là mở được. Mỗi vai trò có một màn hình: điều phối thấy chỗ của từng ca, khách tự chọn ca, quản lý thấy đơn hết ngân sách chờ quyết định. Nếu thầy cho phép, em demo luồng chính và kịch bản Khách 07, laptop làm điều phối, điện thoại làm shipper và khách.",
   ]);
@@ -999,7 +1000,7 @@ function say(s, who, pace, lines) {
     ...K.map(([k, t, d]) => [{ text: k, options: { bold: true } }, { text: t, options: { color: MUTED } }, { text: d }, { text: 'Đạt', options: { bold: true, color: GREEN } }]),
   ];
   s.addTable(tbl, { x: M, y: 3.1, w: CW, colW: [1.1, 1.6, 8.33, 1.1], fontSize: 13, fontFace: 'Calibri', color: INK, border: { type: 'solid', pt: 0.75, color: LINE }, valign: 'middle', rowH: 0.37, margin: 0.05 });
-  foot(s, 'Nguồn: node --test trong prototype/; Bảng 8.2 (kịch bản), Bảng 8.3 (đo bằng test/bench.test.js, ghi ở bench/nfr-a2.json).');
+  foot(s, 'Nguồn: node --test trong prototype/; Bảng 7.2 (kịch bản), Bảng 7.3 (đo bằng test/bench.test.js, ghi ở bench/nfr-a2.json).');
   say(s, 'Thành', 'K', [
     "Bốn con số: một trăm linh ba trên một trăm linh ba phép thử đạt; một trăm ba mươi mốt bước trong tám kịch bản, cũng là các bước của nút Kịch bản mẫu, nên demo cũng là test; một phẩy ba giây để xếp tám nghìn bốn trăm đơn và sắp tuyến, đo trong bộ nhớ nên là mức thấp nhất; và không lần nào vượt sức chứa.",
   ]);
@@ -1021,7 +1022,7 @@ function say(s, who, pace, lines) {
   });
   T(s, 'Giữ chỗ không tạo thêm chỗ, chỉ chọn ai phải chờ. Đơn hẹn lại bị đẩy dễ thất bại lần nữa, nên nhóm chọn 0,25: mức giữa 0 và 0,33, chỉnh lại sau thí điểm.', { x: M, y: 5.6, w: 5.6, h: 0.85, fontSize: 13.5, bold: true, color: RED_D });
   const rows = [
-    ['Thiếu 20% shipper', 'Thiếu chỗ tăng từ 685 lên khoảng 2.365', 'Đơn dư vào hàng chờ có người giữ; KPI báo sớm'],
+    ['Thiếu 20% shipper', 'Thiếu chỗ tăng từ 685 lên khoảng 2.365', 'Đơn dư vào hàng chờ có người giữ; chỉ số báo sớm'],
     ['Tỷ lệ giao lần đầu không tăng', 'Giao lại khoảng 1.028 lượt/ngày', 'Thí điểm trước khi mở rộng'],
     ['Khách không dùng link', 'Giao lại khoảng 857 lượt/ngày', 'CSKH gọi nhiều hơn; xem lại quyết định 2'],
     ['90% khách hẹn chọn Tối', 'Ca Tối thiếu 77 chỗ dù đủ người', 'Nâng tỷ lệ giữ chỗ trên màn Quản lý'],
@@ -1032,7 +1033,7 @@ function say(s, who, pace, lines) {
     ...rows.map((r) => r.map((c, j) => ({ text: c, options: j === 0 ? { bold: true } : {} }))),
   ];
   s.addTable(tbl, { x: 6.5, y: 1.45, w: 6.23, colW: [1.95, 2.13, 2.15], fontSize: 13, fontFace: 'Calibri', color: INK, border: { type: 'solid', pt: 0.75, color: LINE }, valign: 'middle', rowH: [0.42, 0.78, 0.78, 0.78, 0.78, 0.78], margin: 0.06 });
-  foot(s, 'Nguồn: docs/assumptions.md mục 4 (độ nhạy), Bảng 9.1; kiểm trên prototype bằng kịch bản S4a, S4b, S4c. Tham số đổi qua AS-11 (NFR-B4).');
+  foot(s, 'Nguồn: docs/assumptions.md mục 4 (độ nhạy), Bảng 8.1; kiểm trên prototype bằng kịch bản S4a, S4b, S4c. Tham số đổi trên màn hình quản lý, không sửa code.');
   say(s, 'Thành', 'K', [
     "Nếu thầy đổi giả định: trường hợp khó nhất là ca Tối mất hai mươi phần trăm người, luôn có ba trăm đơn phải chờ. Giữ chỗ không tạo thêm chỗ, chỉ chọn ai phải chờ; nhóm ưu tiên đơn hẹn lại vì bị đẩy thì dễ thất bại lần nữa. Bảng bên phải là năm trường hợp đã tính sẵn. Mọi ngưỡng là tham số, quản lý đổi trên màn hình, không sửa code. Em mời bạn Long.",
   ]);
@@ -1042,10 +1043,10 @@ function say(s, who, pace, lines) {
 {
   const s = slide('Triển khai 4 bước, bước nào cũng có lợi ngay', 6);
   const steps = [
-    ['Bước 1', 'PL-1 · WP-01', 'Mã đơn, nhật ký, bằng chứng giao số', 'Bỏ tin nhắn Zalo; CSKH tra được đơn', '100% đơn có mã; 2 tuần không đơn giao xong nào thiếu bằng chứng'],
-    ['Bước 2', 'PL-2 · WP-02', 'Sổ ca, phân tuyến theo ca', 'Hết xếp quá sức; đơn tràn có người lo', '0 lần vượt; xếp 8.400 đơn dưới 5 phút trên PostgreSQL thật'],
-    ['Bước 3', 'PL-3 · WP-03', 'Giao lại theo ngân sách, khách tự hẹn: thí điểm Đống Đa 4 tuần', 'Chi phí giao lại có trần', 'Thí điểm đạt; hẹn đúng khung ≥ 90%'],
-    ['Bước 4', 'PL-3 · WP-04', 'Đổi hàng có thu hồi, bảng KPI', 'Kiện thu hồi có biên nhận; KPI hằng ngày', '100% kiện thu hồi có biên nhận'],
+    ['Bước 1', 'khoảng cách 1, 2', 'Mã đơn, nhật ký, bằng chứng giao số', 'Bỏ tin nhắn Zalo; CSKH tra được đơn', '100% đơn có mã; 2 tuần không đơn giao xong nào thiếu bằng chứng'],
+    ['Bước 2', 'khoảng cách 3, 4', 'Sổ ca, phân tuyến theo ca', 'Hết xếp quá sức; đơn tràn có người lo', '0 lần vượt; xếp 8.400 đơn dưới 5 phút trên PostgreSQL thật'],
+    ['Bước 3', 'khoảng cách 5', 'Giao lại theo ngân sách, khách tự hẹn: thí điểm Đống Đa 4 tuần', 'Chi phí giao lại có trần', 'Thí điểm đạt; hẹn đúng khung ≥ 90%'],
+    ['Bước 4', 'khoảng cách 6', 'Đổi hàng có thu hồi, bảng chỉ số', 'Kiện thu hồi có biên nhận; chỉ số hằng ngày', '100% kiện thu hồi có biên nhận'],
   ];
   steps.forEach(([b, code, what, gain, ok], i) => {
     const x = M + i * 3.07, w = 2.85, hi = i === 2;
@@ -1061,7 +1062,7 @@ function say(s, who, pace, lines) {
   });
   box(s, { x: M, y: 5.85, w: CW, h: 0.55, fill: { color: NAVY }, line: { color: NAVY } });
   T(s, 'Thí điểm đo: tỷ lệ giao lần đầu, tỷ lệ khách mở link, tỷ lệ chọn ca Tối. Dưới 40% khách dùng link → bỏ phần tự hẹn, giữ ngân sách.', { x: M + 0.3, y: 5.85, w: CW - 0.6, h: 0.55, fontSize: 14, color: WHITE, valign: 'middle' });
-  foot(s, 'Nguồn: Bảng 10.2, Hình 10.1 (view V6 Implementation & Migration). Bước 1–4 lấp lần lượt GAP-01..06 của slide 15.');
+  foot(s, 'Nguồn: Bảng 9.2, Hình 9.1 (lộ trình). Bốn bước lấp lần lượt sáu khoảng cách của slide 15.');
   say(s, 'Long', 'K', [
     "Sáu khoảng cách được lấp trong bốn bước, bước nào cũng có lợi ngay. Bước một có mã đơn và bằng chứng giao số. Bước hai có sổ ca. Bước ba tô đỏ vì phải thí điểm ở Đống Đa bốn tuần, do quyết định hai thắng sát nút. Bước bốn là đổi hàng và KPI. Mỗi bước có điều kiện nghiệm thu đo được.",
   ]);
@@ -1083,28 +1084,28 @@ function say(s, who, pace, lines) {
   });
   T(s, 'Tác động →', { x: gx, y: gy + 3 * ch + 0.32, w: 3 * cw, h: 0.3, fontSize: 13, bold: true, color: NAVY, align: 'center' });
   T(s, 'Xác suất ↑', { x: M - 0.05, y: 1.25, w: 1.5, h: 0.3, fontSize: 13, bold: true, color: NAVY });
-  const cell = { 'C/TB': ['RK-02', 'RK-06'], 'TB/C': ['RK-01', 'RK-03', 'RK-04'], 'TB/TB': ['RK-05'], 'T/C': ['RK-07'], 'T/TB': ['RK-08'] };
+  const cell = { 'C/TB': ['Số 2', 'Số 6'], 'TB/C': ['Số 1', 'Số 3', 'Số 4'], 'TB/TB': ['Số 5'], 'T/C': ['Số 7'], 'T/TB': ['Số 8'] };
   const row = { C: 0, TB: 1, T: 2 }, col = { T: 0, TB: 1, C: 2 };
   for (const [k, ids] of Object.entries(cell)) {
     const [xs, td] = k.split('/');
     ids.forEach((id, j) => chip(s, id, gx + col[td] * cw + 0.15, gy + row[xs] * ch + 0.1 + j * 0.36, [NAVY, WHITE], 0.95, 0.3, 10));
   }
   const R = [
-    ['RK-01', 'Khai sai số shipper', 'sửa số shipper trước ca, không hạ dưới số đã xếp'],
-    ['RK-02', 'Hẹn lại dồn ca Tối', 'nâng tỷ lệ giữ chỗ; đơn chờ giữ khung giờ khách muốn'],
-    ['RK-03', 'Ngân sách quá chặt, hoàn nhiều', 'ngân sách là tham số; ngoại lệ một lần; KPI hoàn theo shop'],
-    ['RK-04', 'Khách không mở link', 'quá 24 giờ CSKH gọi; thí điểm trước'],
-    ['RK-05', 'Nhà cung cấp SMS nghẽn', 'hộp gửi, gửi bù không trùng; nhà cung cấp dự phòng'],
-    ['RK-06', 'Nhân viên ngại bỏ Excel, Zalo', 'bước 1 có lợi ngay; chạy song song 2 tuần'],
-    ['RK-07', 'Lộ số điện thoại, ảnh giao hàng', 'số chỉ hiện khi đang giao; OTP chỉ khách thấy; ảnh chỉ chụp kiện'],
-    ['RK-08', 'Nghẽn sổ ca đầu ca', 'mỗi đơn một lệnh ngắn; vượt ngưỡng thì chia sổ theo quận'],
+    ['Số 1', 'Khai sai số shipper', 'sửa số shipper trước ca, không hạ dưới số đã xếp'],
+    ['Số 2', 'Hẹn lại dồn ca Tối', 'nâng tỷ lệ giữ chỗ; đơn chờ giữ khung giờ khách muốn'],
+    ['Số 3', 'Ngân sách quá chặt, hoàn nhiều', 'ngân sách là tham số; ngoại lệ một lần; theo dõi hoàn theo shop'],
+    ['Số 4', 'Khách không mở link', 'quá 24 giờ CSKH gọi; thí điểm trước'],
+    ['Số 5', 'Nhà cung cấp SMS nghẽn', 'hộp gửi, gửi bù không trùng; nhà cung cấp dự phòng'],
+    ['Số 6', 'Nhân viên ngại bỏ Excel, Zalo', 'bước 1 có lợi ngay; chạy song song 2 tuần'],
+    ['Số 7', 'Lộ số điện thoại, ảnh giao hàng', 'số chỉ hiện khi đang giao; OTP chỉ khách thấy; ảnh chỉ chụp kiện'],
+    ['Số 8', 'Nghẽn sổ ca đầu ca', 'mỗi đơn một lệnh ngắn; vượt ngưỡng thì chia sổ theo quận'],
   ];
   R.forEach(([id, h, b], i) => {
     const y = 1.4 + i * 0.62;
     chip(s, id, 5.55, y + 0.1, [NAVY, SLATE_L], 0.85, 0.32, 10);
     T(s, [{ text: `${h}: `, options: { bold: true } }, { text: b }], { x: 6.55, y, w: 6.18, h: 0.55, fontSize: 13, valign: 'middle' });
   });
-  foot(s, 'Nguồn: Bảng 10.3 (dấu hiệu sớm, đối sách, người chịu trách nhiệm cho từng rủi ro). Mỗi rủi ro gắn với một giả định hoặc quyết định cụ thể.');
+  foot(s, 'Nguồn: Bảng 9.3 (dấu hiệu sớm, đối sách, người chịu trách nhiệm cho từng rủi ro). Mỗi rủi ro gắn với một giả định hoặc quyết định cụ thể.');
   say(s, 'Long', 'K', [
     "Tám rủi ro trên lưới xác suất và tác động. Hai rủi ro xác suất cao là hẹn lại dồn ca Tối, đã có tham số giữ chỗ và KPI báo sớm, và nhân viên ngại bỏ Excel, Zalo, xử lý bằng việc bước một có lợi ngay. Bên phải là cách đỡ từng rủi ro; báo cáo có thêm dấu hiệu sớm và người chịu trách nhiệm.",
   ]);
@@ -1115,7 +1116,7 @@ function say(s, who, pace, lines) {
   const s = slide('Kết luận và hướng phát triển', 6);
   const cols = [
     ['Làm được', GREEN, GREEN_L, ['A và B là một vòng; nhóm cắt vòng ở một chỗ: sổ ca chung cho đơn mới và đơn giao lại', '4 quyết định có tiêu chí chốt trước, nói rõ chỗ yếu và khi nào xem lại', 'Một bộ tên từ mô hình tới code: 103/103 test, kiểm mô hình tự động']],
-    ['Hạn chế, nói thẳng', ORANGE, ORANGE_L, ['Số liệu là giả định, cần thí điểm để đo thật', 'Tốc độ mới đo trong bộ nhớ; chưa có CSDL, đăng nhập và mạng thật', 'Sắp tuyến còn đơn giản: theo quận, điểm gần nhất trước']],
+    ['Hạn chế, nói thẳng', ORANGE, ORANGE_L, ['Số liệu là giả định, cần thí điểm để đo thật', 'Tốc độ mới đo trong bộ nhớ; chưa có cơ sở dữ liệu, đăng nhập và mạng thật', 'Sắp tuyến còn đơn giản: theo quận, điểm gần nhất trước']],
     ['Hướng phát triển', BLUE, BLUE_L, ['Định tuyến có khung giờ cho phần đơn đã chốt đầu ca', 'Shipper mất mạng (biến thể VI-C): hàng đợi lệnh trên máy, đồng bộ không trùng', 'Zalo OA thật và đối soát tiền thu hộ COD với shop']],
   ];
   cols.forEach(([h, color, fill, items], i) => {
@@ -1128,7 +1129,7 @@ function say(s, who, pace, lines) {
       T(s, t, { x: x + 0.85, y: y - 0.04, w: w - 1.15, h: 1.25, fontSize: 15 });
     });
   });
-  foot(s, 'Nguồn: Chương 11 (đóng góp, hạn chế, hướng phát triển), Mục 9.4 (bốn điều kiện làm kiến trúc sai).');
+  foot(s, 'Nguồn: Chương 10 (đóng góp, hạn chế, hướng phát triển), Mục 8.4 (bốn điều kiện làm kiến trúc sai).');
   say(s, 'Long', 'K', [
     "Kết luận: nhóm chỉ ra A và B là một vòng và cắt vòng ở sổ ca chung; bốn quyết định có tiêu chí chốt trước; một bộ tên từ mô hình tới code. Hạn chế là số liệu giả định và tốc độ mới đo trong bộ nhớ. Hướng phát triển là định tuyến có khung giờ, hỗ trợ shipper mất mạng, và tích hợp Zalo OA thật.",
   ]);

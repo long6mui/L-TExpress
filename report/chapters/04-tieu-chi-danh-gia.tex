@@ -1,91 +1,84 @@
 \chapter{Tiêu chí đánh giá kiến trúc}\label{ch:tieuchi}
 
-Chương này khóa cách đánh giá \emph{trước khi} nêu phương án; các chương sau không đổi tiêu chí hay trọng số. Bốn tầng đánh giá: NFR có ngưỡng đo được (Bảng~\ref{tab:nfr}), cũng là gate của ADR; kịch bản chất lượng trên prototype; KPI nghiệp vụ; tiêu chí có trọng số để chấm ADR.
+Chương này chốt cách đánh giá \emph{trước khi} nêu phương án nào; các chương sau không đổi tiêu chí hay trọng số.
 
-\section{Yêu cầu phi chức năng}
-
-\begin{table}[!htb]
+\section{Yêu cầu chất lượng}
+\begin{table}[H]
 \centering
-\caption{Yêu cầu phi chức năng}\label{tab:nfr}
+\caption{Yêu cầu chất lượng (phi chức năng)}\label{tab:nfr}
 \begin{tabularx}{\textwidth}{l Y l}
 \toprule
-\textbf{Mã} & \textbf{Phát biểu đo được} & \textbf{Phạm vi} \\
+\textbf{Thuộc tính} & \textbf{Phát biểu đo được} & \textbf{Biến thể} \\
 \midrule
-NFR-A1 & Toàn vẹn: 0 trường hợp \code{reserved > capacity}, kể cả khi gán đồng thời & A \\
-NFR-A2 & Hiệu năng: lô 8.400 đơn trong 5 phút; mỗi lệnh gán tối đa 300 ms (p95) & A \\
-NFR-A3 & Trách nhiệm: đơn tràn có owner ngay khi tràn; 100\% xử lý trước đầu ca kế & \AxB \\
-NFR-B1 & Chi phí: giao lại tối đa 20.000đ/đơn, trừ đơn có ngoại lệ được duyệt & B \\
-NFR-B2 & Hiệu quả: FADR từ 90\% trở lên (kỳ vọng 92\%) & B \\
-NFR-B3 & Kịp thời: gửi liên kết hẹn lại trong 5 phút sau khi ghi thất bại & B \\
-NFR-B4 & Thay đổi: đổi ngân sách, chi phí, hạn chờ, tỷ lệ dự phòng không sửa code & B \\
-NFR-AB1 & Đúng khung: ngày thường \(\ge\) 90\% hẹn đúng khung; phần dư vào hàng chờ có \code{preferredSlot} & \AxB \\
-NFR-T1 & Truy vết: mỗi chuyển trạng thái đúng 1 sự kiện; lệnh bị từ chối 0 sự kiện & CORE \\
-NFR-AV & Sẵn sàng: app shipper hoạt động 99,5\% thời gian trong ca & CORE \\
-NFR-S1 & Riêng tư: POD không ảnh mặt; số khách chỉ hiện khi giao; OTP chỉ khách thấy & CORE \\
+Toàn vẹn sức chứa & Không lần nào số chỗ đã giữ vượt sức chứa ca, kể cả khi nhiều người xếp cùng lúc & A \\
+Hiệu năng & Xếp lô 8.400 đơn trong 5 phút; mỗi lệnh xếp tối đa 300 ms & A \\
+Trách nhiệm & Đơn tràn có người phụ trách ngay khi tràn; 100\% được xử lý trước đầu ca kế & \AxB \\
+Chi phí & Giao lại tối đa 20.000đ một đơn, trừ đơn được duyệt ngoại lệ & B \\
+Kịp thời & Gửi liên kết hẹn lại cho khách trong 5 phút sau khi báo thất bại & B \\
+Dễ thay đổi & Đổi ngân sách, chi phí, hạn chờ, tỷ lệ giữ chỗ mà không sửa phần mềm & B \\
+Đúng khung hẹn & Ngày thường ít nhất 90\% đơn hẹn lại được giao đúng khung khách chọn & \AxB \\
+Truy vết & Mỗi lần đổi trạng thái ghi đúng một dòng nhật ký; lệnh bị từ chối không ghi gì & chung \\
+Sẵn sàng & Ứng dụng shipper chạy được 99,5\% thời gian trong ca & chung \\
+Riêng tư & Không ảnh mặt; số khách chỉ hiện khi đang giao; OTP chỉ khách thấy & chung \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Kịch bản chất lượng và phép thử chấp nhận}
-Mỗi NFR then chốt được viết theo mẫu ``kích thích \(\to\) phản hồi đo được''~\cite{bass} và gắn với một kịch bản S1--S6 có kiểm thử tự động (Bảng~\ref{tab:kichban}, kết quả ở Chương~\ref{ch:kiemchung}). NFR-A2 được đo riêng trên dữ liệu sinh 8.400 đơn.
+\section{Kịch bản thử trên prototype}
+Mỗi yêu cầu quan trọng thành một tình huống ``điều gì xảy ra \(\to\) hệ thống phải làm gì''~\cite{bass}, gom vào sáu kịch bản có kiểm thử tự động (Bảng~\ref{tab:kichban}).
 
 \begin{table}[!htb]
 \centering
-\caption{Kịch bản chất lượng và quan sát mong đợi (cột Kiểm viết tắt NFR-xx thành xx)}\label{tab:kichban}
+\caption{Kịch bản thử và kết quả mong đợi}\label{tab:kichban}
 \begin{tabularx}{\textwidth}{l l Y}
 \toprule
-& \textbf{Kiểm} & \textbf{Kích thích \(\to\) quan sát mong đợi} \\
+& \textbf{Kiểm} & \textbf{Tình huống \(\to\) kết quả mong đợi} \\
 \midrule
-S1 & R3, T1 & Ghi POD trống \(\to\) \code{ERR_POD_REQUIRED}, 0 sự kiện; đơn đổi thiếu \code{collectId} \(\to\) \code{ERR_COLLECT_REQUIRED}; kiện cũ nhập kho có biên nhận \\
-S2 & R1, R4, A1, A3 & Đơn mới thứ 6 vào SANG (sức chứa 5) \(\to\) hàng chờ có owner và hạn; gán lại vào SANG \(\to\) \code{ERR_CAPACITY_FULL}; gán vào CHIEU thành công; gán đồng thời vào chỗ cuối: đúng 1 thành công \\
-S3 & R2, R4, B1 & Khách vắng cả 3 lần đi giao \(\to\) \code{retrySpent} dừng ở 20.000, \code{AWAITING_DECISION}; không duyệt \(\to\) hoàn, \code{RETURNED} khi có biên nhận \\
-S4 & B4 & Đổi qua AS-11: sức chứa \(-20\%\); ngân sách 10.000đ; dự phòng 0 so với 0,25 \(\to\) chạy lại S2, S3, S5, KPI đổi đúng hướng mô hình, không sửa code \\
-S5 & R1, R4, AB1 & Chỉ hiện ca còn chỗ; chọn Tối đúng lúc vừa hết \(\to\) \code{QUEUED}, \code{preferredSlot} = TOI; gán vào ca Tối hôm sau nhờ dự phòng \\
-S6 & R2, R3, R4 & Báo thất bại thiếu bằng chứng hoặc ghi hộ \(\to\) bị từ chối; khiếu nại \(\to\) bù lượt; sai địa chỉ chỉ CSKH đặt ca; hết ca, hàng về kho \(\to\) hàng chờ \\
+S1 & R3 & Giao mà không có bằng chứng \(\to\) bị từ chối; đơn đổi phải quét kiện cũ, kiện về kho có biên nhận \\
+S2 & R1, R4 & Đơn thứ 6 vào ca 5 chỗ \(\to\) vào hàng chờ có người lo; hai người cùng xếp chỗ cuối \(\to\) một người được \\
+S3 & R2, R4 & Khách vắng 3 lần \(\to\) chi đúng 20.000đ rồi chuyển quản lý; không duyệt \(\to\) hoàn có biên nhận \\
+S4 & giả định & Bớt shipper, hạ ngân sách, bỏ chỗ giữ riêng trên màn hình \(\to\) kết quả đổi như mô hình dự đoán \\
+S5 & R1, R4 & Khách chọn ca Tối vừa hết chỗ \(\to\) vào hàng chờ, nhớ khung khách muốn, được xếp nhờ chỗ giữ riêng \\
+S6 & R2--R4 & Báo thất bại thiếu bằng chứng \(\to\) bị từ chối; khách khiếu nại \(\to\) bù một lượt; hết ca \(\to\) đối soát \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{KPI nghiệp vụ}
-Số liệu hiện trạng trong Bảng~\ref{tab:kpi} lấy từ Bảng~\ref{tab:mohinh} và~\ref{tab:catoi}; ô ``không đo được'' chính là một phần của DRV-03.
+\section{Chỉ số nghiệp vụ}
+Ô ``không đo được'' trong Bảng~\ref{tab:kpi} cho thấy cách làm hiện tại cũng là một phần của vấn đề.
 
-\begin{table}[!htb]
+\begin{table}[H]
 \centering
-\caption{KPI nghiệp vụ (ngày cao điểm nếu không ghi khác)}\label{tab:kpi}
-\begin{tabularx}{\textwidth}{Y r r l}
+\caption{Chỉ số nghiệp vụ (ngày cao điểm nếu không ghi khác)}\label{tab:kpi}
+\begin{tabularx}{\textwidth}{Y r r}
 \toprule
-\textbf{KPI} & \textbf{PL-0} & \textbf{Đích} & \textbf{Gắn với} \\
+\textbf{Chỉ số} & \textbf{Hiện trạng} & \textbf{Mục tiêu} \\
 \midrule
-FADR & 88\% & \(\ge\) 90\% (kỳ vọng 92\%) & OUT-01, NFR-B2 \\
-Tổng chi phí phát sinh/ngày & 15,0 triệu & \(\le\) 11,9 triệu & DRV-02 \\
-Điểm dừng dành cho giao lại/ngày & 1.500 & \(\le\) 685 & AST-01 \\
-Chi phí giao lại tối đa/đơn & 30.000đ (3 lần) & \(\le\) 20.000đ & NFR-B1 \\
-Nhu cầu/sức chứa ca Tối & 128\% (ngầm) & \(\le\) 100\% & OUT-02, NFR-A1 \\
-Đơn tràn ca quá hạn & không đo được & 0 & NFR-A3, R4 \\
-Hẹn lại đúng khung (ngày thường) & không đo được & \(\ge\) 90\% & NFR-AB1 \\
-Đơn phải hoàn/ngày & 258 & \(\le\) 124 & SH-02 \\
+Giao được ngay lần đầu & 88\% & \(\ge\) 90\% (kỳ vọng 92\%) \\
+Tổng chi phí phát sinh mỗi ngày & 15,0 triệu & \(\le\) 11,9 triệu \\
+Điểm dừng dành cho giao lại mỗi ngày & 1.500 & \(\le\) 685 \\
+Nhu cầu so với sức chứa ca Tối & 128\% (quá tải ngầm) & \(\le\) 100\% \\
+Đơn tràn ca quá hạn; hẹn lại đúng khung (ngày thường) & không đo được & 0; \(\ge\) 90\% \\
+Đơn phải hoàn mỗi ngày & 258 & \(\le\) 124 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Tiêu chí chấm ADR}\label{sec:tcadr}
-\textbf{Bước 0, điều kiện loại (gate).} Phương án vi phạm ràng buộc cứng của ADR bị loại trước khi chấm: ADR-001 cần R1/NFR-A1, ADR-002 cần R2/NFR-B1, ADR-003 cần NFR-B3, ADR-004 cần NFR-T1.
-\textbf{Bước 1, chấm điểm.} Phương án qua gate được chấm thang 1--5 theo năm tiêu chí ở Bảng~\ref{tab:tc}; điểm tổng là tổng trọng số nhân điểm. Hai phương án chênh dưới 0,3 điểm thì coi là hòa và quyết theo TC-1, rồi TC-3. Mỗi ADR báo cáo thêm \emph{độ nhạy}: phương án thắng có còn thắng khi một trọng số bất kỳ đổi \(\pm 10\) điểm phần trăm hay không.
+\section{Tiêu chí chấm quyết định kiến trúc}\label{sec:tcadr}
+Phương án vi phạm ràng buộc cứng (R1, trần 20.000đ) bị loại trước; nhóm chỉ đưa ra những phương án đều qua bước này, để bước loại không tự quyết kết quả. Phương án được chấm thang 1--5 theo năm tiêu chí ở Bảng~\ref{tab:tc}, lấy tổng có trọng số. Chênh dưới 0,3 điểm là hòa, quyết theo tiêu chí ``Đáp ứng'' rồi ``Đơn giản''. Cuối cùng thử \emph{độ vững}: phương án thắng có còn thắng khi một trọng số tăng hoặc giảm 10 điểm phần trăm không.
 
 \begin{table}[!htb]
 \centering
-\caption{Tiêu chí chấm ADR có trọng số}\label{tab:tc}
+\caption{Tiêu chí chấm có trọng số}\label{tab:tc}
 \begin{tabularx}{\textwidth}{l Y r}
 \toprule
-\textbf{Mã} & \textbf{Tiêu chí} & \textbf{Trọng số} \\
+\textbf{Tiêu chí} & \textbf{Ý nghĩa} & \textbf{Trọng số} \\
 \midrule
-TC-1 & Mức đáp ứng R1--R4 và NFR liên quan, vượt trên mức tối thiểu của gate & 30\% \\
-TC-2 & Khả năng thay đổi chính sách và chịu biến động tải mà không sửa code (NFR-B4) & 20\% \\
-TC-3 & Độ phức tạp triển khai và vận hành với một đơn vị 3 quận, đội IT nhỏ & 20\% \\
-TC-4 & Hiệu năng và khả năng mở rộng ở cao điểm (NFR-A2) & 15\% \\
-TC-5 & Khả năng truy vết và kiểm chứng (NFR-T1, kiểm thử được trên prototype) & 15\% \\
+Đáp ứng & Mức đáp ứng R1--R4 và yêu cầu chất lượng liên quan, vượt trên mức tối thiểu & 30\% \\
+Linh hoạt & Đổi chính sách và chịu biến động tải mà không sửa phần mềm & 20\% \\
+Đơn giản & Độ phức tạp khi xây và vận hành với một công ty 3 quận, đội IT nhỏ & 20\% \\
+Hiệu năng & Chạy kịp và mở rộng được ở ngày cao điểm & 15\% \\
+Truy vết & Lần lại được ai làm gì; kiểm thử được trên prototype & 15\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\textbf{Không có phương án bù nhìn.} Gate không được tự quyết định kết quả, nên cả ba ứng viên của ADR-001 đều \emph{thỏa R1}: (1) khóa sổ, cắt lô trước ca rồi tối ưu tuyến tĩnh; (2) sổ đặt chỗ nguyên tử tại CSDL (Capacity Ledger); (3) bộ đếm đặt chỗ phân tán trên bộ nhớ đệm có ngưỡng. Chúng khác nhau ở độ linh hoạt với đơn giao lại trong ngày, độ phức tạp và hiệu năng, nên được quyết định bởi TC-2 đến TC-5; các ADR khác cũng vậy.
