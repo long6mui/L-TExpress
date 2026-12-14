@@ -212,11 +212,11 @@ describe('R1: không bao giờ gán vượt sức chứa ca (ADR-001)', () => {
 });
 
 describe('R2 + GD-25: giao lại trong trần chi phí L&T tự chịu; lần thêm ngoài trần chỉ khi shop yêu cầu (ADR-002)', () => {
-  test('S3: chi phí 0 → 18.000 → 36.000; thất bại lần 3 thì AWAITING_DECISION, không bao giờ vượt trần', () => {
+  test('S3: chi phí 0 → 10.000 → 20.000; thất bại lần 3 thì AWAITING_DECISION, không bao giờ vượt trần', () => {
     const s = fresh();
     const o = toDecision(s);
-    assert.deepEqual(s.attempts.filter((a) => a.orderId === 'DH-007').map((a) => a.cost), [0, 18000, 18000]);
-    assert.equal(o.retrySpent, 36000);
+    assert.deepEqual(s.attempts.filter((a) => a.orderId === 'DH-007').map((a) => a.cost), [0, 10000, 10000]);
+    assert.equal(o.retrySpent, 20000);
     assert.equal(o.status, 'AWAITING_DECISION');
     assert.deepEqual(transitionsOf(s, 'DH-007'), [1, 3, 5, 6, 9, 3, 5, 6, 9, 3, 5, 7]);
     assert.equal(computeKpi(s).retryCost.overBudget, 0);
@@ -232,12 +232,12 @@ describe('R2 + GD-25: giao lại trong trần chi phí L&T tự chịu; lần th
     assert.equal(s.budgets['DH-002'].spent, 0);
   });
 
-  test('duyệt ngoại lệ: thêm đúng một lần giao (limit 54.000, phí tính shop), lần thứ hai bị ERR_EXCEPTION_USED', () => {
+  test('duyệt ngoại lệ: thêm đúng một lần giao (limit 30.000, phí tính shop), lần thứ hai bị ERR_EXCEPTION_USED', () => {
     const s = fresh();
     toDecision(s);
     const r = M.approveException(s, QL, 'DH-007');
     assert.equal(r.order.status, 'AWAITING_RESCHEDULE');
-    assert.equal(r.budget.limit, 54000);
+    assert.equal(r.budget.limit, 30000);
     assert.equal(r.budget.exceptionApprovedBy, 'ql-01');
     assert.equal(r.events[0].data.chargedTo, 'shop');
     book(s, 'DH-007', { shiftId: 'SANG-16' });
@@ -252,7 +252,7 @@ describe('R2 + GD-25: giao lại trong trần chi phí L&T tự chịu; lần th
     const s = fresh();
     outForDelivery(s, 'DH-007');
     failAndBook(s, 'DH-007', 'CHIEU-15');
-    M.updatePolicy(s, QL, { policy: { retryBudget: 18000 } });
+    M.updatePolicy(s, QL, { policy: { retryBudget: 10000 } });
     M.advanceClock(s, '2026-12-15T13:00');
     M.startAttempt(s, SP, 'DH-007');
     assert.equal(failWith(s, 'DH-007').decision, 'DECISION');
@@ -261,16 +261,16 @@ describe('R2 + GD-25: giao lại trong trần chi phí L&T tự chịu; lần th
   test('trần của đơn chốt lúc đánh giá: hạ ngân sách về sau không làm đơn cũ thành "vượt định mức" (không hồi tố)', () => {
     const s = fresh();
     toDecision(s);
-    assert.equal(s.budgets['DH-007'].limit, 36000);
-    M.updatePolicy(s, QL, { policy: { retryBudget: 18000 } });
+    assert.equal(s.budgets['DH-007'].limit, 20000);
+    M.updatePolicy(s, QL, { policy: { retryBudget: 10000 } });
     assert.equal(computeKpi(s).retryCost.overBudget, 0);
-    assert.equal(M.budgetView(s, 'DH-007').limit, 36000);
+    assert.equal(M.budgetView(s, 'DH-007').limit, 20000);
   });
 
   test('chính sách sai kiểu hoặc ngoài miền bị từ chối, không đổi gì', () => {
     const s = fresh();
     const dup = [{ reasonCode: 'RC-ABSENT', action: 'RESCHEDULE' }, { reasonCode: 'RC-ABSENT', action: 'RETURN' }];
-    for (const bad of [{ retryBudget: -1 }, { eveningRetryReserveRatio: 1.5 }, { costPerAttempt: '18000' }, { costPerAttempt: 500 }, { unknown: 1 },
+    for (const bad of [{ retryBudget: -1 }, { eveningRetryReserveRatio: 1.5 }, { costPerAttempt: '10000' }, { costPerAttempt: 500 }, { unknown: 1 },
       { rescheduleTimeoutH: 73 }, { decisionTimeoutH: 0 }, { rescheduleHorizonDays: 8 }, { evidenceRadiusM: 10 }, { rules: dup }, { rules: POLICY.rules.map((r) => (r.reasonCode === 'RC-ABSENT' ? { ...r, callRequired: 'yes' } : r)) }]) {
       rejects(s, () => M.updatePolicy(s, QL, { policy: bad }), 'ERR_BAD_REQUEST');
     }
@@ -425,7 +425,7 @@ describe('GD-26: chỉ shipper của lần giao ghi kết quả, báo thất b�
     rejects(s, () => M.reschedule(s, CS, 'DH-001', { shiftId: 'CHIEU-15', dispute: true }), 'ERR_BAD_REQUEST');
     const r = book(s, 'DH-001', { shiftId: 'CHIEU-15', dispute: true });
     assert.deepEqual(typesOf(r), ['DELIVERY_DISPUTED', 9]);
-    assert.deepEqual([r.budget.limit, s.budgets['DH-001'].bonus, s.budgets['DH-001'].disputed], [54000, 18000, true]);
+    assert.deepEqual([r.budget.limit, s.budgets['DH-001'].bonus, s.budgets['DH-001'].disputed], [30000, 10000, true]);
     assert.equal(s.attempts.find((a) => a.orderId === 'DH-001' && a.no === 1).disputed, true);
     M.advanceClock(s, '2026-12-15T13:00');
     M.startAttempt(s, SP, 'DH-001');
@@ -666,7 +666,7 @@ describe('AS-14 đối soát hết ca (#18)', () => {
     const r = M.reconcile(s, DP, 'DH-001', { outcome: 'NOT_REACHED', note: 'Xe hỏng, hàng về kho' });
     const o = r.order;
     assert.deepEqual([o.status, o.owner, o.deadline, o.shiftId, o.attemptCount, s.budgets['DH-001'].spent], ['PENDING_REASSIGN', 'dispatcher', '2026-12-15T18:00', null, 1, 0 + 0 + 0]);
-    assert.deepEqual([r.events.length, r.events[0].transition, r.events[0].data.refunded, r.events[0].data.courierId], [1, 18, 18000, 'sp-02']);
+    assert.deepEqual([r.events.length, r.events[0].transition, r.events[0].data.refunded, r.events[0].data.courierId], [1, 18, 10000, 'sp-02']);
     assert.equal(M.currentAttempt(s, 'DH-001').result, 'CANCELLED');
     const sp2 = computeKpi(s).couriers.find((c) => c.courierId === 'sp-02');
     assert.deepEqual([sp2.attempts, sp2.cancelled, sp2.unreported], [1, 1, 1]);
@@ -674,7 +674,7 @@ describe('AS-14 đối soát hết ca (#18)', () => {
     const again = M.assignToShift(s, DP, 'TOI-15', 'DH-001');
     assert.equal(again.events[0].data.kind, 'retry');
     M.advanceClock(s, '2026-12-15T18:00');
-    assert.equal(M.startAttempt(s, SP, 'DH-001').events[0].data.cost, 18000, 'lần giao lại kế tiếp vẫn tính lại vào trần');
+    assert.equal(M.startAttempt(s, SP, 'DH-001').events[0].data.cost, 10000, 'lần giao lại kế tiếp vẫn tính lại vào trần');
     assert.deepEqual(transitionsOf(s, 'DH-001'), [1, 3, 5, 6, 9, 3, 17, 18, 1, 3]);
   });
 });
@@ -845,12 +845,12 @@ describe('Đổi chính sách giữa chừng qua AS-11: không hồi tố', () =
     const s = fresh();
     outForDelivery(s, 'DH-007');
     failAndBook(s, 'DH-007', 'CHIEU-15');
-    assert.equal(s.budgets['DH-007'].reservedCost, 18000);
+    assert.equal(s.budgets['DH-007'].reservedCost, 10000);
     M.updatePolicy(s, QL, { policy: { costPerAttempt: 40000 } });
     M.advanceClock(s, '2026-12-15T13:00');
-    assert.equal(M.startAttempt(s, SP, 'DH-007').events[0].data.cost, 18000);
-    assert.deepEqual([s.budgets['DH-007'].spent, s.budgets['DH-007'].reservedCost, computeKpi(s).retryCost.overBudget], [18000, null, 0]);
-    // chính sách mới có hiệu lực ở lần đánh giá kế (NFR-B4): còn 18.000 < 40.000 nên chờ quản lý quyết định
+    assert.equal(M.startAttempt(s, SP, 'DH-007').events[0].data.cost, 10000);
+    assert.deepEqual([s.budgets['DH-007'].spent, s.budgets['DH-007'].reservedCost, computeKpi(s).retryCost.overBudget], [10000, null, 0]);
+    // chính sách mới có hiệu lực ở lần đánh giá kế (NFR-B4): còn 10.000 < 40.000 nên chờ quản lý quyết định
     assert.equal(failWith(s, 'DH-007').decision, 'DECISION');
     assert.equal(computeKpi(s).retryCost.overBudget, 0);
   });
@@ -860,12 +860,12 @@ describe('Đổi chính sách giữa chừng qua AS-11: không hồi tố', () =
     outForDelivery(s, 'DH-007');
     failWith(s, 'DH-007');
     M.reschedule(s, KH, 'DH-007', { shiftId: 'CHIEU-15', dispute: true, token: s.orders['DH-007'].rescheduleToken });
-    assert.deepEqual([s.budgets['DH-007'].limit, s.budgets['DH-007'].bonus], [54000, 18000]);
-    M.updatePolicy(s, QL, { policy: { retryBudget: 18000 } });
+    assert.deepEqual([s.budgets['DH-007'].limit, s.budgets['DH-007'].bonus], [30000, 10000]);
+    M.updatePolicy(s, QL, { policy: { retryBudget: 10000 } });
     M.advanceClock(s, '2026-12-15T13:00');
     M.startAttempt(s, SP, 'DH-007');
     const d = failWith(s, 'DH-007');
-    assert.deepEqual([d.decision, s.budgets['DH-007'].limit, s.budgets['DH-007'].spent], ['RESCHEDULE', 36000, 18000], 'trần = 18.000 chuẩn + 18.000 bù khiếu nại');
+    assert.deepEqual([d.decision, s.budgets['DH-007'].limit, s.budgets['DH-007'].spent], ['RESCHEDULE', 20000, 10000], 'trần = 10.000 chuẩn + 10.000 bù khiếu nại');
   });
 
   test('lượt giao lại bị hủy khi đối soát (#18) không mất số đã chốt, kể cả khi chính sách vừa đổi', () => {
@@ -876,10 +876,10 @@ describe('Đổi chính sách giữa chừng qua AS-11: không hồi tố', () =
     M.startAttempt(s, SP, 'DH-001');
     M.updatePolicy(s, QL, { policy: { costPerAttempt: 40000 } });
     M.reconcile(s, DP, 'DH-001', { outcome: 'NOT_REACHED' });
-    assert.deepEqual([s.budgets['DH-001'].spent, s.budgets['DH-001'].reservedCost], [0, 18000]);
+    assert.deepEqual([s.budgets['DH-001'].spent, s.budgets['DH-001'].reservedCost], [0, 10000]);
     M.assignToShift(s, DP, 'TOI-15', 'DH-001');
     M.advanceClock(s, '2026-12-15T18:00');
-    assert.equal(M.startAttempt(s, SP, 'DH-001').events[0].data.cost, 18000);
+    assert.equal(M.startAttempt(s, SP, 'DH-001').events[0].data.cost, 10000);
     assert.equal(computeKpi(s).retryCost.overBudget, 0);
   });
 
@@ -907,9 +907,9 @@ describe('Khiếu nại khi đơn đã hết lượt giao lại (#7)', () => {
     rejects(s, () => M.reschedule(s, KH, 'DH-007', { shiftId: 'SANG-16', dispute: true, token: 'sai' }), 'ERR_LINK_INVALID');
     const r = M.reschedule(s, KH, 'DH-007', { shiftId: 'SANG-16', dispute: true, token });
     assert.deepEqual(typesOf(r), ['DELIVERY_DISPUTED', 9]);
-    assert.deepEqual([r.order.status, r.budget.limit, r.budget.spent, r.budget.reservedCost, r.order.rescheduleToken], ['ASSIGNED', 54000, 36000, 18000, null]);
+    assert.deepEqual([r.order.status, r.budget.limit, r.budget.spent, r.budget.reservedCost, r.order.rescheduleToken], ['ASSIGNED', 30000, 20000, 10000, null]);
     M.advanceClock(s, '2026-12-16T08:00');
-    assert.equal(M.startAttempt(s, SP, 'DH-007').events[0].data.cost, 18000);
+    assert.equal(M.startAttempt(s, SP, 'DH-007').events[0].data.cost, 10000);
     assert.equal(computeKpi(s).retryCost.overBudget, 0);
   });
 

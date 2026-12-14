@@ -14,7 +14,7 @@ Chương này khóa cách đánh giá \emph{trước khi} nêu phương án; cá
 NFR-A1 & Toàn vẹn: 0 trường hợp \code{reserved > capacity}, kể cả khi gán đồng thời & A \\
 NFR-A2 & Hiệu năng: lô 8.400 đơn trong 5 phút; mỗi lệnh gán tối đa 300 ms (p95) & A \\
 NFR-A3 & Trách nhiệm: đơn tràn có owner ngay khi tràn; 100\% xử lý trước đầu ca kế & \AxB \\
-NFR-B1 & Chi phí: giao lại tối đa 36.000đ/đơn, trừ đơn có ngoại lệ được duyệt & B \\
+NFR-B1 & Chi phí: giao lại tối đa 20.000đ/đơn, trừ đơn có ngoại lệ được duyệt & B \\
 NFR-B2 & Hiệu quả: FADR từ 90\% trở lên (kỳ vọng 92\%) & B \\
 NFR-B3 & Kịp thời: gửi liên kết hẹn lại trong 5 phút sau khi ghi thất bại & B \\
 NFR-B4 & Thay đổi: đổi ngân sách, chi phí, hạn chờ, tỷ lệ dự phòng không sửa code & B \\
@@ -38,8 +38,8 @@ Mỗi NFR then chốt được viết theo mẫu ``kích thích \(\to\) phản h
 \midrule
 S1 & R3, T1 & Ghi POD trống \(\to\) \code{ERR_POD_REQUIRED}, 0 sự kiện; đơn đổi thiếu \code{collectId} \(\to\) \code{ERR_COLLECT_REQUIRED}; kiện cũ nhập kho có biên nhận \\
 S2 & R1, R4, A1, A3 & Đơn mới thứ 6 vào SANG (sức chứa 5) \(\to\) hàng chờ có owner và hạn; gán lại vào SANG \(\to\) \code{ERR_CAPACITY_FULL}; gán vào CHIEU thành công; gán đồng thời vào chỗ cuối: đúng 1 thành công \\
-S3 & R2, R4, B1 & Khách vắng cả 3 lần đi giao \(\to\) \code{retrySpent} dừng ở 36.000, \code{AWAITING_DECISION}; không duyệt \(\to\) hoàn, \code{RETURNED} khi có biên nhận \\
-S4 & B4 & Đổi qua AS-11: sức chứa \(-20\%\); ngân sách 18.000đ; dự phòng 0 so với 0,25 \(\to\) chạy lại S2, S3, S5, KPI đổi đúng hướng mô hình, không sửa code \\
+S3 & R2, R4, B1 & Khách vắng cả 3 lần đi giao \(\to\) \code{retrySpent} dừng ở 20.000, \code{AWAITING_DECISION}; không duyệt \(\to\) hoàn, \code{RETURNED} khi có biên nhận \\
+S4 & B4 & Đổi qua AS-11: sức chứa \(-20\%\); ngân sách 10.000đ; dự phòng 0 so với 0,25 \(\to\) chạy lại S2, S3, S5, KPI đổi đúng hướng mô hình, không sửa code \\
 S5 & R1, R4, AB1 & Chỉ hiện ca còn chỗ; chọn Tối đúng lúc vừa hết \(\to\) \code{QUEUED}, \code{preferredSlot} = TOI; gán vào ca Tối hôm sau nhờ dự phòng \\
 S6 & R2, R3, R4 & Báo thất bại thiếu bằng chứng hoặc ghi hộ \(\to\) bị từ chối; khiếu nại \(\to\) bù lượt; sai địa chỉ chỉ CSKH đặt ca; hết ca, hàng về kho \(\to\) hàng chờ \\
 \bottomrule
@@ -57,9 +57,9 @@ Số liệu hiện trạng trong Bảng~\ref{tab:kpi} lấy từ Bảng~\ref{tab
 \textbf{KPI} & \textbf{PL-0} & \textbf{Đích} & \textbf{Gắn với} \\
 \midrule
 FADR & 88\% & \(\ge\) 90\% (kỳ vọng 92\%) & OUT-01, NFR-B2 \\
-Tổng chi phí phát sinh/ngày & 27,0 triệu & \(\le\) 17,4 triệu & DRV-02 \\
+Tổng chi phí phát sinh/ngày & 15,0 triệu & \(\le\) 11,9 triệu & DRV-02 \\
 Điểm dừng dành cho giao lại/ngày & 1.500 & \(\le\) 685 & AST-01 \\
-Chi phí giao lại tối đa/đơn & 54.000đ (3 lần) & \(\le\) 36.000đ & NFR-B1 \\
+Chi phí giao lại tối đa/đơn & 30.000đ (3 lần) & \(\le\) 20.000đ & NFR-B1 \\
 Nhu cầu/sức chứa ca Tối & 128\% (ngầm) & \(\le\) 100\% & OUT-02, NFR-A1 \\
 Đơn tràn ca quá hạn & không đo được & 0 & NFR-A3, R4 \\
 Hẹn lại đúng khung (ngày thường) & không đo được & \(\ge\) 90\% & NFR-AB1 \\

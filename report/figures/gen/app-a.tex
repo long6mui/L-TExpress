@@ -66,7 +66,7 @@ OUT-02 & Outcome & 0 ca bị gán vượt sức chứa & A \\
 PRI-01 & Principle & Ràng buộc được kiểm tại một điểm duy nhất, không ở từng màn hình & CORE \\
 PRI-02 & Principle & Chính sách vận hành là cấu hình, không phải code & B \\
 CON-01 & Constraint & Sức chứa ca = số shipper trong ca × 30 điểm dừng & A \\
-CON-02 & Constraint & Ngân sách giao lại ≤ 36.000đ/đơn & B \\
+CON-02 & Constraint & Ngân sách giao lại ≤ 20.000đ/đơn & B \\
 R1 & Requirement & Không vượt sức chứa ca & A \\
 R2 & Requirement & Giao lại chỉ khi còn ngân sách & B \\
 R3 & Requirement & Kết thúc đơn phải có bằng chứng & CORE \\
@@ -442,8 +442,8 @@ ADR-003 & Kiểu tích hợp giữa Điều phối, Tối ưu tuyến và Thông
 ADR-004 & Lưu trạng thái đơn kèm nhật ký sự kiện & CORE \\
 S1 & Giao thành công có POD; sau đó tạo đơn đổi, giao đơn đổi có thu hồi và nhập kho kiện cũ & CORE \\
 S2 & Ca đầy: đơn mới vào hàng chờ phân lại; gán lại vào ca đầy bị \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}; gán vào ca còn chỗ thành công & A \\
-S3 & Khách vắng ở lần đi giao 1, 2 và 3 (lần đầu + 2 lần giao lại). Sau lần thứ 3, \texttt{retrySpent = 36.000đ}, cạn ngân sách → \texttt{AWAITING\_\allowbreak{}DECISION} → quản lý không duyệt → hoàn kho có biên nhận & B, A×B \\
-S4 & Thử thay đổi giả định: giảm sức chứa 20\%, hạ ngân sách còn 18.000đ, hoặc đổi \texttt{eveningRetryReserveRatio} (0 so với 0,25), rồi chạy lại S2, S3, S5 và so sánh KPI & A, B, A×B \\
+S3 & Khách vắng ở lần đi giao 1, 2 và 3 (lần đầu + 2 lần giao lại). Sau lần thứ 3, \texttt{retrySpent = 20.000đ}, cạn ngân sách → \texttt{AWAITING\_\allowbreak{}DECISION} → quản lý không duyệt → hoàn kho có biên nhận & B, A×B \\
+S4 & Thử thay đổi giả định: giảm sức chứa 20\%, hạ ngân sách còn 10.000đ, hoặc đổi \texttt{eveningRetryReserveRatio} (0 so với 0,25), rồi chạy lại S2, S3, S5 và so sánh KPI & A, B, A×B \\
 S5 & Va chạm ca Tối: khách vắng giờ hành chính → mở trang hẹn lại chỉ thấy ca còn chỗ → chọn Tối nhưng chỗ vừa hết (tranh chấp) → \texttt{QUEUED}, đơn vào \texttt{PENDING\_\allowbreak{}REASSIGN} với \texttt{preferredSlot = TOI} → điều phối gán vào ca Tối kế tiếp nhờ phần dự phòng & A×B \\
 S6 & Chống gian lận và đối soát: báo thất bại thiếu bằng chứng bị chặn; khách khiếu nại ``có ở nhà'' được bù lượt; đơn hết ca chưa báo kết quả được điều phối đối soát, hàng về kho (\#18) không mất lượt; đơn sai địa chỉ do CSKH sửa rồi đặt ca hộ & B, A×B \\
 PL-0 & Baseline: điều phối bằng Excel và Zalo & – \\
@@ -571,8 +571,8 @@ GD-05 & Số shipper & 110 ngày thường, 140 cao điểm (+30 thời vụ, đ
 GD-06 & Tỷ lệ giao thành công lần đầu (FADR), hiện trạng & 88\% & B & Mô hình mục 3 \\
 GD-07 & Cơ cấu lý do thất bại & Khách vắng 60\%, sai địa chỉ 25\%, từ chối 15\% & B & RC-* \\
 GD-08 & Tỷ lệ thành công của lần giao lại, hiện trạng (không hẹn trước) & 50\% & B & Mô hình mục 3 \\
-GD-09 & Chi phí một lần giao & 18.000đ: phần lương ca, xăng xe, lưu kho L\&T phân bổ cho một điểm dừng (một ca 30 điểm); L\&T chịu, không thu shop, không trả thêm shipper & B & DO-POLICY.costPerAttempt \\
-GD-10 & Ngân sách giao lại & 36.000đ/đơn (= 2 lần giao lại) & B & CON-02, ADR-002 \\
+GD-09 & Chi phí một lần giao & 10.000đ: phần lương ca, lưu kho, điều phối L\&T phân bổ cho một điểm dừng (một ca 30 điểm ≈ 300.000đ); xe và xăng do shipper tự lo; L\&T chịu, không thu shop, không trả thêm shipper & B & DO-POLICY.costPerAttempt \\
+GD-10 & Ngân sách giao lại & 20.000đ/đơn (= 2 lần giao lại) & B & CON-02, ADR-002 \\
 GD-11 & Chi phí tin nhắn SMS/Zalo OA & 300đ/tin, 2 tin/đơn: báo ca khi xếp ca, OTP khi shipper nhận hàng & B & Trade-off ADR-002 \\
 GD-12 & Thời hạn chờ khách hẹn lại & 24h, sau đó CSKH gọi thêm 24h & B & E-03.1, T-03.3 \\
 GD-13 & Hạn xử lý đơn tràn ca & Trước giờ bắt đầu ca kế tiếp & A×B & R4 \\
@@ -587,7 +587,7 @@ GD-21 & Phân bổ ca-người theo ca (mỗi shipper làm 2 ca) & Cao điểm: 
 GD-22 & Khung giờ khách chọn khi hẹn lại & 70\% đơn hẹn lại chọn Ca Tối, vì khách vắng trong giờ hành chính & A×B & AST-02, mục 3b \\
 GD-23 & Đơn mới yêu cầu giao Tối & 15\% số đơn mới (shop chọn khung tối cho khách đi làm) & A & Mục 3b \\
 GD-24 & Hạn hẹn lại & Trang hẹn lại chỉ hiện các ca trong 2 ngày kế tiếp (\texttt{rescheduleHorizonDays = 2}) & B & AS-05 \\
-GD-25 & Mô hình chi phí và trả công (như các hãng giao hàng nội địa) & Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L\&T chịu, nên 36.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại & B & CON-02, ADR-002, R2 \\
+GD-25 & Mô hình chi phí và trả công (như các hãng giao hàng nội địa) & Cước shop trả gồm lần giao đầu và tối đa 2 lần giao lại; chi phí giao lại do L\&T chịu, nên 20.000đ là trần chi phí nội bộ. Đơn hoàn thì shop trả phí hoàn. Lần giao thêm ngoài trần chỉ khi shop yêu cầu, quản lý duyệt và tính phí shop. Shipper hưởng lương ca + thưởng theo đơn giao thành công, không có tiền công theo lượt giao lại & B & CON-02, ADR-002, R2 \\
 GD-26 & Bằng chứng giao thất bại & Vị trí lúc báo thất bại cách địa chỉ ≤ 300 m (\texttt{evidenceRadiusM}); lý do khách vắng và sai địa chỉ phải đã gọi khách qua tổng đài ẩn số. Khách được khiếu nại ``có ở nhà'' một lần, đơn được bù một lượt; KPI theo dõi tỷ lệ thất bại và khiếu nại theo từng shipper & B & R3, AS-04, AS-05 \\
 \bottomrule
 \end{longtable}}

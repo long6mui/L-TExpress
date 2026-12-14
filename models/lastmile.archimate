@@ -251,7 +251,7 @@
     <element xsi:type="archimate:Constraint" name="CON-01 Sức chứa ca = số shipper trong ca × 30 điểm dừng" id="id-CON-01">
       <property key="code" value="CON-01"/>
     </element>
-    <element xsi:type="archimate:Constraint" name="CON-02 Ngân sách giao lại ≤ 36.000đ/đơn" id="id-CON-02">
+    <element xsi:type="archimate:Constraint" name="CON-02 Ngân sách giao lại ≤ 20.000đ/đơn" id="id-CON-02">
       <property key="code" value="CON-02"/>
     </element>
     <element xsi:type="archimate:Requirement" name="R1 Không vượt sức chứa ca" id="id-R1">

@@ -11,7 +11,7 @@ Thời lượng ước tính từ số âm tiết trong Notes, nói khoảng 160
 | 1 | Mở đầu | Long | L | 0:19 | Giao thất bại ăn mất chỗ của ca, nên hai bài toán phải giải chung. |
 | 2 | Mở đầu | Long | L | 0:11 | Sáu phần, mỗi phần ứng với một mục barem. |
 | 3 | ① Đặt vấn đề | Long | K | 0:26 | Ba chỗ đau: không biết ca đầy, giao lại không trần, đơn chờ không ai lo. |
-| 4 | ① | Long | K | 0:24 | A là sức chứa ca, B là trần 36.000đ cho giao lại. |
+| 4 | ① | Long | K | 0:24 | A là sức chứa ca, B là trần 20.000đ cho giao lại. |
 | **5** | ① | Long | K | 0:31 | Phần thiếu chỗ của A chính là 1.500 lượt giao lại của B. |
 | **6** | ① | Long | K | 0:25 | Va chạm dồn vào ca Tối: 128% sức chứa. |
 | 7 | ① | Long | K | 0:25 | Bốn điều: không quá sức, trong hạn mức tiền, có bằng chứng, đơn chờ có người lo. |
@@ -71,7 +71,7 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 **Đọc màu.** Xanh dương là biến thể A, cam là B, xám là lõi chung (CORE), đỏ là chỗ A gặp B. Ô cam ở slide 13 là trạng thái đơn đang chờ. Ô xanh nhạt "Nói đơn giản" giải thích thuật ngữ ngay tại chỗ (slide 4, 9, 11, 15, 16, 20).
 
-**Slide 3–4, bối cảnh và đề bài.** 6.000 đơn/ngày thường (GD-01), 110 shipper ngày thường và 140 cao điểm (GD-05), ca Sáng 8–12, Chiều 13–17, Tối 18–21 (GD-03), 12% thất bại lần đầu (GD-06), 18.000đ một lần đi giao (GD-09), trần 36.000đ (GD-10, CON-02). "Giao lại tới 3 lần" là hiện trạng (`assumptions.md` mục 1, GD-08).
+**Slide 3–4, bối cảnh và đề bài.** 6.000 đơn/ngày thường (GD-01), 110 shipper ngày thường và 140 cao điểm (GD-05), ca Sáng 8–12, Chiều 13–17, Tối 18–21 (GD-03), 12% thất bại lần đầu (GD-06), 10.000đ một lần đi giao (GD-09), trần 20.000đ (GD-10, CON-02). "Giao lại tới 3 lần" là hiện trạng (`assumptions.md` mục 1, GD-08).
 
 **Slide 5, số 1.500 (AST-01).**
 - 8.400 đơn cao điểm = 6.000 × 1,4 (GD-02). Sức chứa = 140 × 2 ca × 30 điểm dừng (GD-04) = 8.400 chỗ.
@@ -85,7 +85,7 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 **Slide 9–10, thuật toán 1.** Giả mã chép logic của `prototype/domain/capacityLedger.js`: đầy thì chờ; đơn mới chỉ được dùng tới `sức chứa − chỗ giữ`; chỗ giữ = phần nguyên của sức chứa × tỷ lệ, chỉ ở ca Tối (tỷ lệ mặc định 0,25). Ca Tối demo có 4 chỗ nên giữ 1. Năm bước ở slide 10 là kịch bản S5; dòng "nếu không giữ chỗ" là S4c (Bảng 8.2).
 
-**Slide 11–12, thuật toán 2.** Logic của `prototype/domain/retryPolicy.js` và bước T-03.1. Lần đi giao đầu không tính vào ngân sách; mỗi lần giao lại trừ 18.000đ, nên trần 36.000đ = 2 lần giao lại. Slide 12 là kịch bản S3: chi phí 0 → 18.000 → 36.000đ, lần 3 sang chờ quản lý hạn 22:00 (18:00 + 4 giờ, GD-19), quản lý từ chối thì hoàn; SMS tắt ở lần 2 thì tin nằm trong outbox và được phát lại không trùng (ADR-003).
+**Slide 11–12, thuật toán 2.** Logic của `prototype/domain/retryPolicy.js` và bước T-03.1. Lần đi giao đầu không tính vào ngân sách; mỗi lần giao lại trừ 10.000đ, nên trần 20.000đ = 2 lần giao lại. Slide 12 là kịch bản S3: chi phí 0 → 10.000 → 20.000đ, lần 3 sang chờ quản lý hạn 22:00 (18:00 + 4 giờ, GD-19), quản lý từ chối thì hoàn; SMS tắt ở lần 2 thì tin nằm trong outbox và được phát lại không trùng (ADR-003).
 
 **Slide 13, thuật toán 3.** Rút gọn 10 trạng thái, 18 chuyển ở Bảng 6.1 thành 9 ô bằng lời thường. Ba đồng hồ: 24 giờ chờ khách rồi CSKH (GD-12), thêm 24 giờ không liên lạc được thì hoàn, 4 giờ chờ quản lý (GD-19), và hết ca: chưa nhận hàng thì về chờ xếp lại (chuyển #16), đang giao mà chưa báo kết quả thì Điều phối nhận đơn, hạn đầu ca kế, để gọi shipper đối soát (chuyển #17). Nếu bị hỏi vì sao #17 không tự đánh thất bại: kiện có thể đã giao mà shipper quên ghi; tự đánh thất bại sẽ trừ ngân sách và gửi tin hẹn lại sai. Điều phối đối soát xong (AS-14): hàng chưa tới khách và đã về kho thì chuyển #18, hủy lượt, hoàn chi phí, đơn về Chờ xếp ca, khách không mất lượt vì lỗi của L&T. Nếu bị hỏi tên trạng thái gốc: Chờ xếp ca = `PENDING_REASSIGN`, Chờ khách hẹn = `AWAITING_RESCHEDULE`, Chờ quản lý = `AWAITING_DECISION`, Chờ hoàn = `RETURN_REQUESTED`.
 
@@ -102,13 +102,13 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 **Slide 27, bốn số kiểm thử.** 103/103 là kết quả `node --test`. 131 bước, 8 kịch bản là S1–S6 trong `public/scenarios.js`, cùng file mà nút "Kịch bản mẫu" chạy. 1,3 giây (1.329 ms) do `test/bench.test.js` đo ở quy mô 8.400 đơn, ghi ở `bench/nfr-a2.json` (Bảng 8.3); phải nói đây là **cận dưới**, vì prototype giữ dữ liệu trong bộ nhớ. Số đo dao động theo tải của máy (từng đo được 439 ms), nhưng luôn cách ngưỡng 5 phút hơn 200 lần. 0 lần vượt là điều mọi test đều kiểm (2.000 dãy lệnh ngẫu nhiên giữ `reserved ≤ capacity`).
 
-**Slide 28, đổi giả định.** Biểu đồ là Bảng 9.1 (`assumptions.md` mục 3b): cao điểm, ca Tối mất 20% người còn 1.440 chỗ; nhu cầu 1.260 đơn mới + 480 đơn hẹn lại (70% của 685 lượt giao lại ở kiến trúc đích) = 1.740, nên **luôn có 300 đơn phải chờ**. Giữ chỗ 0: 300 đơn hẹn lại chờ; 0,25 (giữ 360 chỗ): 180 đơn mới + 120 đơn hẹn lại; 0,33 = 480 / 1.440: 300 đơn mới. Đơn hẹn lại bị đẩy sang ca ngày thì thất bại khoảng 50% thay vì 20%: 300 × 0,3 = 90 lần thất bại thêm ≈ 1,6 triệu đ/ngày. Chọn 0,25 vì tỷ lệ khách chọn Tối (GD-22) chưa đo; đổi được qua AS-11 sau thí điểm. Bảng năm dòng bên phải là `assumptions.md` mục 4.
+**Slide 28, đổi giả định.** Biểu đồ là Bảng 9.1 (`assumptions.md` mục 3b): cao điểm, ca Tối mất 20% người còn 1.440 chỗ; nhu cầu 1.260 đơn mới + 480 đơn hẹn lại (70% của 685 lượt giao lại ở kiến trúc đích) = 1.740, nên **luôn có 300 đơn phải chờ**. Giữ chỗ 0: 300 đơn hẹn lại chờ; 0,25 (giữ 360 chỗ): 180 đơn mới + 120 đơn hẹn lại; 0,33 = 480 / 1.440: 300 đơn mới. Đơn hẹn lại bị đẩy sang ca ngày thì thất bại khoảng 50% thay vì 20%: 300 × 0,3 = 90 lần thất bại thêm ≈ 0,9 triệu đ/ngày. Chọn 0,25 vì tỷ lệ khách chọn Tối (GD-22) chưa đo; đổi được qua AS-11 sau thí điểm. Bảng năm dòng bên phải là `assumptions.md` mục 4.
 
 **Slide 29–31.** Bốn bước và điều kiện nghiệm thu là Bảng 10.2; ngưỡng 40% khách dùng link lấy từ điều kiện xem lại của ADR-002. Tám rủi ro và mức xác suất/tác động là Bảng 10.3. Kết luận, hạn chế, hướng phát triển là Chương 11.
 
 ### 1.3. Khi thầy đổi một giả định
 
-Mở slide 28, chỉ vào bảng bên phải rồi trả lời theo khung: **giả định nào đổi → con số nào trong mô hình đổi (`assumptions.md` mục 4) → hệ thống phản ứng thế nào → có phải sửa code không**. Câu trả lời mặc định cho câu cuối là "không": số shipper, ngân sách, tỷ lệ giữ chỗ, các hạn 24 giờ và 4 giờ đều là tham số đổi qua AS-11 (NFR-B4). Nếu có máy, chứng minh ngay bằng kịch bản S4a (bớt shipper), S4b (ngân sách 18.000đ) hoặc S4c (bỏ chỗ giữ) trong "Kịch bản mẫu". Nếu giả định bị đổi không có trong bảng, tính lại theo công thức ở `assumptions.md` mục 3 trước khi trả lời con số.
+Mở slide 28, chỉ vào bảng bên phải rồi trả lời theo khung: **giả định nào đổi → con số nào trong mô hình đổi (`assumptions.md` mục 4) → hệ thống phản ứng thế nào → có phải sửa code không**. Câu trả lời mặc định cho câu cuối là "không": số shipper, ngân sách, tỷ lệ giữ chỗ, các hạn 24 giờ và 4 giờ đều là tham số đổi qua AS-11 (NFR-B4). Nếu có máy, chứng minh ngay bằng kịch bản S4a (bớt shipper), S4b (ngân sách 10.000đ) hoặc S4c (bỏ chỗ giữ) trong "Kịch bản mẫu". Nếu giả định bị đổi không có trong bảng, tính lại theo công thức ở `assumptions.md` mục 3 trước khi trả lời con số.
 
 ## 2. Mười chín câu phản biện
 
@@ -129,10 +129,10 @@ Mục 3.5 đã tính: ngày cao điểm thiếu thêm khoảng 77 chỗ ở ca T
 Không. Tiêu chí, trọng số và quy tắc hòa (chênh dưới 0,3 thì quyết theo TC-1) được khóa ở Chương 4 trước khi chấm, và điểm sinh từ `tools/score-adr.mjs`. Bảng 7.3 cho thấy ADR-002 nằm trong vùng hòa ở 6/10 trường hợp đổi trọng số. Nhóm nói thẳng đây là quyết định yếu nhất, nên roadmap đặt thí điểm ADR-002 trước khi mở rộng (Mục 10.2), kèm điều kiện quay về PA2: dưới khoảng 40% khách dùng liên kết hẹn.
 
 **Q5. Khác biệt TC-1 giữa PA2 và PA3 của ADR-002 có thật không?**
-Có, Bảng 7.2: cùng ngân sách 2 lần, PA3 trả lại 172 điểm dừng/ngày cho sổ sức chứa, tiết kiệm 3,1 triệu đ và giảm 120 đơn hoàn. Hai phương án chỉ khác ở chỗ ai chọn thời điểm giao lại.
+Có, Bảng 7.2: cùng ngân sách 2 lần, PA3 trả lại 172 điểm dừng/ngày cho sổ sức chứa, tiết kiệm 1,7 triệu đ và giảm 120 đơn hoàn. Hai phương án chỉ khác ở chỗ ai chọn thời điểm giao lại.
 
 **Q6. Sao giới hạn bằng ngân sách mà không giới hạn số lần giao?**
-Đề VI-B cho trần chi phí 36.000đ/đơn (CON-02), không cho trần số lần. Ngân sách tự điều chỉnh khi chi phí một lần giao đổi (GD-09) và cho phép ngoại lệ có kiểm soát (S4b: ngoại lệ chỉ duyệt được một lần, `ERR_EXCEPTION_USED`). PA1 "tối đa 2 lần" của ADR-002 được chấm và thua 0,90 điểm (Bảng 7.1).
+Đề VI-B cho trần chi phí 20.000đ/đơn (CON-02), không cho trần số lần. Ngân sách tự điều chỉnh khi chi phí một lần giao đổi (GD-09) và cho phép ngoại lệ có kiểm soát (S4b: ngoại lệ chỉ duyệt được một lần, `ERR_EXCEPTION_USED`). PA1 "tối đa 2 lần" của ADR-002 được chấm và thua 0,90 điểm (Bảng 7.1).
 
 **Q7. Khóa dòng DO-LEDGER đầu ca có thành nút cổ chai không?**
 Có thể, nên nó là RK-08. Ước tính 8.400 lệnh × 5 ms ≈ 42 giây, trong ngưỡng 5 phút của NFR-A2 (Mục 7.1). Điều kiện xem xét lại: gán lô vượt 3 phút hoặc quy mô vượt khoảng 30.000 đơn/ngày, khi đó chia sổ theo cụm quận.
@@ -168,11 +168,11 @@ Demo 12 đơn để thầy **thấy luồng**; quy mô được kiểm riêng b�
 
 ### Về chi phí và chống gian lận
 
-**Q17. Ngân sách 36.000đ ai trả: shop, khách hay L&T?**
-GD-25, làm như các hãng giao nhận lớn trong nước: cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại. 18.000đ/lần là chi phí của chính L&T (lương ca, xăng xe phân bổ cho một điểm dừng), nên 36.000đ là **trần chi phí nội bộ**, không thu thêm của khách hay shop. Đơn phải hoàn thì shop trả phí hoàn. Lần giao thứ ba (ngoại lệ, T-03.4) chỉ có khi shop yêu cầu và quản lý duyệt, phí lần đó tính cho shop. Vì vậy ngân sách là cách L&T tự giới hạn chi phí của mình, không phải phí phạt khách (Bảng 3.1 dòng GD-25 và đoạn "Ai trả chi phí giao lại" ngay sau Bảng 3.2, Mục 3.3).
+**Q17. Ngân sách 20.000đ ai trả: shop, khách hay L&T?**
+GD-25, làm như các hãng giao nhận lớn trong nước: cước shop trả đã gồm lần giao đầu và tối đa 2 lần giao lại. 10.000đ/lần là chi phí của chính L&T (lương ca, kho, điều phối phân bổ cho một điểm dừng; xe và xăng shipper tự lo), nên 20.000đ là **trần chi phí nội bộ**, không thu thêm của khách hay shop. Đơn phải hoàn thì shop trả phí hoàn. Lần giao thứ ba (ngoại lệ, T-03.4) chỉ có khi shop yêu cầu và quản lý duyệt, phí lần đó tính cho shop. Vì vậy ngân sách là cách L&T tự giới hạn chi phí của mình, không phải phí phạt khách (Bảng 3.1 dòng GD-25 và đoạn "Ai trả chi phí giao lại" ngay sau Bảng 3.2, Mục 3.3).
 
 **Q18. Shipper cố tình treo đơn hoặc báo thất bại để được trả thêm thì sao?**
-Không có tiền để kiếm: shipper nhận lương ca và thưởng theo đơn giao **thành công**, giao lại không có tiền công riêng (GD-25). Rủi ro thật là báo thất bại "cho xong". Mỗi lần như vậy đốt 18.000đ ngân sách (B) và chiếm một điểm dừng ở ca sau (A), nên chống gian lận cũng thuộc vòng A×B. Ba lớp chặn (Mục 9.3): (1) AS-04 chỉ nhận từ đúng shipper của lần giao (`ERR_NOT_ATTEMPT_OWNER`), cần vị trí cách địa chỉ ≤ 300 m, và với khách vắng hay sai địa chỉ phải có cuộc gọi qua tổng đài ẩn số; thiếu là `ERR_EVIDENCE_REQUIRED` (GD-26). (2) Khách được khiếu nại "tôi có ở nhà" một lần; đơn được bù một lượt vào ngân sách. (3) KPI theo từng shipper: số thất bại, số bị khiếu nại, số đơn hết ca chưa báo, số POD bằng ảnh. Treo đơn tới hết ca thì #17 giao đơn cho điều phối đối soát; hàng chưa tới khách thì #18 hủy lượt và hoàn chi phí. Demo: kịch bản S6.
+Không có tiền để kiếm: shipper nhận lương ca và thưởng theo đơn giao **thành công**, giao lại không có tiền công riêng (GD-25). Rủi ro thật là báo thất bại "cho xong". Mỗi lần như vậy đốt 10.000đ ngân sách (B) và chiếm một điểm dừng ở ca sau (A), nên chống gian lận cũng thuộc vòng A×B. Ba lớp chặn (Mục 9.3): (1) AS-04 chỉ nhận từ đúng shipper của lần giao (`ERR_NOT_ATTEMPT_OWNER`), cần vị trí cách địa chỉ ≤ 300 m, và với khách vắng hay sai địa chỉ phải có cuộc gọi qua tổng đài ẩn số; thiếu là `ERR_EVIDENCE_REQUIRED` (GD-26). (2) Khách được khiếu nại "tôi có ở nhà" một lần; đơn được bù một lượt vào ngân sách. (3) KPI theo từng shipper: số thất bại, số bị khiếu nại, số đơn hết ca chưa báo, số POD bằng ảnh. Treo đơn tới hết ca thì #17 giao đơn cho điều phối đối soát; hàng chưa tới khách thì #18 hủy lượt và hoàn chi phí. Demo: kịch bản S6.
 
 **Q19. OTP có thật không? Shipper tự điền được không?**
 Khi shipper nhận hàng (#3, T-02.1), hệ thống sinh OTP 4 số, chỉ lưu dạng băm trên lần giao, và AC-06 nhắn riêng cho khách. Đây là tin thứ hai của đơn; tin thứ nhất báo khung ca. API che mã với mọi vai trò khác khách. Shipper hỏi khách đọc mã rồi nhập; sai 5 lần thì khóa mã của lần giao đó (`ERR_OTP_INVALID`). Đơn đổi bắt buộc OTP. Đơn thường có thể ghi bằng ảnh kiện tại cửa, nhưng bị gắn cờ hậu kiểm và tính vào KPI của shipper. Nhật ký chỉ lưu phương thức POD, không lưu mã (ADR-004). Demo: S1, nhập sai OTP bị chặn hai lần.

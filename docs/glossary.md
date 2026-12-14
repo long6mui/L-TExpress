@@ -55,7 +55,7 @@ Ký hiệu **CORE** được dùng thay cho "C" để không nhầm với biến
 | PRI-01 | Principle | Ràng buộc được kiểm tại một điểm duy nhất, không ở từng màn hình | CORE |
 | PRI-02 | Principle | Chính sách vận hành là cấu hình, không phải code | B |
 | CON-01 | Constraint | Sức chứa ca = số shipper trong ca × 30 điểm dừng | A |
-| CON-02 | Constraint | Ngân sách giao lại ≤ 36.000đ/đơn | B |
+| CON-02 | Constraint | Ngân sách giao lại ≤ 20.000đ/đơn | B |
 | R1 | Requirement | Không vượt sức chứa ca | A |
 | R2 | Requirement | Giao lại chỉ khi còn ngân sách | B |
 | R3 | Requirement | Kết thúc đơn phải có bằng chứng | CORE |
@@ -434,8 +434,8 @@ Khi phân lại, AS-01 gán lô xét đơn theo thứ tự ưu tiên của ADR-0
 | ADR-004 | Lưu trạng thái đơn kèm nhật ký sự kiện | CORE |
 | S1 | Giao thành công có POD; sau đó tạo đơn đổi, giao đơn đổi có thu hồi và nhập kho kiện cũ | CORE |
 | S2 | Ca đầy: đơn mới vào hàng chờ phân lại; gán lại vào ca đầy bị `ERR_CAPACITY_FULL`; gán vào ca còn chỗ thành công | A |
-| S3 | Khách vắng ở lần đi giao 1, 2 và 3 (lần đầu + 2 lần giao lại). Sau lần thứ 3, `retrySpent = 36.000đ`, cạn ngân sách → `AWAITING_DECISION` → quản lý không duyệt → hoàn kho có biên nhận | B, A×B |
-| S4 | Thử thay đổi giả định: giảm sức chứa 20%, hạ ngân sách còn 18.000đ, hoặc đổi `eveningRetryReserveRatio` (0 so với 0,25), rồi chạy lại S2, S3, S5 và so sánh KPI | A, B, A×B |
+| S3 | Khách vắng ở lần đi giao 1, 2 và 3 (lần đầu + 2 lần giao lại). Sau lần thứ 3, `retrySpent = 20.000đ`, cạn ngân sách → `AWAITING_DECISION` → quản lý không duyệt → hoàn kho có biên nhận | B, A×B |
+| S4 | Thử thay đổi giả định: giảm sức chứa 20%, hạ ngân sách còn 10.000đ, hoặc đổi `eveningRetryReserveRatio` (0 so với 0,25), rồi chạy lại S2, S3, S5 và so sánh KPI | A, B, A×B |
 | S5 | Va chạm ca Tối: khách vắng giờ hành chính → mở trang hẹn lại chỉ thấy ca còn chỗ → chọn Tối nhưng chỗ vừa hết (tranh chấp) → `QUEUED`, đơn vào `PENDING_REASSIGN` với `preferredSlot = TOI` → điều phối gán vào ca Tối kế tiếp nhờ phần dự phòng | A×B |
 | S6 | Chống gian lận và đối soát: báo thất bại thiếu bằng chứng bị chặn; khách khiếu nại "có ở nhà" được bù lượt; đơn hết ca chưa báo kết quả được điều phối đối soát, hàng về kho (#18) không mất lượt; đơn sai địa chỉ do CSKH sửa rồi đặt ca hộ | B, A×B |
 | PL-0 | Baseline: điều phối bằng Excel và Zalo | – |
