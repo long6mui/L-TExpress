@@ -46,7 +46,7 @@ S6 & R2--R4 & Báo vắng thiếu vị trí, ở xa hơn 300\,m hay chưa gọi 
 \end{tabularx}
 \end{table}
 
-Ngoài kịch bản, bộ kiểm thử có \textbf{90 phép thử trong 17 nhóm}, chạy bằng \code{node --test} và đạt 90/90; 15 phép thử trong số đó kiểm công cụ demo nhiều thiết bị (luồng đồng bộ laptop--điện thoại, mã QR), không chạm vào 14 dịch vụ. Những phép thử đáng chú ý nhất là những phép thử nhắm vào chỗ kiến trúc dễ vỡ: hai điều phối viên gán đồng thời vào chỗ cuối cùng (đúng một lệnh thắng, cả ở lớp miền lẫn qua HTTP với 6 lệnh song song); 2.000 dãy lệnh ngẫu nhiên giữ bất biến \code{reserved} \(\le\) \code{capacity}; mọi chuyển trạng thái sinh đúng một sự kiện và lệnh bị từ chối sinh 0 sự kiện (NFR-T1); shipper chỉ thấy số điện thoại của đơn mình đang giao, OTP và token liên kết chỉ khách thấy (NFR-S1); và đối chiếu tự động 10 trạng thái, 18 chuyển, 14 mã lỗi, 14 dịch vụ với glossary.
+Ngoài kịch bản, bộ kiểm thử có \textbf{103 phép thử trong 22 nhóm}, chạy bằng \code{node --test} và đạt 103/103; 15 phép thử trong số đó kiểm công cụ demo nhiều thiết bị (luồng đồng bộ laptop--điện thoại, mã QR), không chạm vào 14 dịch vụ. Những phép thử đáng chú ý nhất là những phép thử nhắm vào chỗ kiến trúc dễ vỡ: hai điều phối viên gán đồng thời vào chỗ cuối cùng (đúng một lệnh thắng, cả ở lớp miền lẫn qua HTTP với 6 lệnh song song); 2.000 dãy lệnh ngẫu nhiên giữ bất biến \code{reserved} \(\le\) \code{capacity}; mọi chuyển trạng thái sinh đúng một sự kiện và lệnh bị từ chối sinh 0 sự kiện (NFR-T1); shipper chỉ thấy số điện thoại của đơn mình đang cầm hàng, OTP và token liên kết chỉ khách thấy (NFR-S1); và đối chiếu tự động 10 trạng thái, 18 chuyển, 14 mã lỗi, 14 dịch vụ với glossary.
 
 Ba màn hình dưới đây được chụp tự động từ chính các bước kịch bản (\code{tools/shoot-demo.mjs}), công tắc ``Chi tiết kỹ thuật'' tắt để giữ đúng góc nhìn của người dùng nghiệp vụ.
 
@@ -104,7 +104,7 @@ Bảng~\ref{tab:truyvet} đọc hai chiều: trái sang phải là ``mục tiêu
 Goal & GOAL-01 & GOAL-02 & GOAL-03 & GOAL-01, GOAL-03 \\
 FR & FR-03, FR-07, FR-13 & FR-07, FR-08, FR-11 & FR-05, FR-09, FR-14 & FR-03, FR-10, FR-15 \\
 NFR & NFR-A1, NFR-A2 & NFR-B1, NFR-B4 & NFR-T1, NFR-S1 & NFR-A3, NFR-AB1 \\
-BPMN & T-01.2, G-01.1 & T-03.1, G-03.1, T-03.4 & T-01.6, T-02.4, T-03.6 & T-01.4, T-02.7, T-03.3 \\
+BPMN & T-01.2, G-01.1 & T-03.1, G-03.1, T-03.4 & T-01.6, T-02.2, T-02.4, T-03.6 & T-01.4, T-02.7, T-03.3 \\
 App & AC-02, AS-01, AS-12 & AC-05, AS-04, AS-06 & AC-01, AS-03, AS-08 & AC-07, AS-05, AS-10, AS-14 \\
 ADR & ADR-001 & ADR-002 & ADR-004 & ADR-001, ADR-002, ADR-003 \\
 Kiểm & S2, S4a, S4c, S5 & S3, S4b, S6 & S1, S6 & S2, S3, S5, S6 \\

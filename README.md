@@ -39,10 +39,10 @@ Bản demo chạy trên gói miễn phí của Render. Dịch vụ ngủ sau kho
 |---|---|---|
 | Báo cáo | [`report/main.pdf`](report/main.pdf) | 35 trang phần chính, phụ lục A–E; nguồn LaTeX trong `report/` |
 | Slide bảo vệ | [`slides/Slide-bao-ve.pptx`](slides/Slide-bao-ve.pptx) | 32 slide 16:9, 6 phần theo barem, bài nói trong Notes; ảnh xem nhanh trong `slides/png/` |
-| Mô hình ArchiMate | [`models/lastmile.archimate`](models/lastmile.archimate) | Mở bằng Archi: 6 view Motivation, Business, Application, Technology, lộ trình |
+| Mô hình ArchiMate | [`models/lastmile.archimate`](models/lastmile.archimate) | Mở bằng Archi: 7 view Motivation, Business, Application, Technology, lộ trình, truy vết xuyên tầng |
 | Quy trình BPMN | [`models/bpmn/`](models/bpmn) | 3 quy trình, mở bằng Camunda Modeler |
 | Quyết định kiến trúc | [`adr/`](adr) | ADR-001..004 theo mẫu MADR, mỗi ADR có 3 phương án và bảng điểm |
-| Prototype | [`prototype/`](prototype) | Mock REST API Node.js thuần, giao diện theo 6 vai trò, 90 phép thử |
+| Prototype | [`prototype/`](prototype) | Mock REST API Node.js thuần, giao diện theo 6 vai trò, 103 phép thử |
 | Hồ sơ phân tích | [`docs/`](docs) | Từ điển kiến trúc, giả định, yêu cầu, ma trận truy vết, kịch bản bảo vệ |
 
 ![Slide mở đầu](slides/png/slide-01.png)
@@ -70,20 +70,20 @@ Node.js ≥ 18, không cần `npm install` (không có thư viện ngoài).
 ```
 cd prototype
 node server.js               # mở http://localhost:3000 (đổi cổng: PORT=3001), nghe trên mọi card mạng
-node --test                  # 90 test: domain, API trên cổng ngẫu nhiên, benchmark NFR-A2, đồng bộ nhiều thiết bị, mã QR
+node --test                  # 103 test: domain, API trên cổng ngẫu nhiên, benchmark NFR-A2, đồng bộ nhiều thiết bị, mã QR
 ```
 
 - Giao diện mở vào tab Điều phối, có 6 tab vai trò: Điều phối, Shipper, Khách nhận, CSKH, Thủ kho, Quản lý. Mỗi tab có badge đếm việc cần xử lý. Sau thao tác làm đơn chuyển sang vai trò khác, toast có nút chuyển nhanh tới màn hình đó.
 - Nút "▶ Kịch bản mẫu" mở ngăn kéo bên phải để chạy S1–S6 từng bước hoặc tự động. Mỗi bước là một lời gọi API thật kèm kết quả mong đợi, lấy từ `public/scenarios.js`, cùng file mà `test/api.test.js` dùng. Màn hình bên trái tự chuyển sang tab của bước đó và làm nổi bật đơn hoặc ca vừa đổi.
 - Mặc định giao diện chỉ dùng tiếng Việt nghiệp vụ. Công tắc "Chi tiết kỹ thuật" hiện thêm mã AS-xx, mã chuyển trạng thái #1..#18, endpoint và JSON phản hồi; dùng khi bảo vệ.
-- Đồng hồ giả lập bắt đầu 07:00 ngày 15/12/2026. Nút "+1 giờ" và "Sang ca kế tiếp" tua đồng hồ; bộ hẹn giờ R4 (#11, #12, #14) và hết ca (#16: đơn chưa nhận hàng về hàng chờ phân lại) chạy khi đến hạn. App Shipper có nút "Bắt đầu ca ngay" khi ca đang chọn chưa tới giờ. Công tắc "Cổng SMS" giả lập nhà cung cấp tin nhắn mất kết nối để xem outbox (ADR-003). "Đặt lại dữ liệu" quay về `data/seed.json`.
+- Đồng hồ giả lập bắt đầu 07:00 ngày 15/12/2026. Nút "+1 giờ" và "Sang ca kế tiếp" tua đồng hồ; bộ hẹn giờ R4 (#11, #12, #14) và hết ca (#16: đơn chưa nhận hàng về hàng chờ phân lại; #17: đơn đang giao chuyển cho điều phối đối soát) chạy khi đến hạn. App Shipper có nút "Bắt đầu ca ngay" khi ca đang chọn chưa tới giờ. Công tắc "Cổng SMS" giả lập nhà cung cấp tin nhắn mất kết nối để xem outbox (ADR-003). "Đặt lại dữ liệu" quay về `data/seed.json`.
 - Dữ liệu demo thu nhỏ: 1 điểm dừng/shipper nên ca Sáng/Chiều chứa 5 đơn, ca Tối 4 đơn (1 chỗ dự phòng). Benchmark dùng quy mô thật: 8.400 đơn, 30 điểm dừng/shipper; kết quả ghi ở `prototype/bench/nfr-a2.json`.
 
 | Thư mục | Nội dung |
 |---|---|
 | `domain/` | `orderStateMachine.js` (AC-01, 18 chuyển trạng thái), `capacityLedger.js` (AC-02, ADR-001), `retryPolicy.js` (AC-05, ADR-002), `routePlanner.js` (AC-03), `notificationGateway.js` (AC-06, outbox ADR-003), `kpi.js` (AC-07), `errors.js`, `time.js` |
 | `config/policy.json`, `data/seed.json` | DO-POLICY mặc định; 6 ca, 12 đơn DH-001..DH-012 |
-| `server.js` | `node:http`, một endpoint cho mỗi AS-01..AS-13, cộng 7 endpoint công cụ demo (gồm luồng đồng bộ `/api/stream` và `/api/demo/hosts`) |
+| `server.js` | `node:http`, một endpoint cho mỗi AS-01..AS-14, cộng 7 endpoint công cụ demo (gồm luồng đồng bộ `/api/stream` và `/api/demo/hosts`) |
 | `public/` | Giao diện vận hành theo vai trò (gửi header `X-Role`), ngăn kéo kịch bản và `scenarios.js`; `qr.js` (sinh mã QR offline), `manifest.json` và icon cho giao diện điện thoại |
 | `test/`, `testkit/` | `domain.test.js`, `api.test.js`, `bench.test.js`, `realtime.test.js`; dụng cụ test dùng chung |
 
@@ -185,4 +185,4 @@ node tools/check-consistency.mjs
 
 ## Ghi chú
 
-L&T Express, số liệu vận hành và các nhân vật trong hồ sơ đều là giả định phục vụ bài tập; giả định được liệt kê ở `docs/assumptions.md` (GD-01..GD-24).
+L&T Express, số liệu vận hành và các nhân vật trong hồ sơ đều là giả định phục vụ bài tập; giả định được liệt kê ở `docs/assumptions.md` (GD-01..GD-26).

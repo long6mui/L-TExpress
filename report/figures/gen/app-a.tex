@@ -82,8 +82,14 @@ Quan hệ trên view Motivation:
 \item Driver \emph{association} Assessment;
 \item Assessment và DRV-03 \emph{influence} Goal;
 \item Outcome \emph{realize} Goal;
-\item Requirement \emph{realize} Outcome (R1 → OUT-02, R2 → OUT-01) hoặc Goal (R3, R4 → GOAL-03);
+\item Requirement \emph{realize} Outcome (R1 → OUT-02, R2 → OUT-01) hoặc Goal (R3 → GOAL-03; R4 → GOAL-01 và GOAL-03, vì đơn tràn có chủ và hạn vừa giữ ca không vượt tải vừa giữ đơn không rơi);
 \item Principle và Constraint \emph{influence} Requirement.
+\end{itemize}
+View V7 (Truy vết xuyên tầng) nối Motivation, Business và Application trên cùng một hình:
+
+\begin{itemize}
+\item quy trình \emph{realize} yêu cầu theo hàng BPMN của bảng truy vết (\texttt{traceability.md}, Bảng 8.4 báo cáo): BP-01 → R1, R3, R4; BP-02 → R3, R4; BP-03 → R2, R3, R4;
+\item Application Service \emph{serve} quy trình có task dùng dịch vụ đó (cột AS ở mục 2.5). AS-09, AS-10, AS-11 không gắn với task nào (tra cứu, KPI, cấu hình) nên không có trên V7.
 \end{itemize}
 \section*{2. Business layer}
 \subsection*{2.1 Actor và Role}
@@ -160,7 +166,7 @@ G-03.5 & BP-03 & Exclusive gateway & Cần xác minh địa chỉ? & – \\
 T-03.2 & BP-03 & Send task & Gửi liên kết hẹn lại cho khách & (AC-06) \\
 E-03.1 & BP-03 & Event-based gateway + timer 24h & Chờ khách hẹn lại & AS-05 \\
 T-03.3 & BP-03 & User task & CSKH gọi khách & – \\
-G-03.4 & BP-03 & Exclusive gateway & Liên hệ được khách? & – \\
+G-03.4 & BP-03 & Exclusive gateway & Khách nhận giao lại? & – \\
 T-03.7 & BP-03 & User task & CSKH cập nhật địa chỉ và đặt ca hộ & AS-05 \\
 T-03.4 & BP-03 & User task & Duyệt ngoại lệ ngân sách & AS-06 \\
 G-03.2 & BP-03 & Exclusive gateway & Duyệt ngoại lệ? & – \\
@@ -223,7 +229,7 @@ BPMN-03 & BP-03 (ACT-LT) & ACT-KH & SYS (AC-05, AC-06), ROLE-CSKH, ROLE-QL, ROLE
 \bottomrule
 \end{longtable}}
 {\small\setstretch{1.05}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.147\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.108\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.401\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.343\dimexpr\linewidth-8\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.165\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.108\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.393\dimexpr\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.334\dimexpr\linewidth-8\tabcolsep\relax}@{}}
 \toprule
 \textbf{Mã} & \textbf{Thuộc} & \textbf{Loại BPMN} & \textbf{Tên} \\
 \midrule
@@ -247,7 +253,7 @@ EV-02.5 & BP-02 & Timer boundary event (trên T-02.1) & Hết ca, chưa nhận h
 EV-02.6 & BP-02 & End event & Đơn về hàng chờ phân lại (BP-01) \\
 EV-02.7 & BP-02 & Timer boundary event không ngắt (trên T-02.6) & Hết ca, chưa báo kết quả \\
 EV-02.8 & BP-02 & End event & Shipper ghi kết quả (POD hoặc thất bại) \\
-EV-02.9 & BP-02 & End event & Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01) \\
+EV-02.9 & BP-02 & Terminate end event & Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01) \\
 M-02.1 & BP-02 & Exclusive gateway (gộp) & – \\
 EV-03.1 & BP-03 & Start event & Đơn giao thất bại (từ BP-02) \\
 EV-03.2 & BP-03 & Message intermediate catch event & Khách chọn ca \\
@@ -256,6 +262,9 @@ EV-03.4 & BP-03 & Timer boundary event (trên T-03.4) & Quá hạn 4h \\
 EV-03.5 & BP-03 & End event & Đã đặt ca hoặc vào hàng chờ (BP-01) \\
 EV-03.6 & BP-03 & End event & Đã hẹn lại qua CSKH (BP-01) \\
 EV-03.7 & BP-03 & End event & Đã hoàn về kho \\
+EV-03.8 & BP-03 & Timer boundary event (trên T-03.3) & Hết hạn, không liên hệ được \\
+EV-03.9 & BP-03 & Message boundary event (trên T-03.4) & Khách khiếu nại lần giao \\
+EV-03.10 & BP-03 & End event & Đã hẹn lại qua khiếu nại (BP-01) \\
 M-03.1 & BP-03 & Exclusive gateway (gộp) & – \\
 M-03.2 & BP-03 & Exclusive gateway (gộp) & – \\
 M-03.3 & BP-03 & Exclusive gateway (gộp) & – \\
@@ -265,11 +274,12 @@ Quy ước định tuyến: \textbf{mọi điểm rẽ nhánh có điều kiện
 
 \begin{itemize}
 \item T-02.1 (AS-02) sinh mã OTP cho lần giao; AC-06 gửi mã cho khách (luồng thông điệp tới ACT-KH). Khách đọc mã cho shipper ở T-02.2.
-\item T-02.6 là quãng shipper đang đi giao (đơn \texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY}). Hết ca mà chưa có kết quả thì timer biên \textbf{không ngắt} EV-02.7 chuyển đơn cho điều phối (\#17 mục 5.1); T-02.6 vẫn tiếp tục. Điều phối đối soát ở T-02.7 (AS-14): G-02.4 tách hàng còn trên xe chưa tới khách (\#18, tới EV-02.9) và trường hợp shipper đã có kết quả, chỉ chưa ghi (tới EV-02.8, shipper ghi POD hoặc thất bại như thường).
+\item T-02.6 là quãng shipper đang đi giao (đơn \texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY}). Hết ca mà chưa có kết quả thì timer biên \textbf{không ngắt} EV-02.7 chuyển đơn cho điều phối (\#17 mục 5.1); T-02.6 vẫn tiếp tục. Điều phối đối soát ở T-02.7 (AS-14): G-02.4 tách hàng còn trên xe chưa tới khách (\#18, tới EV-02.9) và trường hợp shipper đã có kết quả, chỉ chưa ghi (tới EV-02.8, shipper ghi POD hoặc thất bại như thường). EV-02.9 là \emph{terminate} end event: lần giao đã bị hủy nên nhánh T-02.6 còn mở (do EV-02.7 không ngắt) cũng kết thúc theo.
 \item Sau T-02.2 (Ghi POD), G-02.3 tách đơn có kiện thu hồi (đơn \texttt{EXCHANGE}) sang T-02.5. Cả hai end event EV-02.2 và EV-02.4 đều là trạng thái đã giao; EV-02.4 còn xác nhận kiện cũ đã về kho.
 \item Sau T-03.1, G-03.3 tách lý do \texttt{RC-REFUSED} (\#8 mục 5.1) đi thẳng tới M-03.2 rồi T-03.5. Các lý do khác sang G-03.1 xét ngân sách.
 \item Còn ngân sách thì G-03.5 tách theo chủ của đơn: lý do \texttt{RC-BAD-ADDRESS} (owner = care) qua M-03.3 tới thẳng T-03.3, không gửi liên kết tự hẹn; lý do còn lại (owner = customer) tới T-03.2. M-03.3 gộp nhánh này với nhánh khách quá 24h không phản hồi (EV-03.3).
-\item Sau T-03.3, G-03.4 tách khách liên hệ được (T-03.7: CSKH sửa địa chỉ nếu cần rồi đặt ca hộ, tới EV-03.6) và không liên hệ được, khách báo hủy hoặc địa chỉ ngoài vùng (tới M-03.2).
+\item Sau T-03.3, G-03.4 tách khách nhận giao lại (T-03.7: CSKH sửa địa chỉ nếu cần rồi đặt ca hộ, tới EV-03.6) và khách báo hủy hoặc địa chỉ ngoài vùng (tới M-03.2, \#12 do CSKH). Chưa liên hệ được thì CSKH gọi lại trong hạn; hết hạn (\texttt{deadline} của đơn: 48h kể từ lần thất bại) thì timer biên EV-03.8 ngắt T-03.3 và đơn tự hoàn (\#12 do system).
+\item T-03.4 có thêm message boundary event EV-03.9: khi hết ngân sách (\#7) mà đơn chưa khiếu nại lần nào, tin báo gửi khách kèm liên kết. Khách báo ``tôi có ở nhà'' và chọn ca trong cùng lệnh AS-05 (\#9 hoặc \#10), nên việc chờ quản lý duyệt dừng lại và đơn rời BP-03 ở EV-03.10.
 \item T-03.5 là service task ở làn hệ thống: hệ thống ghi yêu cầu hoàn (AS-07) sau một trong bốn quyết định: khách từ chối, CSKH chốt không giao được, quản lý không duyệt, quá hạn. Người ra quyết định là người gọi AS-07 và được ghi trong DO-EVENT; hệ thống chỉ là người gọi khi quyết định tự động (\#8, \#12 quá hạn, \#14 quá hạn).
 \end{itemize}
 \section*{3. Application layer}
@@ -310,10 +320,10 @@ DO-ORDER & Đơn giao & \texttt{Order} & id, \textbf{orderType} (\texttt{DELIVER
 DO-SHIFT & Ca giao & \texttt{Shift} & id, date, slot (SANG/CHIEU/TOI), courierCount \\
 DO-LEDGER & Sổ sức chứa ca & \texttt{CapacityLedger} & shiftId, capacity, reservedNew, reservedRetry, retryReserve \\
 DO-ROUTE & Tuyến & \texttt{Route} & id, district, shiftId, stops[] (orderId, seq) \\
-DO-ATTEMPT & Lần giao & \texttt{DeliveryAttempt} & orderId, no, courierId, shiftId, cost, result (\texttt{DELIVERED} | \texttt{FAILED} | \texttt{CANCELLED}), reasonCode, otpHash, evidence (lat, lng, distanceM, calledAt), disputed \\
+DO-ATTEMPT & Lần giao & \texttt{DeliveryAttempt} & orderId, no, courierId, shiftId, cost, result (\texttt{DELIVERED} | \texttt{FAILED} | \texttt{CANCELLED}), reasonCode, otpHash, otpResends, evidence (lat, lng, distanceM, calledAt), disputed \\
 DO-POD & Bằng chứng giao (POD) & \texttt{ProofOfDelivery} & orderId, method (\texttt{OTP} | \texttt{PHOTO}), photoRef, audit (ảnh chờ hậu kiểm), collectId (chỉ có ở đơn đổi), at; không lưu mã OTP \\
 DO-COLLECT & Kiện thu hồi & \texttt{CollectedParcel} & id, exchangeOrderId, originalOrderId, status (\texttt{COLLECTED} | \texttt{RECEIVED\_\allowbreak{}AT\_\allowbreak{}HUB}), receiptNo \\
-DO-BUDGET & Ngân sách giao lại & \texttt{RetryBudget} & orderId, limit (chốt lúc đánh giá \#6/\#7, không đổi theo chính sách về sau), spent, bonus (lượt cộng thêm do ngoại lệ hoặc khiếu nại), exceptionApprovedBy, disputed \\
+DO-BUDGET & Ngân sách giao lại & \texttt{RetryBudget} & orderId, limit (chốt lúc đánh giá \#6/\#7, không đổi theo chính sách về sau), spent, bonus (lượt cộng thêm do ngoại lệ hoặc khiếu nại), reservedCost (chi phí lượt giao lại chốt lúc mở quyền ở \#6, \#13 hoặc khi khiếu nại; AS-02 trừ đúng số này), exceptionApprovedBy, disputed \\
 DO-POLICY & Chính sách giao lại & \texttt{RetryPolicy} & costPerAttempt (≥ 1.000), retryBudget, rescheduleTimeoutH (1–72), decisionTimeoutH (1–24), rescheduleHorizonDays (1–7), \textbf{eveningRetryReserveRatio}, evidenceRadiusM, rules[] (reasonCode duy nhất, label, action, owner, callRequired) \\
 DO-EVENT & Sự kiện đơn & \texttt{OrderEvent} & seq, orderId, type, fromStatus, toStatus, actorRole, at, data \\
 DO-RECEIPT & Biên nhận kho & \texttt{HubReceipt} & receiptNo, kind (\texttt{RETURN} | \texttt{COLLECT}), refId, hubClerk, at \\
@@ -542,7 +552,7 @@ TC-5 & Khả năng truy vết và kiểm chứng (NFR-T1, kiểm thử được 
 \item Hai phương án chênh nhau dưới 0,3 điểm thì coi là hòa và quyết theo TC-1, rồi đến TC-3.
 \item Mỗi ADR báo cáo thêm \textbf{độ nhạy}: phương án thắng có còn thắng khi bất kỳ trọng số nào thay đổi ±10 điểm phần trăm hay không.
 \end{itemize}
-\section*{Bảng giả định GD-01 đến GD-24}
+\section*{Bảng giả định GD-01 đến GD-26}
 {\small\setstretch{1.05}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.085\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.147\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.335\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.071\dimexpr\linewidth-10\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.363\dimexpr\linewidth-10\tabcolsep\relax}@{}}
 \toprule

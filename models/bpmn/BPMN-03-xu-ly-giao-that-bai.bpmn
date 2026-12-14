@@ -28,12 +28,15 @@
         <bpmn:flowNodeRef>G-03.4</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>T-03.7</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EV-03.6</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-03.8</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-03.10</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_ROLE-QL" name="ROLE-QL Quản lý vận hành">
         <bpmn:flowNodeRef>T-03.4</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>G-03.2</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>M-03.2</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EV-03.4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EV-03.9</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_ROLE-KHO" name="ROLE-KHO Thủ kho hub">
         <bpmn:flowNodeRef>T-03.6</bpmn:flowNodeRef>
@@ -59,7 +62,7 @@
     </bpmn:exclusiveGateway>
     <bpmn:exclusiveGateway id="M-03.1">
       <bpmn:incoming>Flow_03_05</bpmn:incoming>
-      <bpmn:incoming>Flow_03_21</bpmn:incoming>
+      <bpmn:incoming>Flow_03_23</bpmn:incoming>
       <bpmn:outgoing>Flow_03_07</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:exclusiveGateway id="G-03.5" name="G-03.5 Cần xác minh địa chỉ?" default="Flow_03_09">
@@ -97,14 +100,14 @@
       <bpmn:incoming>Flow_03_13</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:serviceTask id="T-03.5" name="T-03.5 Yêu cầu hoàn hàng">
-      <bpmn:incoming>Flow_03_24</bpmn:incoming>
-      <bpmn:outgoing>Flow_03_25</bpmn:outgoing>
+      <bpmn:incoming>Flow_03_26</bpmn:incoming>
+      <bpmn:outgoing>Flow_03_27</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:userTask id="T-03.3" name="T-03.3 CSKH gọi khách">
       <bpmn:incoming>Flow_03_15</bpmn:incoming>
       <bpmn:outgoing>Flow_03_16</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="G-03.4" name="G-03.4 Liên hệ được khách?" default="Flow_03_19">
+    <bpmn:exclusiveGateway id="G-03.4" name="G-03.4 Khách nhận giao lại?" default="Flow_03_19">
       <bpmn:incoming>Flow_03_16</bpmn:incoming>
       <bpmn:outgoing>Flow_03_17</bpmn:outgoing>
       <bpmn:outgoing>Flow_03_19</bpmn:outgoing>
@@ -118,32 +121,46 @@
     </bpmn:endEvent>
     <bpmn:userTask id="T-03.4" name="T-03.4 Duyệt ngoại lệ ngân sách">
       <bpmn:incoming>Flow_03_06</bpmn:incoming>
-      <bpmn:outgoing>Flow_03_20</bpmn:outgoing>
-    </bpmn:userTask>
-    <bpmn:exclusiveGateway id="G-03.2" name="G-03.2 Duyệt ngoại lệ?" default="Flow_03_22">
-      <bpmn:incoming>Flow_03_20</bpmn:incoming>
-      <bpmn:outgoing>Flow_03_21</bpmn:outgoing>
       <bpmn:outgoing>Flow_03_22</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G-03.2" name="G-03.2 Duyệt ngoại lệ?" default="Flow_03_24">
+      <bpmn:incoming>Flow_03_22</bpmn:incoming>
+      <bpmn:outgoing>Flow_03_23</bpmn:outgoing>
+      <bpmn:outgoing>Flow_03_24</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:exclusiveGateway id="M-03.2">
       <bpmn:incoming>Flow_03_03</bpmn:incoming>
       <bpmn:incoming>Flow_03_19</bpmn:incoming>
-      <bpmn:incoming>Flow_03_22</bpmn:incoming>
-      <bpmn:incoming>Flow_03_23</bpmn:incoming>
-      <bpmn:outgoing>Flow_03_24</bpmn:outgoing>
+      <bpmn:incoming>Flow_03_20</bpmn:incoming>
+      <bpmn:incoming>Flow_03_24</bpmn:incoming>
+      <bpmn:incoming>Flow_03_25</bpmn:incoming>
+      <bpmn:outgoing>Flow_03_26</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:boundaryEvent id="EV-03.4" name="EV-03.4 Quá hạn 4h" attachedToRef="T-03.4" cancelActivity="true">
-      <bpmn:outgoing>Flow_03_23</bpmn:outgoing>
+      <bpmn:outgoing>Flow_03_25</bpmn:outgoing>
       <bpmn:timerEventDefinition id="EV-03.4_ted">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT4H</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="EV-03.8" name="EV-03.8 Hết hạn, không liên hệ được" attachedToRef="T-03.3" cancelActivity="true">
+      <bpmn:outgoing>Flow_03_20</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="EV-03.8_ted">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${deadline}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="EV-03.9" name="EV-03.9 Khách khiếu nại lần giao" attachedToRef="T-03.4" cancelActivity="true">
+      <bpmn:outgoing>Flow_03_21</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="EV-03.9_med"/>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="EV-03.10" name="EV-03.10 Đã hẹn lại qua khiếu nại (BP-01)">
+      <bpmn:incoming>Flow_03_21</bpmn:incoming>
+    </bpmn:endEvent>
     <bpmn:userTask id="T-03.6" name="T-03.6 Xác nhận nhận hàng hoàn">
-      <bpmn:incoming>Flow_03_25</bpmn:incoming>
-      <bpmn:outgoing>Flow_03_26</bpmn:outgoing>
+      <bpmn:incoming>Flow_03_27</bpmn:incoming>
+      <bpmn:outgoing>Flow_03_28</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:endEvent id="EV-03.7" name="EV-03.7 Đã hoàn về kho">
-      <bpmn:incoming>Flow_03_26</bpmn:incoming>
+      <bpmn:incoming>Flow_03_28</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_03_01" sourceRef="EV-03.1" targetRef="T-03.1"/>
     <bpmn:sequenceFlow id="Flow_03_02" sourceRef="T-03.1" targetRef="G-03.3"/>
@@ -168,19 +185,21 @@
     <bpmn:sequenceFlow id="Flow_03_15" sourceRef="M-03.3" targetRef="T-03.3"/>
     <bpmn:sequenceFlow id="Flow_03_16" sourceRef="T-03.3" targetRef="G-03.4"/>
     <bpmn:sequenceFlow id="Flow_03_17" name="Có" sourceRef="G-03.4" targetRef="T-03.7">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${customerReached}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${customerAgrees}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_03_18" sourceRef="T-03.7" targetRef="EV-03.6"/>
-    <bpmn:sequenceFlow id="Flow_03_19" name="Không" sourceRef="G-03.4" targetRef="M-03.2"/>
-    <bpmn:sequenceFlow id="Flow_03_20" sourceRef="T-03.4" targetRef="G-03.2"/>
-    <bpmn:sequenceFlow id="Flow_03_21" name="Duyệt" sourceRef="G-03.2" targetRef="M-03.1">
+    <bpmn:sequenceFlow id="Flow_03_19" name="Không (hủy, ngoài vùng)" sourceRef="G-03.4" targetRef="M-03.2"/>
+    <bpmn:sequenceFlow id="Flow_03_20" sourceRef="EV-03.8" targetRef="M-03.2"/>
+    <bpmn:sequenceFlow id="Flow_03_21" sourceRef="EV-03.9" targetRef="EV-03.10"/>
+    <bpmn:sequenceFlow id="Flow_03_22" sourceRef="T-03.4" targetRef="G-03.2"/>
+    <bpmn:sequenceFlow id="Flow_03_23" name="Duyệt" sourceRef="G-03.2" targetRef="M-03.1">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_03_22" name="Không duyệt" sourceRef="G-03.2" targetRef="M-03.2"/>
-    <bpmn:sequenceFlow id="Flow_03_23" sourceRef="EV-03.4" targetRef="M-03.2"/>
-    <bpmn:sequenceFlow id="Flow_03_24" sourceRef="M-03.2" targetRef="T-03.5"/>
-    <bpmn:sequenceFlow id="Flow_03_25" sourceRef="T-03.5" targetRef="T-03.6"/>
-    <bpmn:sequenceFlow id="Flow_03_26" sourceRef="T-03.6" targetRef="EV-03.7"/>
+    <bpmn:sequenceFlow id="Flow_03_24" name="Không duyệt" sourceRef="G-03.2" targetRef="M-03.2"/>
+    <bpmn:sequenceFlow id="Flow_03_25" sourceRef="EV-03.4" targetRef="M-03.2"/>
+    <bpmn:sequenceFlow id="Flow_03_26" sourceRef="M-03.2" targetRef="T-03.5"/>
+    <bpmn:sequenceFlow id="Flow_03_27" sourceRef="T-03.5" targetRef="T-03.6"/>
+    <bpmn:sequenceFlow id="Flow_03_28" sourceRef="T-03.6" targetRef="EV-03.7"/>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_BP-03">
     <bpmndi:BPMNPlane id="Plane_BP-03" bpmnElement="Collaboration_BP-03">
@@ -268,7 +287,7 @@
       <bpmndi:BPMNShape id="G-03.4_di" bpmnElement="G-03.4" isMarkerVisible="true">
         <dc:Bounds x="1078" y="435" width="50" height="50"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1010" y="415" width="186" height="16"/>
+          <dc:Bounds x="1007" y="415" width="193" height="16"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="T-03.7_di" bpmnElement="T-03.7">
@@ -296,6 +315,24 @@
         <dc:Bounds x="699" y="722" width="36" height="36"/>
         <bpmndi:BPMNLabel>
           <dc:Bounds x="586" y="762" width="109" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-03.8_di" bpmnElement="EV-03.8">
+        <dc:Bounds x="950" y="482" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="858" y="522" width="88" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-03.9_di" bpmnElement="EV-03.9">
+        <dc:Bounds x="699" y="642" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="739" y="590" width="95" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EV-03.10_di" bpmnElement="EV-03.10">
+        <dc:Bounds x="699" y="562" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="739" y="494" width="81" height="64"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="T-03.6_di" bpmnElement="T-03.6">
@@ -409,44 +446,54 @@
         <di:waypoint x="1103" y="485"/>
         <di:waypoint x="1103" y="675"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1108" y="491" width="39" height="16"/>
+          <dc:Bounds x="1108" y="564" width="123" height="32"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_03_20_di" bpmnElement="Flow_03_20">
+        <di:waypoint x="968" y="518"/>
+        <di:waypoint x="968" y="574"/>
+        <di:waypoint x="1103" y="574"/>
+        <di:waypoint x="1103" y="675"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03_21_di" bpmnElement="Flow_03_21">
+        <di:waypoint x="717" y="642"/>
+        <di:waypoint x="717" y="598"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03_22_di" bpmnElement="Flow_03_22">
         <di:waypoint x="747" y="700"/>
         <di:waypoint x="813" y="700"/>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_03_21_di" bpmnElement="Flow_03_21">
+      <bpmndi:BPMNEdge id="Flow_03_23_di" bpmnElement="Flow_03_23">
         <di:waypoint x="838" y="675"/>
         <di:waypoint x="838" y="245"/>
         <bpmndi:BPMNLabel>
           <dc:Bounds x="843" y="653" width="39" height="16"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_03_22_di" bpmnElement="Flow_03_22">
+      <bpmndi:BPMNEdge id="Flow_03_24_di" bpmnElement="Flow_03_24">
         <di:waypoint x="863" y="700"/>
         <di:waypoint x="1078" y="700"/>
         <bpmndi:BPMNLabel>
           <dc:Bounds x="871" y="681" width="81" height="16"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_03_23_di" bpmnElement="Flow_03_23">
+      <bpmndi:BPMNEdge id="Flow_03_25_di" bpmnElement="Flow_03_25">
         <di:waypoint x="717" y="758"/>
         <di:waypoint x="717" y="788"/>
         <di:waypoint x="1103" y="788"/>
         <di:waypoint x="1103" y="725"/>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_03_24_di" bpmnElement="Flow_03_24">
+      <bpmndi:BPMNEdge id="Flow_03_26_di" bpmnElement="Flow_03_26">
         <di:waypoint x="1128" y="700"/>
         <di:waypoint x="1536" y="700"/>
         <di:waypoint x="1536" y="340"/>
         <di:waypoint x="1576" y="340"/>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_03_25_di" bpmnElement="Flow_03_25">
+      <bpmndi:BPMNEdge id="Flow_03_27_di" bpmnElement="Flow_03_27">
         <di:waypoint x="1646" y="380"/>
         <di:waypoint x="1646" y="900"/>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_03_26_di" bpmnElement="Flow_03_26">
+      <bpmndi:BPMNEdge id="Flow_03_28_di" bpmnElement="Flow_03_28">
         <di:waypoint x="1646" y="980"/>
         <di:waypoint x="1646" y="1042"/>
       </bpmndi:BPMNEdge>

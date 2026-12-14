@@ -88,7 +88,7 @@ NFR-B4 & Khả năng thay đổi & Đổi ngân sách, chi phí/lần, thời h�
 NFR-AB1 & Đúng khung hẹn & Ngày thường: ≥ 90\% đơn hẹn lại được xếp đúng khung khách chọn. Cao điểm: phần không xếp được phải vào hàng chờ có \texttt{preferredSlot}; 0 đơn bị xếp sai khung mà không có ghi nhận & A×B & KPI ``hẹn lại đúng khung'' trên AC-07; S5 \\
 NFR-T1 & Truy vết & 100\% chuyển trạng thái (kể cả đổi owner) sinh đúng 1 sự kiện; lệnh bị từ chối sinh 0 sự kiện & CORE & Test so sánh số sự kiện trước/sau \\
 NFR-AV & Sẵn sàng & App shipper hoạt động 99,5\% thời gian trong ca (≈ 1,2 phút gián đoạn/ca 4 giờ) & CORE & Ngoài phạm vi prototype; nêu trong Technology view và rủi ro \\
-NFR-S1 & Riêng tư & POD không chứa ảnh mặt người nhận và không lưu mã OTP; app shipper chỉ hiện số điện thoại khách cho đơn chính shipper đó đang giữ trong ca đang chạy & CORE & Kiểm tra dữ liệu POD và giao diện shipper \\
+NFR-S1 & Riêng tư & POD không chứa ảnh mặt người nhận và không lưu mã OTP; app shipper chỉ hiện số điện thoại khách cho đơn chính shipper đó đang cầm hàng (lần giao đang mở, kể cả sau giờ ca khi chờ đối soát \#17) & CORE & Kiểm tra dữ liệu POD và giao diện shipper \\
 \bottomrule
 \end{longtable}}
 \section*{5. Ràng buộc và ngoài phạm vi}

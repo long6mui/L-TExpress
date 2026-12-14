@@ -118,6 +118,7 @@
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="EV-02.9" name="EV-02.9 Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01)">
       <bpmn:incoming>Flow_02_18</bpmn:incoming>
+      <bpmn:terminateEventDefinition id="EV-02.9_ted"/>
     </bpmn:endEvent>
     <bpmn:endEvent id="EV-02.8" name="EV-02.8 Shipper ghi kết quả (POD hoặc thất bại)">
       <bpmn:incoming>Flow_02_19</bpmn:incoming>

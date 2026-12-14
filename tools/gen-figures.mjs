@@ -276,6 +276,8 @@ function bpmnFigure(file) {
       if (t === 'intermediateCatchEvent' || t === 'boundaryEvent') o.push(`\\draw[line width=1pt${dash}] ${pt([cx, cy])} circle (${r - 3.5});`);
       if (defs.includes('messageEventDefinition')) envelope(o, cx, cy);
       if (defs.includes('timerEventDefinition')) clock(o, cx, cy);
+      // Terminate end event: chấm đặc bên trong viền đậm
+      if (defs.includes('terminateEventDefinition')) o.push(`\\fill ${pt([cx, cy])} circle (${r - 5.5});`);
       if (s.label && s.el.attrs.name) labelNode(s.label, s.el.attrs.name);
     }
   }

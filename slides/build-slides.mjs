@@ -690,7 +690,7 @@ function say(s, who, pace, lines) {
     if (i < 3) arrow(s, 6.4, y + 1.12, 6.4, y + h, { color: MUTED });
   });
   plain(s, 'ArchiMate', 'ngôn ngữ vẽ kiến trúc chuẩn; mỗi tầng trả lời một câu hỏi, tầng dưới phục vụ tầng trên.', M, 5.95, CW, 0.45);
-  foot(s, 'Nguồn: 6 view V1–V6 sinh từ models/lastmile.archimate (mở được bằng Archi), kiểm bằng tools/check-models.mjs: 20.678 phép kiểm, 0 lỗi.');
+  foot(s, 'Nguồn: 7 view V1–V7 sinh từ models/lastmile.archimate (mở được bằng Archi), kiểm bằng tools/check-models.mjs: 26.940 phép kiểm, 0 lỗi.');
   say(s, 'Long', 'K', [
     "Nhóm vẽ đủ bốn tầng ArchiMate, mỗi tầng trả lời một câu hỏi ở cột phải: vì sao, ai làm gì, phần mềm nào, chạy ở đâu. Mô hình sinh từ một file nguồn và được kiểm tự động hơn hai mươi nghìn phép kiểm, nên tên trên sơ đồ, slide và code là một.",
   ]);
@@ -974,7 +974,7 @@ function say(s, who, pace, lines) {
 {
   const s = slide('Kết quả kiểm thử: kịch bản demo cũng là test tự động', 5);
   const stats = [
-    ['90/90', 'phép thử tự động đạt; chạy lại bằng một lệnh', RED],
+    ['103/103', 'phép thử tự động đạt; chạy lại bằng một lệnh', RED],
     ['131', 'bước trong 8 kịch bản; nút "Kịch bản mẫu" chạy đúng các bước này', RED],
     ['1,3 giây', 'xếp 8.400 đơn và sắp tuyến; yêu cầu dưới 5 phút. Đo trong bộ nhớ nên là mức thấp nhất', RED],
     ['0', 'lần vượt sức chứa trong mọi phép thử', GREEN],
@@ -1001,7 +1001,7 @@ function say(s, who, pace, lines) {
   s.addTable(tbl, { x: M, y: 3.1, w: CW, colW: [1.1, 1.6, 8.33, 1.1], fontSize: 13, fontFace: 'Calibri', color: INK, border: { type: 'solid', pt: 0.75, color: LINE }, valign: 'middle', rowH: 0.37, margin: 0.05 });
   foot(s, 'Nguồn: node --test trong prototype/; Bảng 8.2 (kịch bản), Bảng 8.3 (đo bằng test/bench.test.js, ghi ở bench/nfr-a2.json).');
   say(s, 'Thành', 'K', [
-    "Bốn con số: chín mươi trên chín mươi phép thử đạt; một trăm ba mươi mốt bước trong tám kịch bản, cũng là các bước của nút Kịch bản mẫu, nên demo cũng là test; một phẩy ba giây để xếp tám nghìn bốn trăm đơn và sắp tuyến, đo trong bộ nhớ nên là mức thấp nhất; và không lần nào vượt sức chứa.",
+    "Bốn con số: một trăm linh ba trên một trăm linh ba phép thử đạt; một trăm ba mươi mốt bước trong tám kịch bản, cũng là các bước của nút Kịch bản mẫu, nên demo cũng là test; một phẩy ba giây để xếp tám nghìn bốn trăm đơn và sắp tuyến, đo trong bộ nhớ nên là mức thấp nhất; và không lần nào vượt sức chứa.",
   ]);
 }
 
@@ -1114,7 +1114,7 @@ function say(s, who, pace, lines) {
 {
   const s = slide('Kết luận và hướng phát triển', 6);
   const cols = [
-    ['Làm được', GREEN, GREEN_L, ['A và B là một vòng; nhóm cắt vòng ở một chỗ: sổ ca chung cho đơn mới và đơn giao lại', '4 quyết định có tiêu chí chốt trước, nói rõ chỗ yếu và khi nào xem lại', 'Một bộ tên từ mô hình tới code: 90/90 test, kiểm mô hình tự động']],
+    ['Làm được', GREEN, GREEN_L, ['A và B là một vòng; nhóm cắt vòng ở một chỗ: sổ ca chung cho đơn mới và đơn giao lại', '4 quyết định có tiêu chí chốt trước, nói rõ chỗ yếu và khi nào xem lại', 'Một bộ tên từ mô hình tới code: 103/103 test, kiểm mô hình tự động']],
     ['Hạn chế, nói thẳng', ORANGE, ORANGE_L, ['Số liệu là giả định, cần thí điểm để đo thật', 'Tốc độ mới đo trong bộ nhớ; chưa có CSDL, đăng nhập và mạng thật', 'Sắp tuyến còn đơn giản: theo quận, điểm gần nhất trước']],
     ['Hướng phát triển', BLUE, BLUE_L, ['Định tuyến có khung giờ cho phần đơn đã chốt đầu ca', 'Shipper mất mạng (biến thể VI-C): hàng đợi lệnh trên máy, đồng bộ không trùng', 'Zalo OA thật và đối soát tiền thu hộ COD với shop']],
   ];

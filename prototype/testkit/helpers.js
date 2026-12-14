@@ -22,9 +22,9 @@ export function fresh(policyPatch = {}) {
 /** Ảnh chụp toàn bộ trạng thái để so sánh "không đổi gì" khi lệnh bị từ chối. */
 export const snapshot = (s) => JSON.stringify(s);
 
-/** Mã OTP khách nhận cho lần giao đang mở: còn trong outbox (chưa gửi) hoặc đã nằm trong hộp tin của khách. */
+/** Mã OTP khách nhận cho lần giao đang mở (mã mới nhất, kể cả mã cấp lại): còn trong outbox hoặc đã nằm trong hộp tin của khách. */
 export function otpOf(s, id) {
-  const ev = s.events.filter((e) => e.orderId === id && e.transition === 3).at(-1);
+  const ev = s.events.filter((e) => e.orderId === id && (e.transition === 3 || e.type === 'OTP_RESENT')).at(-1);
   if (!ev) return null;
   return s.otpQueue[ev.seq] ?? s.mailbox.find((m) => m.eventSeq === ev.seq)?.otp ?? null;
 }

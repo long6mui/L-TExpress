@@ -3,7 +3,7 @@
 //   A  từ điển kiến trúc (docs/glossary.md, trừ phần đã in ở D và Bảng 6.1) + bảng giả định (docs/assumptions.md mục 2)
 //   B  stakeholder, FR, NFR, ràng buộc (docs/requirements.md)
 //   D  Application Service ↔ REST (glossary 3.2) + quy tắc từ chối và mã HTTP (glossary 5.2)
-//   E  cài đặt, kiểm định, kịch bản S1–S5 (README.md + prototype/public/scenarios.js)
+//   E  cài đặt, kiểm định, kịch bản S1–S6 (README.md + prototype/public/scenarios.js)
 // Kết quả: report/figures/gen/app-{a,b,d,e}.tex. Chạy: node tools/gen-appendix.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,7 +48,7 @@ const glA = gl.filter((s) => !inD(s) && !inCh6(s)).map((s) => s.body).join('\n')
 const gd = sections(read('docs/assumptions.md')).filter(startsWith(['2.'])).map((s) => s.body).join('\n');
 write('app-a.tex', 'docs/glossary.md, docs/assumptions.md mục 2', [
   conv(glA),
-  '\\section*{Bảng giả định GD-01 đến GD-24}',
+  '\\section*{Bảng giả định GD-01 đến GD-26}',
   conv(gd.replace(/^## .*\n/, '')),
 ].join('\n'));
 
@@ -78,7 +78,7 @@ const total = SCENARIOS.reduce((a, s) => a + s.steps.length, 0);
 write('app-e.tex', 'README.md và prototype/public/scenarios.js', [
   '\\section*{Cài đặt và chạy}',
   'Chỉ cần Node.js 18 trở lên; prototype không có thư viện ngoài nên không cần \\texttt{npm install}.',
-  verb(['cd prototype', 'node server.js        # http://localhost:3000 (đổi cổng: PORT=3001)', 'node --test           # 66 phép thử: miền, API, benchmark NFR-A2, đồng bộ, mã QR']),
+  verb(['cd prototype', 'node server.js        # http://localhost:3000 (đổi cổng: PORT=3001)', 'node --test           # 103 phép thử: miền, API, benchmark NFR-A2, đồng bộ, mã QR']),
   conv(runBullets),
   '\\section*{Demo trên điện thoại}',
   // khối ``` thành quote đơn cách; bỏ emoji (phông Times New Roman không có glyph)
@@ -95,8 +95,8 @@ write('app-e.tex', 'README.md và prototype/public/scenarios.js', [
     'node tools/check-consistency.mjs',
     'node tools/shoot-demo.mjs          # chụp lại ảnh Chương 8 (Edge headless)',
   ]),
-  '\\section*{Kịch bản demo S1--S5}',
-  `Mở nút \`\`Kịch bản mẫu'' trên giao diện để chạy từng bước hoặc chạy hết. Bảy kịch bản có ${total} bước; cột Bước ghi tổng số bước và (trong ngoặc) số bước cố ý gửi lệnh sai để kiểm mã lỗi.`,
+  '\\section*{Kịch bản demo S1--S6}',
+  `Mở nút \`\`Kịch bản mẫu'' trên giao diện để chạy từng bước hoặc chạy hết. ${SCENARIOS.length} kịch bản (S4 có ba biến thể) có ${total} bước; cột Bước ghi tổng số bước và (trong ngoặc) số bước cố ý gửi lệnh sai để kiểm mã lỗi.`,
   '{\\small\\setstretch{1.05}',
   '\\begin{longtable}{@{}l l >{\\raggedright\\arraybackslash}p{0.42\\linewidth} l >{\\raggedright\\arraybackslash}p{0.2\\linewidth}@{}}',
   '\\toprule \\textbf{KB} & \\textbf{Phạm vi} & \\textbf{Nội dung} & \\textbf{Bước} & \\textbf{Dịch vụ dùng} \\\\ \\midrule \\endhead',

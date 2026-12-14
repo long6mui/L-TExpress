@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { fail } from './errors.js';
 import { createLedger, hasRoom, tryReserve, kindOf, freeFor, applyCapacity, reserved } from './capacityLedger.js';
 import { evaluate, limitOf, ruleFor, validatePolicyPatch } from './retryPolicy.js';
-import { planRoutes, distanceKm } from './routePlanner.js';
+import { planRoutes, distanceKm, routeKm } from './routePlanner.js';
 import { SLOT_KEYS, isTime, addHours, dateOf, daysBetween, shiftWindow } from './time.js';
 
 /** 10 trạng thái (glossary mục 5). */
@@ -29,8 +29,9 @@ export const TRANSITIONS = {
   6: { from: ['FAILED'], to: 'AWAITING_RESCHEDULE', by: 'T-03.1', type: 'RESCHEDULE_LINK_REQUESTED' },
   7: { from: ['FAILED'], to: 'AWAITING_DECISION', by: 'T-03.1', type: 'BUDGET_DECISION_REQUIRED' },
   8: { from: ['FAILED'], to: 'RETURN_REQUESTED', by: 'AS-07', type: 'RETURN_REQUESTED' },
-  9: { from: ['AWAITING_RESCHEDULE'], to: 'ASSIGNED', by: 'AS-05', type: 'RESCHEDULE_BOOKED' },
-  10: { from: ['AWAITING_RESCHEDULE'], to: 'PENDING_REASSIGN', by: 'AS-05', type: 'RESCHEDULE_QUEUED' },
+  // #9, #10 đi từ AWAITING_DECISION chỉ khi khách khiếu nại lần giao vừa thất bại (dispute: true)
+  9: { from: ['AWAITING_RESCHEDULE', 'AWAITING_DECISION'], to: 'ASSIGNED', by: 'AS-05', type: 'RESCHEDULE_BOOKED' },
+  10: { from: ['AWAITING_RESCHEDULE', 'AWAITING_DECISION'], to: 'PENDING_REASSIGN', by: 'AS-05', type: 'RESCHEDULE_QUEUED' },
   11: { from: ['AWAITING_RESCHEDULE'], to: 'AWAITING_RESCHEDULE', by: 'timer', type: 'OWNER_ESCALATED' },
   12: { from: ['AWAITING_RESCHEDULE'], to: 'RETURN_REQUESTED', by: 'AS-07', type: 'RETURN_REQUESTED' },
   13: { from: ['AWAITING_DECISION'], to: 'AWAITING_RESCHEDULE', by: 'AS-06', type: 'BUDGET_EXCEPTION_APPROVED' },
@@ -67,6 +68,7 @@ export const ID_FORMAT = { order: /^DH-\d{3,8}$/, collect: /^KTH-[A-Z0-9-]{3,20}
 /** Lý do CSKH được chuyển hoàn sớm một đơn mình là chủ (#12). "Gọi không được" thì chờ đủ hạn để hệ thống tự hoàn. */
 export const CARE_RETURN_REASONS = ['CUSTOMER_CANCELLED', 'OUT_OF_AREA'];
 const OTP_MAX_FAILS = 5; // GD-16
+const OTP_MAX_RESENDS = 2; // số lần cấp lại OTP tối đa cho một lần giao (AS-02 resendOtp)
 const MAX_BATCH = 1000; // số đơn tối đa mỗi lệnh gán lô
 const MAX_COURIERS = 140; // GD-05
 
@@ -84,6 +86,7 @@ export function createState(seed, basePolicy) {
     stopsPerCourier: seed.stopsPerCourier ?? 30,
     hub: seed.hub,
     routeIds: seed.routeIds ?? {},
+    districts: seed.districts ?? {}, // quận phục vụ và tọa độ tâm quận (assumptions.md mục 1)
     shifts: {},
     shiftOrder: [],
     ledgers: {},
@@ -143,7 +146,8 @@ function addOrder(s, o, extra = {}) {
     ...extra,
   };
   s.orders[order.id] = order;
-  s.budgets[order.id] = { orderId: order.id, limit: null, spent: 0, bonus: 0, exceptionApprovedBy: null, disputed: false };
+  // reservedCost: chi phí một lượt giao lại chốt lúc mở quyền giao lại (#6, #13, khiếu nại); AS-02 trừ đúng số này
+  s.budgets[order.id] = { orderId: order.id, limit: null, spent: 0, bonus: 0, reservedCost: null, exceptionApprovedBy: null, disputed: false };
   s.eventIndex[order.id] = [];
   const n = Number(/^DH-(\d+)$/.exec(order.id)?.[1] ?? 0);
   if (n >= s.nextOrderNo) s.nextOrderNo = n + 1;
@@ -168,6 +172,7 @@ function requireStatus(o, allowed, as) {
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const newToken = () => crypto.randomBytes(12).toString('hex');
+const newOtp = () => String(crypto.randomInt(0, 10000)).padStart(4, '0');
 const hashOtp = (s, orderId, idx, code) => crypto.createHash('sha256').update(`${s.otpSalt}|${orderId}|${idx}|${code}`).digest('hex');
 /** Mã shipper là người thao tác (X-Actor), không lấy từ thân request. */
 const courierOf = (ctx) => ctx.actor || 'courier';
@@ -267,49 +272,101 @@ export function assignToShift(s, ctx, shiftId, orderId) {
   return { result: 'ASSIGNED', order: o, events: [ev] };
 }
 
-/** Gán lô: mỗi đơn là một lệnh AS-01 độc lập (một giao dịch); đơn lỗi không làm hỏng đơn khác. Mã trùng chỉ xét một lần. */
+/** Thời điểm đơn vào trạng thái hiện tại (sự kiện gần nhất của đơn). */
+const enteredAt = (s, id) => {
+  const seqs = s.eventIndex[id] ?? [];
+  return seqs.length ? s.events[seqs[seqs.length - 1] - 1].at : '';
+};
+
+/**
+ * Thứ tự ưu tiên khi phân lại vào ca `shift` (ADR-001, T-01.4), so theo từng bậc:
+ * (1) đơn quá hạn hoặc đến hạn trước khi ca bắt đầu (R4); (2) đơn giao lại trước đơn mới (R2);
+ * (3) `preferredSlot` trùng khung ca, rồi `ANY`, rồi khác khung; (4) vào hàng chờ trước, rồi mã đơn.
+ */
+export function reassignRank(s, o, shift) {
+  const pref = o.preferredSlot ?? 'ANY';
+  return [o.deadline && o.deadline <= shift.start ? 0 : 1, kindOf(o) === 'retry' ? 0 : 1,
+    pref === shift.slot ? 0 : pref === 'ANY' ? 1 : 2, enteredAt(s, o.id), o.id];
+}
+const byRank = (a, b) => {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+  return 0;
+};
+
+/**
+ * Gán lô: mỗi đơn là một lệnh AS-01 độc lập (một giao dịch); đơn lỗi không làm hỏng đơn khác. Mã trùng chỉ xét một lần.
+ * Đơn được xét theo thứ tự ưu tiên của ADR-001, nên khi ca chỉ còn ít chỗ thì đơn ưu tiên cao được chỗ trước.
+ * Kết quả vẫn trả theo thứ tự mã gửi lên.
+ */
 export function assignBatch(s, ctx, shiftId, orderIds) {
   requireRole(ctx, 'AS-01');
-  getShift(s, shiftId);
+  const shift = getShift(s, shiftId);
   if (!Array.isArray(orderIds) || !orderIds.length) fail('ERR_BAD_REQUEST', 'orderIds phải là mảng khác rỗng');
   if (orderIds.length > MAX_BATCH) fail('ERR_BAD_REQUEST', `Tối đa ${MAX_BATCH} đơn mỗi lô (nhận ${orderIds.length})`);
   const unique = [...new Set(orderIds)];
-  const results = [];
+  const known = (id) => typeof id === 'string' && Object.hasOwn(s.orders, id);
+  const order = unique.filter(known).sort((a, b) => byRank(reassignRank(s, s.orders[a], shift), reassignRank(s, s.orders[b], shift)));
+  const out = new Map();
   const summary = { ASSIGNED: 0, QUEUED: 0, rejected: 0 };
-  for (const id of unique) {
+  for (const id of [...order, ...unique.filter((id) => !known(id))]) {
     try {
       const r = assignToShift(s, ctx, shiftId, id);
       summary[r.result] += 1;
-      results.push({ orderId: id, result: r.result, status: r.order.status });
+      out.set(id, { orderId: id, result: r.result, status: r.order.status });
     } catch (e) {
       if (!e.code) throw e;
       summary.rejected += 1;
-      results.push({ orderId: id, error: { code: e.code, message: e.message } });
+      out.set(id, { orderId: id, error: { code: e.code, message: e.message } });
     }
   }
-  return { shiftId, summary, duplicatesIgnored: orderIds.length - unique.length, results };
+  return { shiftId, summary, duplicatesIgnored: orderIds.length - unique.length, results: unique.map((id) => out.get(id)) };
 }
 
 // ---------------------------------------------------------------- AS-02, AS-03, AS-04 (shipper)
 
-export function startAttempt(s, ctx, orderId) {
+export function startAttempt(s, ctx, orderId, body = {}) {
   requireRole(ctx, 'AS-02');
   const o = getOrder(s, orderId);
+  if (body?.resendOtp === true) return resendOtp(s, ctx, o);
   requireStatus(o, ['ASSIGNED'], 'AS-02');
   const sh = s.shifts[o.shiftId];
   if (!(s.now >= sh.start && s.now < sh.end)) fail('ERR_STATE', `Ca ${sh.id} không đang chạy (${sh.start} – ${sh.end}, bây giờ ${s.now})`);
   const no = o.attemptCount + 1;
   // Lần đầu nằm trong giá cước; từ lần 2 L&T tự chịu chi phí và trừ vào trần chi phí giao lại (GD-25).
   // Shipper không được trả thêm theo lượt, nên báo thất bại để có thêm lượt không đem lại tiền.
-  const cost = no >= 2 ? s.policy.costPerAttempt : 0;
-  const courierId = courierOf(ctx);
+  // Chi phí lượt giao lại là số đã chốt lúc mở quyền giao lại: tăng costPerAttempt qua AS-11 giữa chừng
+  // không đẩy đơn vượt trần đã chốt (không hồi tố).
   const b = s.budgets[o.id];
+  const cost = no >= 2 ? (b.reservedCost ?? s.policy.costPerAttempt) : 0;
+  const courierId = courierOf(ctx);
   b.spent += cost;
-  const otp = String(crypto.randomInt(0, 10000)).padStart(4, '0'); // GD-16: OTP riêng cho lần giao này
+  b.reservedCost = null;
+  const otp = newOtp(); // GD-16: OTP riêng cho lần giao này
   const idx = s.attempts.length;
   s.attempts.push({ orderId: o.id, no, courierId, shiftId: sh.id, cost, result: null, reasonCode: null, otpHash: hashOtp(s, o.id, idx, otp), evidence: null, disputed: false, at: s.now });
   const ev = move(s, o, 3, ctx, { attemptCount: no, retrySpent: b.spent, owner: 'courier' }, { no, cost, shiftId: sh.id, courierId });
   s.otpQueue[ev.seq] = otp; // AC-06 gửi khách qua outbox
+  return { order: o, events: [ev] };
+}
+
+/**
+ * AS-02 `{ resendOtp: true }`: khách không nhận được mã, hoặc OTP đã khóa sau 5 lần sai (đơn đổi không dùng ảnh được).
+ * Chỉ shipper của lần giao đang mở được xin; mã cũ hết hiệu lực, bộ đếm sai mở lại, tối đa OTP_MAX_RESENDS lần.
+ * Không đổi trạng thái đơn: ghi sự kiện OTP_RESENT để AC-06 gửi mã mới qua outbox.
+ */
+function resendOtp(s, ctx, o) {
+  requireStatus(o, ['OUT_FOR_DELIVERY'], 'AS-02 (gửi lại OTP)');
+  const ai = currentAttemptIndex(s, o.id);
+  const att = s.attempts[ai];
+  requireAttemptOwner(att, ctx);
+  const sent = att.otpResends ?? 0;
+  if (sent >= OTP_MAX_RESENDS) fail('ERR_OTP_INVALID', `Lần giao này đã cấp lại OTP ${OTP_MAX_RESENDS} lần; khách vẫn không nhận được mã thì báo thất bại`);
+  const otp = newOtp();
+  att.otpHash = hashOtp(s, o.id, ai, otp);
+  att.otpResends = sent + 1;
+  s.otpFails[ai] = 0;
+  const ev = emit(s, o.id, { type: 'OTP_RESENT', from: o.status, to: o.status, ctx, data: { no: att.no, resend: att.otpResends } });
+  s.otpQueue[ev.seq] = otp;
   return { order: o, events: [ev] };
 }
 
@@ -335,7 +392,10 @@ export function recordPod(s, ctx, orderId, body = {}) {
   }
   if (otpCode) {
     const fails = s.otpFails[ai] ?? 0;
-    if (fails >= OTP_MAX_FAILS) fail('ERR_OTP_INVALID', `OTP của lần giao này đã khóa sau ${OTP_MAX_FAILS} lần nhập sai; dùng ảnh tại cửa hoặc báo thất bại`);
+    if (fails >= OTP_MAX_FAILS) {
+      fail('ERR_OTP_INVALID', `OTP của lần giao này đã khóa sau ${OTP_MAX_FAILS} lần nhập sai; ${o.orderType === 'EXCHANGE'
+        ? 'đơn đổi không dùng ảnh: xin gửi lại mã mới hoặc báo thất bại' : 'xin gửi lại mã mới, dùng ảnh tại cửa hoặc báo thất bại'}`);
+    }
     if (!/^\d{4}$/.test(otpCode) || hashOtp(s, o.id, ai, otpCode) !== att.otpHash) {
       s.otpFails[ai] = fails + 1; // bộ đếm bảo mật: tăng cả khi lệnh bị từ chối, không sinh sự kiện
       fail('ERR_OTP_INVALID', `OTP không khớp mã đã gửi khách (còn ${OTP_MAX_FAILS - fails - 1} lần thử)`);
@@ -387,11 +447,15 @@ export function recordFailure(s, ctx, orderId, body = {}) {
     { no: att.no, reasonCode, shiftId: att.shiftId, distanceM: evidence.distanceM, called: Boolean(evidence.calledAt) });
   let e2;
   if (d.transition === 6) {
-    budget.limit = d.limit; // chốt trần của đơn tại lúc đánh giá: đổi chính sách về sau không hồi tố
+    budget.limit = d.limit; // chốt trần và chi phí lượt kế tại lúc đánh giá: đổi chính sách về sau không hồi tố
+    budget.reservedCost = s.policy.costPerAttempt;
     e2 = move(s, o, 6, SYSTEM, awaitingPatch(s, d.owner), { reasonCode, owner: d.owner, limit: d.limit, spent: budget.spent, left: d.left });
   } else if (d.transition === 7) {
     budget.limit = d.limit;
-    e2 = move(s, o, 7, SYSTEM, { owner: 'manager', deadline: addHours(s.now, s.policy.decisionTimeoutH) }, { reasonCode, limit: d.limit, spent: budget.spent, left: d.left });
+    // Hết ngân sách: khách chưa khiếu nại lần nào vẫn nhận liên kết để báo "tôi có ở nhà" (GD-26); đơn CSKH xác minh địa chỉ thì không
+    const link = !budget.disputed && d.rule.owner !== 'care';
+    e2 = move(s, o, 7, SYSTEM, { owner: 'manager', deadline: addHours(s.now, s.policy.decisionTimeoutH), rescheduleToken: link ? newToken() : null },
+      { reasonCode, limit: d.limit, spent: budget.spent, left: d.left, disputeLink: link });
   } else {
     e2 = toReturnRequested(s, o, 8, SYSTEM, { reasonCode });
   }
@@ -415,12 +479,15 @@ function requireCustomerLink(o, token) {
   requireToken(o, token);
 }
 
-function checkAddress(a) {
+function checkAddress(s, a) {
   if (!a || typeof a !== 'object' || Array.isArray(a)) fail('ERR_BAD_REQUEST', 'address phải là object { address, district, lat, lng }');
   const address = text(a.address);
   const district = text(a.district);
   if (!address || address.length > 200) fail('ERR_BAD_REQUEST', 'Địa chỉ trống hoặc quá dài');
   if (!/^[A-Z]{2,5}$/.test(district)) fail('ERR_BAD_REQUEST', `Mã quận không hợp lệ: ${district}`);
+  if (!Object.hasOwn(s.districts, district)) {
+    fail('ERR_BAD_REQUEST', `Quận ${district} ngoài vùng phục vụ (${Object.keys(s.districts).join(', ')}); địa chỉ ngoài vùng thì CSKH chuyển hoàn với lý do OUT_OF_AREA`);
+  }
   if (!isNum(a.lat) || !isNum(a.lng) || a.lat < 8 || a.lat > 24 || a.lng < 102 || a.lng > 110) fail('ERR_BAD_REQUEST', 'Tọa độ ngoài lãnh thổ phục vụ');
   return { address, district, lat: a.lat, lng: a.lng };
 }
@@ -430,10 +497,13 @@ const lastFailedAttempt = (s, orderId) => {
   return null;
 };
 
+/** Đơn hết ngân sách (#7) chỉ khách khiếu nại mới đặt lại được; CSKH không đặt hộ đơn đang chờ quản lý duyệt. */
+const as05States = (ctx) => (ctx.role === 'customer' ? ['AWAITING_RESCHEDULE', 'AWAITING_DECISION'] : ['AWAITING_RESCHEDULE']);
+
 export function rescheduleOptions(s, ctx, orderId, query = {}) {
   requireRole(ctx, 'AS-05');
   const o = getOrder(s, orderId);
-  requireStatus(o, ['AWAITING_RESCHEDULE'], 'AS-05');
+  requireStatus(o, as05States(ctx), 'AS-05');
   if (ctx.role === 'customer') requireCustomerLink(o, query.token);
   const kind = kindOf(o);
   const shifts = s.shiftOrder
@@ -442,13 +512,14 @@ export function rescheduleOptions(s, ctx, orderId, query = {}) {
     .map((sh) => ({ id: sh.id, date: sh.date, slot: sh.slot, start: sh.start, end: sh.end, free: freeFor(s.ledgers[sh.id], kind) }));
   const slots = SLOT_KEYS.map((slot) => ({ slot, available: shifts.some((x) => x.slot === slot) }));
   const canDispute = !s.budgets[o.id].disputed && Boolean(lastFailedAttempt(s, o.id));
-  return { orderId: o.id, owner: o.owner, deadline: o.deadline, addressCheck: o.addressCheck, canDispute, horizonDays: s.policy.rescheduleHorizonDays, shifts, slots };
+  const disputeOnly = o.status === 'AWAITING_DECISION';
+  return { orderId: o.id, status: o.status, owner: o.owner, deadline: o.deadline, addressCheck: o.addressCheck, canDispute, disputeOnly, horizonDays: s.policy.rescheduleHorizonDays, shifts, slots };
 }
 
 export function reschedule(s, ctx, orderId, body = {}) {
   requireRole(ctx, 'AS-05');
   const o = getOrder(s, orderId);
-  requireStatus(o, ['AWAITING_RESCHEDULE'], 'AS-05');
+  requireStatus(o, as05States(ctx), 'AS-05');
   const b = s.budgets[o.id];
   let address = null;
   let disputed = null;
@@ -459,10 +530,12 @@ export function reschedule(s, ctx, orderId, body = {}) {
       // "Tôi có ở nhà, shipper không đến": gắn cờ lần giao vừa thất bại, bù một lượt vào trần, tối đa một lần mỗi đơn (GD-26)
       if (b.disputed) fail('ERR_BAD_REQUEST', `Đơn ${o.id} đã khiếu nại một lần`);
       disputed = lastFailedAttempt(s, o.id) ?? fail('ERR_BAD_REQUEST', `Đơn ${o.id} chưa có lần giao thất bại để khiếu nại`);
+    } else if (o.status === 'AWAITING_DECISION') {
+      fail('ERR_STATE', `Đơn ${o.id} đã hết lượt giao lại và chờ quản lý quyết định; khách chỉ đặt lại được khi khiếu nại lần giao vừa rồi`);
     }
   } else {
     if (body.dispute !== undefined) fail('ERR_BAD_REQUEST', 'Chỉ khách khiếu nại lần giao qua liên kết');
-    if (body.address !== undefined) address = checkAddress(body.address);
+    if (body.address !== undefined) address = checkAddress(s, body.address);
     if (o.addressCheck === 'PENDING' && !address) fail('ERR_ADDRESS_UNVERIFIED', `Đơn ${o.id}: cần xác minh địa chỉ (address) trước khi đặt ca`);
   }
   const kind = kindOf(o);
@@ -492,7 +565,8 @@ export function reschedule(s, ctx, orderId, body = {}) {
     disputed.disputed = true;
     b.disputed = true;
     b.bonus += credit;
-    b.limit = (b.limit ?? s.policy.retryBudget) + credit;
+    b.limit = Math.max(b.limit ?? s.policy.retryBudget, b.spent) + credit;
+    b.reservedCost ??= credit; // ở #7 chưa có lượt nào được mở: lượt bù chính là lượt giao lại kế tiếp
     events.push(emit(s, o.id, { type: 'DELIVERY_DISPUTED', from: o.status, to: o.status, ctx, data: { no: disputed.no, courierId: disputed.courierId, reasonCode: disputed.reasonCode, credit } }));
   }
   if (target && tryReserve(s.ledgers[target.id], kind)) {
@@ -521,6 +595,7 @@ export function approveException(s, ctx, orderId) {
   b.exceptionApprovedBy = ctx.actor || ctx.role;
   b.bonus += cost;
   b.limit = Math.max(b.limit ?? s.policy.retryBudget, b.spent) + cost;
+  b.reservedCost = cost;
   const owner = ruleFor(s.policy, o.lastReasonCode)?.owner ?? 'customer';
   const ev = move(s, o, 13, ctx, awaitingPatch(s, owner), { approvedBy: b.exceptionApprovedBy, limit: b.limit, spent: b.spent, chargedTo: 'shop', owner });
   return { order: o, budget: budgetView(s, o.id), events: [ev] };
@@ -599,7 +674,15 @@ export function planRoute(s, ctx, shiftId) {
   if (s.now >= shift.end) fail('ERR_BAD_REQUEST', `Ca ${shift.id} đã kết thúc, không sắp tuyến lại`);
   const prev = s.routes[shift.id];
   const departed = Boolean(prev?.routes.some((r) => r.stops.some((x) => s.orders[x.orderId]?.status !== 'ASSIGNED')));
-  const kept = departed ? prev.routes : [];
+  // Điểm dừng còn thuộc ca: đơn vẫn xếp ở ca này, hoặc đã có kết quả giao (không bị hủy) trong ca này.
+  // Đơn đã rời ca (lần giao bị hủy ở #18) bỏ khỏi tuyến cũ; quãng đường của tuyến tính lại.
+  const stays = (id) => s.orders[id]?.shiftId === shift.id
+    || s.attempts.some((a) => a.orderId === id && a.shiftId === shift.id && a.result !== 'CANCELLED');
+  const kept = departed ? prev.routes.map((r) => {
+    const stops = r.stops.filter((x) => stays(x.orderId));
+    return stops.length === r.stops.length ? r
+      : { ...r, stops: stops.map((x, i) => ({ ...x, seq: i + 1 })), distanceKm: routeKm(s.hub, stops.map((x) => s.orders[x.orderId])) };
+  }).filter((r) => r.stops.length) : [];
   const inPlan = new Set(kept.flatMap((r) => r.stops.map((x) => x.orderId)));
   const orders = Object.values(s.orders).filter((o) => o.shiftId === shift.id && o.status === 'ASSIGNED' && !inPlan.has(o.id));
   const wave = departed ? Math.max(...kept.map((r) => r.wave ?? 1)) + 1 : 1;
@@ -638,7 +721,9 @@ export function updatePolicy(s, ctx, body = {}) {
     if (s.now >= sh.end) fail('ERR_BAD_REQUEST', `Ca ${id} đã kết thúc, không sửa số shipper`);
   }
   const policy = { ...s.policy, ...patch };
-  const plan = s.shiftOrder.map((id) => ({ id, capacity: (couriers[id] ?? s.shifts[id].courierCount) * s.stopsPerCourier }));
+  // Ca đã kết thúc giữ nguyên sổ (lịch sử, KPI): chỉ ca chưa kết thúc nhận sức chứa và tỷ lệ dự phòng mới
+  const plan = s.shiftOrder.filter((id) => s.now < s.shifts[id].end)
+    .map((id) => ({ id, capacity: (couriers[id] ?? s.shifts[id].courierCount) * s.stopsPerCourier }));
   for (const p of plan) {
     const L = s.ledgers[p.id];
     if (p.capacity < reserved(L)) fail('ERR_BAD_REQUEST', `Ca ${p.id} đã đặt ${reserved(L)} chỗ, không hạ sức chứa xuống ${p.capacity} được (R1)`);
@@ -667,6 +752,7 @@ export function reconcile(s, ctx, orderId, body = {}) {
 
   att.result = 'CANCELLED';
   b.spent -= att.cost;
+  if (att.cost > 0) b.reservedCost = att.cost; // lượt giao lại bị hủy không mất: lần xếp lại sau trừ đúng số đã chốt
   const ev = move(s, o, 18, ctx, { attemptCount: o.attemptCount - 1, retrySpent: b.spent, owner: 'dispatcher', deadline: nextSlotStart('ANY', s.now), shiftId: null },
     { no: att.no, courierId: att.courierId, shiftId: att.shiftId, refunded: att.cost, outcome: 'NOT_REACHED', ...(note ? { note } : {}) });
   return { order: o, events: [ev] };
