@@ -73,9 +73,9 @@ Nhu cầu điểm dừng mỗi ngày = *N* + *R*. Sức chứa cao điểm = 140
 | *R*: điểm dừng giao lại/ngày | **1.500** | **685** | công thức trên |
 | Nhu cầu *N* + *R* | 9.900 | 9.085 | |
 | Thiếu hụt so với 8.400 | **1.500 (18%)** | **685 (8%)** | |
-| Chi phí giao lại/ngày | 27,0 triệu | 12,3 triệu | *R* × 18.000đ |
-| Chi phí tin nhắn/ngày | 0 | 5,0 triệu | 8.400 × 2 × 300đ |
-| Tổng chi phí phát sinh/ngày | **27,0 triệu** | **17,4 triệu** | |
+| Chi phí giao lại/ngày | 27,0 triệu | 12,33 triệu | *R* × 18.000đ |
+| Chi phí tin nhắn/ngày | 0 | 5,04 triệu | 8.400 × 2 × 300đ |
+| Tổng chi phí phát sinh/ngày | **27,0 triệu** | **17,4 triệu** | 12,33 + 5,04 = 17,37, làm tròn |
 | Đơn phải hoàn/ngày | 258 | 124 | từ chối + thất bại sau lần cuối |
 
 Số đơn phải hoàn được tính như sau. Hiện trạng: 151 đơn từ chối + 857 × 0,5³ ≈ 107, tổng 258. Đích: 101 + 571 × 0,2² ≈ 23, tổng 124.
@@ -133,7 +133,7 @@ Giả định: đơn mới được gán theo lô đầu ngày, **trước** khi
 
 1. **AST-01.** Ở hiện trạng, phần thiếu hụt (1.500) **đúng bằng** khối lượng giao lại. Nói cách khác, vấn đề A ở cao điểm phần lớn do vấn đề B gây ra. Vì vậy hai biến thể được giải trong một kiến trúc: ADR-001 và ADR-002 phải dùng chung sổ sức chứa (DO-LEDGER).
 2. Ngay cả ở đích vẫn thiếu khoảng 685 điểm dừng/ngày. Phần mềm không tạo ra shipper, nên kiến trúc phải làm cho phần thiếu **hiển thị và có người chịu trách nhiệm** (R4, trạng thái `PENDING_REASSIGN`) thay vì âm thầm dồn vào ca tối. Đây là lý do có R4 và KPI "đơn tràn ca" trên AC-07.
-3. Chi phí tin nhắn (5,0 triệu) là cái giá để giảm 14,7 triệu chi phí giao lại, tức tiết kiệm ròng 9,6 triệu/ngày. Nếu chi phí tin nhắn tăng khoảng gấp 3 (≈15 triệu) thì lợi ích ròng bị xóa hết. Đây là điều kiện xem xét lại của ADR-002.
+3. Chi phí tin nhắn (5,0 triệu) là cái giá để giảm 14,7 triệu chi phí giao lại, tức tiết kiệm ròng 9,6 triệu/ngày. Hai tin mỗi đơn (báo ca và OTP, GD-11) là chung cho PA2 và PA3 của ADR-002; riêng liên kết hẹn của PA3 chỉ thêm khoảng 0,2 triệu/ngày. Vì vậy giá tin nhắn tăng không đổi lựa chọn giữa hai phương án; điều kiện xem xét lại ADR-002 là tỷ lệ khách dùng liên kết hẹn (dưới khoảng 40%).
 
 ## 4. Độ nhạy (dùng cho kịch bản S4 và câu hỏi đổi giả định)
 

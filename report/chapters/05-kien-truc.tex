@@ -1,6 +1,6 @@
 \chapter{Kiến trúc hiện trạng và kiến trúc đích}\label{ch:kientruc}
 
-Chương này đi qua sáu view của mô hình \code{lastmile.archimate} theo thứ tự pha TOGAF: Vision (V1), Business hiện trạng và đích (V2, V3), Application và Data (V4), Technology (V5). Phân tích khoảng cách giữa PL-0 và PL-3 được đặt cùng view V6 (Implementation \& Migration) ở Chương~\ref{ch:roadmap}. Mọi hình được vẽ từ chính file mô hình (\code{tools/gen-figures.mjs}), nên mã trên hình trùng với Archi, Camunda và prototype.
+Chương này đi qua các view của mô hình \code{lastmile.archimate} theo thứ tự pha TOGAF: Vision (V1), Business hiện trạng và đích (V2, V3), Application và Data (V4), Technology (V5). View V6 (Implementation \& Migration, khoảng cách PL-0 và PL-3) ở Chương~\ref{ch:roadmap}, V7 (truy vết xuyên tầng) ở Phụ lục~\ref{app:frnfr}. Mọi hình được vẽ từ chính file mô hình (\code{tools/gen-figures.mjs}), nên mã trên hình trùng với Archi, Camunda và prototype.
 
 \section{Tầm nhìn kiến trúc và view Motivation}\label{sec:vision}
 \textbf{Tầm nhìn.} \emph{Mỗi đơn của L\&T Express đi qua đúng một cửa sức chứa; mỗi lần giao lại có ngân sách và có khách hẹn trước; mỗi thay đổi trạng thái để lại dấu vết có người chịu trách nhiệm.} Ba vế ứng với ba nhóm Driver (A, B, CORE). Vế đầu áp dụng cho cả đơn giao lại, nên tương tác \AxB{} đã có sẵn trong phát biểu tầm nhìn.

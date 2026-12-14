@@ -456,16 +456,16 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 **Thành · khoảng 50 giây** · Chỉ vào: bốn số lớn, rồi bảng kịch bản bên dưới.
 
 > Bốn con số:
-> 1. **Chín mươi trên chín mươi** phép thử tự động đạt, chạy lại bằng một lệnh.
+> 1. **Một trăm linh ba trên một trăm linh ba** phép thử tự động đạt, chạy lại bằng một lệnh.
 > 2. **Một trăm ba mươi mốt bước** trong tám kịch bản. Nút "Kịch bản mẫu" trên giao diện chạy đúng các bước này, nên những gì thầy thấy khi demo cũng chính là test.
 > 3. **Một phẩy ba giây** để xếp tám nghìn bốn trăm đơn và sắp tuyến, trong khi yêu cầu là dưới năm phút. Số này đo khi dữ liệu nằm trong bộ nhớ nên là mức thấp nhất. Trên cơ sở dữ liệu thật, nhóm ước khoảng bốn mươi hai giây.
 > 4. **Không lần nào** vượt sức chứa, trong mọi phép thử.
 >
 > Bảng bên dưới là các kịch bản: luồng chính có bằng chứng; hai ngoại lệ là ca đầy và khách vắng ba lần; ba kịch bản đổi giả định; kịch bản va chạm ở ca Tối; và kịch bản chống báo thất bại giả, đối soát hết ca.
 
-**Câu chốt:** Chín mươi trên chín mươi, một trăm ba mươi mốt bước, một phẩy ba giây, không lần nào vượt. Demo cũng là test.
+**Câu chốt:** Một trăm linh ba trên một trăm linh ba, một trăm ba mươi mốt bước, một phẩy ba giây, không lần nào vượt. Demo cũng là test.
 
-**Bản 7 phút, nói nguyên đoạn này:** Bốn con số: chín mươi trên chín mươi phép thử đạt; một trăm ba mươi mốt bước trong tám kịch bản, cũng là các bước của nút Kịch bản mẫu, nên demo cũng là test; một phẩy ba giây để xếp tám nghìn bốn trăm đơn và sắp tuyến, đo trong bộ nhớ nên là mức thấp nhất; và không lần nào vượt sức chứa.
+**Bản 7 phút, nói nguyên đoạn này:** Bốn con số: một trăm linh ba trên một trăm linh ba phép thử đạt; một trăm ba mươi mốt bước trong tám kịch bản, cũng là các bước của nút Kịch bản mẫu, nên demo cũng là test; một phẩy ba giây để xếp tám nghìn bốn trăm đơn và sắp tuyến, đo trong bộ nhớ nên là mức thấp nhất; và không lần nào vượt sức chứa.
 
 ### Slide 28 · Nếu giả định thay đổi: mọi ngưỡng là tham số ⭐
 
@@ -527,7 +527,7 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 **Long · khoảng 45 giây** · Chỉ vào: ba cột từ trái sang phải.
 
 > Để kết luận, em đọc ba cột.
-> - **Làm được:** nhóm chỉ ra A và B là một vòng, và cắt vòng đó ở một chỗ là sổ ca dùng chung. Bốn quyết định có tiêu chí chốt trước, nói rõ chỗ yếu và khi nào cần xem lại. Một bộ tên dùng thống nhất từ mô hình tới code, và chín mươi trên chín mươi phép thử đạt.
+> - **Làm được:** nhóm chỉ ra A và B là một vòng, và cắt vòng đó ở một chỗ là sổ ca dùng chung. Bốn quyết định có tiêu chí chốt trước, nói rõ chỗ yếu và khi nào cần xem lại. Một bộ tên dùng thống nhất từ mô hình tới code, và một trăm linh ba trên một trăm linh ba phép thử đạt.
 > - **Hạn chế, nói thẳng:** số liệu là giả định, cần thí điểm để đo thật. Tốc độ mới đo trong bộ nhớ. Thuật toán sắp tuyến còn đơn giản.
 > - **Hướng phát triển:** định tuyến có khung giờ cho phần đơn đã chốt đầu ca; hỗ trợ shipper mất mạng, tức biến thể C; và tích hợp Zalo OA thật cùng đối soát tiền thu hộ.
 
@@ -559,9 +559,9 @@ Cách tập: đọc bản đầy đủ cho hiểu, rồi tập nói bản 7 phú
 | 4,50 · 3,95 · 4,25 · 4,45 | Điểm phương án được chọn của 4 quyết định | Bảng 7.1 |
 | 0,25 < 0,3 | Quyết định 2 thắng trong vùng hòa, nên phải thí điểm | Mục 7.2 |
 | 10 trạng thái, 18 chuyển | Máy trạng thái của đơn | Bảng 6.1 |
-| 90/90 · 8 kịch bản · 131 bước | Kết quả kiểm thử | Mục 8.2 |
+| 103/103 · 8 kịch bản · 131 bước | Kết quả kiểm thử | Mục 8.2 |
 | 1,3 giây · ~42 giây · 5 phút | Đo trong bộ nhớ · ước trên CSDL thật · ngưỡng yêu cầu | Bảng 8.3 |
-| 24.122 | Số phép kiểm tự động trên mô hình, 0 lỗi | Mục 6.1 |
+| 26.940 | Số phép kiểm tự động trên mô hình, 0 lỗi | Mục 6.1 |
 | 4 tuần · 40% | Thời gian thí điểm · ngưỡng khách dùng link | Mục 10.2 |
 
 ## Phụ lục B · Khi thầy đổi một giả định

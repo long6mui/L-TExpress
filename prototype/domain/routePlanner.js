@@ -10,6 +10,14 @@ export function distanceKm(a, b) {
   return Math.hypot(dx, dy);
 }
 
+/** Quãng đường đi lần lượt các điểm dừng `stops` (đơn có lat, lng) xuất phát từ hub, làm tròn 0,01 km. */
+export function routeKm(hub, stops) {
+  let km = 0;
+  let cur = hub;
+  for (const o of stops) { km += distanceKm(cur, o); cur = o; }
+  return Math.round(km * 100) / 100;
+}
+
 export function planRoutes({ shiftId, orders, hub, routeIds = {} }) {
   const byDistrict = new Map();
   for (const o of orders) {

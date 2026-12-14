@@ -16,7 +16,7 @@ Một lệnh nghiệp vụ thường kéo theo việc ở thành phần khác:
 
 Câu hỏi cần trả lời: **các tác động dây chuyền này được truyền đồng bộ hay bất đồng bộ?** Đồng thời, một sự cố ở bên thứ ba (nhà cung cấp tin nhắn) có được phép làm hỏng thao tác của shipper hay không?
 
-Phạm vi quyết định chỉ gồm **tác động phụ giữa các thành phần**. Bản thân lệnh của người dùng (AS-01..AS-13) luôn là REST đồng bộ, vì người gọi cần biết kết quả ngay: `BOOKED` hay `QUEUED`, hoặc `ERR_CAPACITY_FULL`. Phép đặt chỗ trên DO-LEDGER vẫn đồng bộ và nguyên tử theo ADR-001.
+Phạm vi quyết định chỉ gồm **tác động phụ giữa các thành phần**. Bản thân lệnh của người dùng (AS-01..AS-14) luôn là REST đồng bộ, vì người gọi cần biết kết quả ngay: `BOOKED` hay `QUEUED`, hoặc `ERR_CAPACITY_FULL`. Phép đặt chỗ trên DO-LEDGER vẫn đồng bộ và nguyên tử theo ADR-001.
 
 ## Yếu tố quyết định
 
@@ -61,7 +61,7 @@ Chọn **PA2: Sự kiện bất đồng bộ qua outbox và hàng đợi**, vớ
 
 | Đồng bộ (REST) | Bất đồng bộ (sự kiện) |
 |---|---|
-| Mọi lệnh AS-01..AS-13 từ người dùng | Gửi liên kết hẹn lại và nhắc hẹn (AC-06, T-03.2) |
+| Mọi lệnh AS-01..AS-14 từ người dùng | Gửi liên kết hẹn lại và nhắc hẹn (AC-06, T-03.2) |
 | Đặt chỗ DO-LEDGER (ADR-001) | Sắp lại điểm dừng sau khi gán (AC-03) |
 | Đánh giá chính sách ngay sau AS-04 (AC-05, cùng giao dịch, trạng thái #6–#8) | Cập nhật số liệu KPI (AC-07) |
 | | Hẹn giờ 24h, 48h, 4h (E-03.1, EV-03.4) do bộ lập lịch phát sự kiện |

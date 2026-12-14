@@ -13,24 +13,34 @@ export const maskPhone = (p) => (p ? `${'*'.repeat(Math.max(0, p.length - 3))}${
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const hh = (iso) => String(Number(iso.slice(11, 13)));
 
-/** Sự kiện `ev` có phải sự kiện mới nhất thuộc nhóm `set` của đơn không (tin cũ thì bỏ qua). */
+/** Sự kiện `ev` có phải sự kiện mới nhất thuộc nhóm `set` của đơn không (tin cũ thì bỏ qua). `set` chứa số chuyển hoặc type. */
 function isLatest(s, ev, set) {
   const seqs = s.eventIndex[ev.orderId] ?? [];
   for (let i = seqs.length - 1; i >= 0; i--) {
     const e = s.events[seqs[i] - 1];
-    if (e.orderId === ev.orderId && set.has(e.transition)) return e.seq === ev.seq;
+    if (e.orderId === ev.orderId && (set.has(e.transition) || set.has(e.type))) return e.seq === ev.seq;
   }
   return false;
 }
 
+/** Hai nguồn mã OTP: #3 (bắt đầu lần giao) và OTP_RESENT (AS-02 cấp lại). Chỉ mã mới nhất còn hiệu lực. */
+const OTP_SOURCES = new Set([3, 'OTP_RESENT']);
+const linkOf = (o) => `/?tab=khach&order=${o.id}&token=${o.rescheduleToken}`;
+
 /**
- * Tin gửi khách cho một sự kiện (GD-11): #1, #9 báo ca giao; #3 gửi OTP; #16 báo dời ca; #6, #13 gửi liên kết hẹn
- * (chủ là khách) hoặc báo CSKH sẽ gọi xác minh (chủ là CSKH). Trả null nếu sự kiện không cần tin,
+ * Tin gửi khách cho một sự kiện (GD-11): #1, #9 báo ca giao; #3 và OTP_RESENT gửi OTP; #16, #18 báo dời ca;
+ * #6, #13 gửi liên kết hẹn (chủ là khách) hoặc báo CSKH sẽ gọi xác minh (chủ là CSKH); #7 báo hết lượt kèm liên kết
+ * khiếu nại nếu đơn còn quyền khiếu nại. Trả null nếu sự kiện không cần tin,
  * `{ stale: true }` nếu tin không còn đúng với trạng thái hiện tại của đơn (ví dụ cổng tin nhắn lỗi lâu, đơn đã đi tiếp).
  */
 function messageFor(s, ev) {
   const o = s.orders[ev.orderId];
   const stale = { stale: true };
+  if (ev.type === 'OTP_RESENT') {
+    const otp = s.otpQueue[ev.seq];
+    if (!otp || o.status !== 'OUT_FOR_DELIVERY' || !isLatest(s, ev, OTP_SOURCES)) return stale;
+    return { kind: 'OTP', otp, text: `L&T Express: mã nhận hàng MỚI cho đơn ${o.id}: ${otp}. Mã gửi trước đó không còn dùng được.` };
+  }
   switch (ev.transition) {
     case 1:
     case 9: {
@@ -40,17 +50,23 @@ function messageFor(s, ev) {
     }
     case 3: {
       const otp = s.otpQueue[ev.seq];
-      if (!otp || o.status !== 'OUT_FOR_DELIVERY' || !isLatest(s, ev, new Set([3]))) return stale;
+      if (!otp || o.status !== 'OUT_FOR_DELIVERY' || !isLatest(s, ev, OTP_SOURCES)) return stale;
       return { kind: 'OTP', otp, text: `L&T Express: shipper đang giao đơn ${o.id}. Mã nhận hàng: ${otp}. Chỉ đọc mã cho shipper khi đã cầm đúng kiện hàng.` };
     }
     case 16:
       if (o.status !== 'PENDING_REASSIGN') return stale;
       return { kind: 'REQUEUE', text: `L&T Express: đơn ${o.id} chưa kịp giao trong ca vừa qua, sẽ được xếp lại vào ca ${SLOTS[o.preferredSlot]?.label.toLowerCase() ?? ''} gần nhất. Bạn không mất lượt giao.` };
+    case 18:
+      if (o.status !== 'PENDING_REASSIGN') return stale;
+      return { kind: 'REQUEUE', text: `L&T Express: chuyến giao đơn ${o.id} bị hoãn vì sự cố vận hành của L&T, mã OTP trước đó hết hiệu lực. Đơn sẽ được xếp lại ca gần nhất, bạn không mất lượt giao.` };
+    case 7:
+      if (o.status !== 'AWAITING_DECISION' || !o.rescheduleToken) return ev.data?.disputeLink ? stale : null;
+      return { kind: 'LINK', text: `L&T Express: đơn ${o.id} chưa giao được và đã hết số lần giao lại; L&T đang hỏi ý kiến shop. Nếu bạn có ở nhà mà shipper không đến, hãy báo qua liên kết để được giao lại.`, link: linkOf(o) };
     case 6:
     case 13:
       if (o.status !== 'AWAITING_RESCHEDULE' || !isLatest(s, ev, LINK_TRANSITIONS)) return stale;
       if (o.owner === 'customer' && o.rescheduleToken) {
-        return { kind: 'LINK', text: `L&T Express: đơn ${o.id} chưa giao được. Mời chọn ca giao lại trong ${s.policy.rescheduleHorizonDays} ngày tới qua liên kết. Nếu bạn có ở nhà mà shipper không đến, hãy báo ngay trên trang này.`, link: `/?tab=khach&order=${o.id}&token=${o.rescheduleToken}` };
+        return { kind: 'LINK', text: `L&T Express: đơn ${o.id} chưa giao được. Mời chọn ca giao lại trong ${s.policy.rescheduleHorizonDays} ngày tới qua liên kết. Nếu bạn có ở nhà mà shipper không đến, hãy báo ngay trên trang này.`, link: linkOf(o) };
       }
       if (o.addressCheck === 'PENDING') {
         return { kind: 'CARE', text: `L&T Express: đơn ${o.id} chưa giao được vì địa chỉ chưa rõ. CSKH L&T sẽ gọi bạn để xác minh địa chỉ và hẹn ca giao.` };
@@ -83,7 +99,7 @@ export function notify(s, ev) {
     });
   }
   s.notifier.processed[ev.seq] = true;
-  if (ev.transition === 3) delete s.otpQueue[ev.seq];
+  delete s.otpQueue[ev.seq];
   return true;
 }
 

@@ -5,7 +5,7 @@
 //      đường nối vuông góc, không cắt hộp, không chồng đường, hộp không đè nhau, chữ vừa hộp;
 //   3. BPMN: pool/làn khớp glossary, incoming/outgoing hai đầu, gateway có điều kiện/default, DI đủ, điểm đầu/cuối chạm viền,
 //      đường vuông góc, không cắt hình, nhãn không đè;
-//   4. Độ phủ: 100% mã glossary thuộc 6 view và 3 BPMN có mặt, không có mã lạ trong tên hiển thị.
+//   4. Độ phủ: 100% mã glossary thuộc 7 view và 3 BPMN có mặt, không có mã lạ trong tên hiển thị.
 // Chạy: node tools/check-models.mjs        Mã thoát 1 nếu có lỗi.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -119,7 +119,7 @@ const ALLOWED = {
   RealizationRelationship: [
     [is('Requirement', 'Constraint'), is('Goal', 'Outcome', 'Principle', 'Requirement')],
     [is('Outcome'), is('Goal')], [is('Principle'), is('Goal')],
-    [is('BusinessProcess'), is('BusinessService')], [is('ApplicationComponent'), is('ApplicationService')],
+    [is('BusinessProcess'), is('BusinessService', 'Requirement')], [is('ApplicationComponent'), is('ApplicationService')],
   ],
   AssignmentRelationship: [[is('BusinessActor'), is('BusinessRole')], [is('BusinessRole'), is('BusinessProcess')]],
   ServingRelationship: [
@@ -143,6 +143,7 @@ const VIEW_MUST = [
   ['V4', /^(AC|AS|DO)-/],
   ['V5', /^TN-/],
   ['V6', /^(PL|GAP|WP)-/],
+  ['V7', /^BP-0\d$|^R\d+$/],
 ];
 const typeKey = (s) => s.replace(/\(.*?\)/g, '').replace(/\s+/g, '');
 
@@ -222,7 +223,7 @@ function checkArchimate(file) {
   }
 
   // View
-  ok(views.length === 6, W, `cần đúng 6 view, đang có ${views.length}`);
+  ok(views.length === 7, W, `cần đúng 7 view, đang có ${views.length}`);
   const usedEl = new Set();
   const usedRel = new Set();
   for (const v of views) {
@@ -247,7 +248,7 @@ function checkArchimate(file) {
     // Đủ nhóm phần tử
     const tag = v.attrs.name.split(' ')[0];
     const must = VIEW_MUST.find(([t]) => t === tag);
-    if (ok(!!must, VW, 'tên view phải bắt đầu bằng V1..V6')) {
+    if (ok(!!must, VW, 'tên view phải bắt đầu bằng V1..V7')) {
       const inView = new Set([...objs.values()].map((o) => o.el?.code));
       for (const code of G.keys()) if (must[1].test(code)) ok(inView.has(code), VW, `view thiếu ${code}`);
     }
@@ -330,6 +331,7 @@ const BPMN_TYPE = {
   'Exclusive gateway': ['exclusiveGateway'], 'Exclusive gateway (gộp)': ['exclusiveGateway', 'merge'],
   'Event-based gateway + timer 24h': ['eventBasedGateway', 'PT24H'],
   'Start event': ['startEvent'], 'Message start event': ['startEvent', 'message'], 'End event': ['endEvent'],
+  'Terminate end event': ['endEvent', 'terminate'],
   'Message intermediate catch event': ['intermediateCatchEvent', 'message'],
   'Timer intermediate catch event': ['intermediateCatchEvent', 'timer'],
 };
@@ -426,9 +428,10 @@ function checkBpmn(spec) {
     ok(n.name === (isMerge ? '' : expectName(n.id)), where, `tên "${n.name}" khác glossary`);
     const defs = n.node.children.map(local);
     let want = BPMN_TYPE[g.type];
-    const boundary = /^Timer boundary event( không ngắt)? \(trên (\S+)\)$/.exec(g.type);
+    const boundary = /^(Timer|Message) boundary event( không ngắt)? \(trên (\S+)\)$/.exec(g.type);
     if (boundary) {
-      want = ['boundaryEvent', 'timer'];
+      want = ['boundaryEvent', boundary[1].toLowerCase()];
+      boundary.shift();
       ok(n.node.attrs.attachedToRef === boundary[2], where, `phải gắn vào ${boundary[2]}`);
       ok(n.node.attrs.cancelActivity === (boundary[1] ? 'false' : 'true'), where, `cancelActivity phải là ${boundary[1] ? 'false (không ngắt)' : 'true (ngắt)'}`);
       ok(n.inc.length === 0, where, 'boundary event không được có luồng vào');
@@ -437,8 +440,9 @@ function checkBpmn(spec) {
     ok(n.type === want[0], where, `loại ${n.type}, glossary yêu cầu ${g.type}`);
     if (want.includes('message')) ok(defs.includes('messageEventDefinition'), where, 'thiếu messageEventDefinition');
     if (want.includes('timer')) ok(defs.includes('timerEventDefinition'), where, 'thiếu timerEventDefinition');
+    if (want.includes('terminate')) ok(defs.includes('terminateEventDefinition'), where, 'thiếu terminateEventDefinition');
     if (want.includes('merge')) ok(n.inc.length >= 2 && n.out.length === 1, where, 'cổng gộp phải có ≥2 luồng vào và 1 luồng ra');
-    if (!want.includes('message') && !want.includes('timer') && /Event$/.test(n.type)) {
+    if (!want.includes('message') && !want.includes('timer') && !want.includes('terminate') && /Event$/.test(n.type)) {
       ok(!defs.some((d) => /EventDefinition$/.test(d)), where, 'sự kiện không được có event definition');
     }
     if (isTask(n.type)) ok(wrapLines(n.name, Math.floor(130 / CHAR_W)) <= 5, where, 'tên quá dài cho task 140×80');

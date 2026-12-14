@@ -34,7 +34,7 @@ Thời lượng ước tính từ số âm tiết trong Notes, nói khoảng 160
 | 24 | ④ | Thành | K | 0:26 | Quyết định 2 thắng sát nút nên phải thí điểm trước. |
 | **25** | ⑤ Kiểm chứng | Thành | K | 0:19 | Yêu cầu nào cũng đi được tới một phép thử tự động. |
 | 26 | ⑤ | Thành | K | 0:23 | Quét QR là mở được prototype; mỗi vai trò một màn hình. |
-| **27** | ⑤ | Thành | K | 0:24 | 90/90, 131 bước, 1,3 giây, 0 lần vượt; demo cũng là test. |
+| **27** | ⑤ | Thành | K | 0:24 | 103/103, 131 bước, 1,3 giây, 0 lần vượt; demo cũng là test. |
 | **28** | ⑤ | Thành | K | 0:30 | Giữ chỗ không tạo thêm chỗ, chỉ chọn ai phải chờ; mọi ngưỡng là tham số. |
 | **29** | ⑥ Lộ trình | Long | K | 0:24 | Bốn bước, bước nào cũng có lợi ngay; bước 3 thí điểm trước. |
 | 30 | ⑥ | Long | K | 0:26 | Hai rủi ro xác suất cao nhất đã có cách đỡ trong kiến trúc. |
@@ -63,7 +63,7 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 **Nguồn của mọi con số.**
 - Không có số nào là số đo của doanh nghiệp thật. L&T Express là tổ chức giả định, và đề cho phép mô phỏng dữ liệu.
 - Số liệu đi theo ba tầng:
-  1. Giả định đầu vào GD-01…GD-24, ở `docs/assumptions.md` mục 2 và Bảng 3.1 của báo cáo.
+  1. Giả định đầu vào GD-01…GD-26, ở `docs/assumptions.md` mục 2 và Bảng 3.1 của báo cáo.
   2. Mô hình năng lực – giao lại tính ra số dẫn xuất (1.500, 128%, 300…), ở `docs/assumptions.md` mục 3, 3b, 4 và Bảng 3.2, 3.3, 9.1.
   3. Số chấm và số đo do công cụ sinh: điểm ADR (`tools/score-adr.mjs`), số test (`node --test`), thời gian gán lô (`bench/nfr-a2.json`).
 - Mỗi slide có dòng chữ nhỏ "Nguồn: …" ngay trên chân trang; mã của báo cáo (GD-xx, R1, ADR-001, T-01.2…) chỉ nằm ở dòng đó, để người nghe không vướng mã.
@@ -91,7 +91,7 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 **Slide 14, theo chân Khách 11.** Ghép bước xếp ca, thất bại và khách đặt ca Tối của S5 với bước giao có OTP của S1. Ảnh điện thoại là trang hẹn của Khách 12 trong cùng kịch bản (Hình 8.2).
 
-**Slide 15–21, kiến trúc.** Sáu khoảng cách là Bảng 10.1. Tháp 4 tầng tóm tắt các view V1–V5 (Hình 5.1–5.5); "24.122 phép kiểm, 0 lỗi" là kết quả `tools/check-models.mjs`. Ô khoanh đỏ ở slide 20 là T-01.2; năm số ở slide 21 là T-03.1, T-03.2, EV-03.3, T-03.4, T-03.6.
+**Slide 15–21, kiến trúc.** Sáu khoảng cách là Bảng 10.1. Tháp 4 tầng tóm tắt các view V1–V5 (Hình 5.1–5.5); "26.940 phép kiểm, 0 lỗi" là kết quả `tools/check-models.mjs`. Ô khoanh đỏ ở slide 20 là T-01.2; năm số ở slide 21 là T-03.1, T-03.2, EV-03.3, T-03.4, T-03.6.
 
 **Slide 22–24, quyết định.**
 - Năm tiêu chí và trọng số TC-1..TC-5 = 30/20/20/15/15% ở Bảng 4.4, khóa ở Chương 4 **trước** khi chấm. Điểm từng ô nằm trong `tools/score-adr.mjs`, script sinh Bảng 7.1. Độ nhạy: đổi từng trọng số ±10 điểm phần trăm (Bảng 7.3).
@@ -100,7 +100,7 @@ Câu chốt: các màn hình chỉ nhận tín hiệu "có thay đổi" qua `GET
 
 **Slide 25, truy vết.** Bản rút gọn của Bảng 8.4; bản đủ (có stakeholder, FR, NFR) ở `docs/traceability.md`.
 
-**Slide 27, bốn số kiểm thử.** 90/90 là kết quả `node --test`. 131 bước, 8 kịch bản là S1–S6 trong `public/scenarios.js`, cùng file mà nút "Kịch bản mẫu" chạy. 1,3 giây (1.329 ms) do `test/bench.test.js` đo ở quy mô 8.400 đơn, ghi ở `bench/nfr-a2.json` (Bảng 8.3); phải nói đây là **cận dưới**, vì prototype giữ dữ liệu trong bộ nhớ. Số đo dao động theo tải của máy (từng đo được 439 ms), nhưng luôn cách ngưỡng 5 phút hơn 200 lần. 0 lần vượt là điều mọi test đều kiểm (2.000 dãy lệnh ngẫu nhiên giữ `reserved ≤ capacity`).
+**Slide 27, bốn số kiểm thử.** 103/103 là kết quả `node --test`. 131 bước, 8 kịch bản là S1–S6 trong `public/scenarios.js`, cùng file mà nút "Kịch bản mẫu" chạy. 1,3 giây (1.329 ms) do `test/bench.test.js` đo ở quy mô 8.400 đơn, ghi ở `bench/nfr-a2.json` (Bảng 8.3); phải nói đây là **cận dưới**, vì prototype giữ dữ liệu trong bộ nhớ. Số đo dao động theo tải của máy (từng đo được 439 ms), nhưng luôn cách ngưỡng 5 phút hơn 200 lần. 0 lần vượt là điều mọi test đều kiểm (2.000 dãy lệnh ngẫu nhiên giữ `reserved ≤ capacity`).
 
 **Slide 28, đổi giả định.** Biểu đồ là Bảng 9.1 (`assumptions.md` mục 3b): cao điểm, ca Tối mất 20% người còn 1.440 chỗ; nhu cầu 1.260 đơn mới + 480 đơn hẹn lại (70% của 685 lượt giao lại ở kiến trúc đích) = 1.740, nên **luôn có 300 đơn phải chờ**. Giữ chỗ 0: 300 đơn hẹn lại chờ; 0,25 (giữ 360 chỗ): 180 đơn mới + 120 đơn hẹn lại; 0,33 = 480 / 1.440: 300 đơn mới. Đơn hẹn lại bị đẩy sang ca ngày thì thất bại khoảng 50% thay vì 20%: 300 × 0,3 = 90 lần thất bại thêm ≈ 1,6 triệu đ/ngày. Chọn 0,25 vì tỷ lệ khách chọn Tối (GD-22) chưa đo; đổi được qua AS-11 sau thí điểm. Bảng năm dòng bên phải là `assumptions.md` mục 4.
 
@@ -158,10 +158,10 @@ Là kỳ vọng thiết kế GD-14 và GD-15, không phải số đo (`docs/assu
 Đơn tràn sau đợt cao điểm cần 12–13 ngày để hấp thụ, dài hơn khoảng cách giữa hai đợt (GD-17). "Tràn ca là tạm thời" không còn đúng: R4 phải nâng thành cảnh báo tồn đọng nhiều ngày và RK-01 tăng mức tác động. Đây là điều kiện thứ 2 ở Mục 9.3.
 
 **Q14. Làm sao biết slide, báo cáo, mô hình và code không lệch nhau?**
-Một nguồn mã duy nhất là `docs/glossary.md`. `tools/check-models.mjs` kiểm mô hình ArchiMate và BPMN (24.122 phép kiểm, 0 lỗi). `tools/check-consistency.mjs` quét báo cáo, slide, docs và prototype tìm mã lạ. Kịch bản S1–S6 ở `public/scenarios.js` được cả giao diện và `test/api.test.js` dùng. Bảng 8.4 truy vết R1–R4 tới BPMN, ADR, API và test.
+Một nguồn mã duy nhất là `docs/glossary.md`. `tools/check-models.mjs` kiểm mô hình ArchiMate và BPMN (26.940 phép kiểm, 0 lỗi). `tools/check-consistency.mjs` quét báo cáo, slide, docs và prototype tìm mã lạ. Kịch bản S1–S6 ở `public/scenarios.js` được cả giao diện và `test/api.test.js` dùng. Bảng 8.4 truy vết R1–R4 tới BPMN, ADR, API và test.
 
 **Q15. POD có ảnh và số điện thoại, xử lý dữ liệu cá nhân thế nào?**
-GD-16: POD là OTP 4 số hoặc ảnh kiện tại cửa (gắn cờ hậu kiểm), không chụp mặt người nhận. NFR-S1: app shipper chỉ hiện số điện thoại của đơn chính shipper đó đang giao trong ca đang chạy; OTP và token liên kết hẹn chỉ khách thấy; nhật ký chỉ lưu phương thức POD, không lưu mã. Giới hạn của bản mock: `/api/state` mới che số, OTP, token chứ chưa tách dữ liệu theo vai trò (Mục 11.2). Rủi ro lộ dữ liệu là RK-07 (Bảng 10.3), giảm nhẹ thêm bằng phân quyền theo vai trò; dấu hiệu sớm là truy cập ảnh POD bất thường.
+GD-16: POD là OTP 4 số hoặc ảnh kiện tại cửa (gắn cờ hậu kiểm), không chụp mặt người nhận. NFR-S1: app shipper chỉ hiện số điện thoại của đơn chính shipper đó đang cầm hàng đang chạy; OTP và token liên kết hẹn chỉ khách thấy; nhật ký chỉ lưu phương thức POD, không lưu mã. Giới hạn của bản mock: `/api/state` mới che số, OTP, token chứ chưa tách dữ liệu theo vai trò (Mục 11.2). Rủi ro lộ dữ liệu là RK-07 (Bảng 10.3), giảm nhẹ thêm bằng phân quyền theo vai trò; dấu hiệu sớm là truy cập ảnh POD bất thường.
 
 **Q16. Demo chỉ có 12 đơn, dữ liệu lớn thì hệ thống còn chạy tốt không?**
 Demo 12 đơn để thầy **thấy luồng**; quy mô được kiểm riêng bằng benchmark. Có thể chạy ngay trước hội đồng: `cd prototype` rồi `node --test test/bench.test.js` (khoảng 5 giây). Lệnh này sinh 8.400 đơn của ngày cao điểm, gán qua HTTP theo lô 500 đơn, sắp tuyến, tua qua hết ca, rồi ghi `bench/nfr-a2.json`. Số đo: gán và sắp tuyến khoảng 1,3 giây; lệnh gán lẻ p95 dưới 4 ms (20 lệnh song song dưới 50 ms); hết ca 3.300 đơn 85 ms; 0 lần vượt sức chứa. Ba ý cần nói thêm. (1) Đây là cận dưới vì dữ liệu trong bộ nhớ; trên PostgreSQL ước khoảng 42 giây cho 8.400 lệnh, vẫn dưới 5 phút, và bước 2 của lộ trình nghiệm thu đúng phép đo này trên CSDL thật. (2) Đo ở quy mô thật đã tìm ra và sửa nút thắt bộ hẹn giờ O(n²) (20,8 giây → 85 ms). (3) Khi vượt ngưỡng xem lại của ADR-001 (gán lô quá 3 phút, hơn 3 hub, hoặc khoảng 30.000 đơn/ngày): chia sổ ca theo quận, đánh index cột hạn xử lý để bộ hẹn giờ chỉ đọc đơn tới hạn, cắt tuyến mỗi quận thành nhiều tuyến 30 điểm cho từng shipper (hiện mỗi quận là một tuyến), phân trang danh sách trên giao diện. Phần không đổi khi lớn lên là luật: mỗi lần đặt chỗ vẫn là một câu lệnh có điều kiện trên một dòng sổ ca.

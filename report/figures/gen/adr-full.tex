@@ -239,7 +239,7 @@ Một lệnh nghiệp vụ thường kéo theo việc ở thành phần khác:
 \end{itemize}
 Câu hỏi cần trả lời: \textbf{các tác động dây chuyền này được truyền đồng bộ hay bất đồng bộ?} Đồng thời, một sự cố ở bên thứ ba (nhà cung cấp tin nhắn) có được phép làm hỏng thao tác của shipper hay không?
 
-Phạm vi quyết định chỉ gồm \textbf{tác động phụ giữa các thành phần}. Bản thân lệnh của người dùng (AS-01..AS-13) luôn là REST đồng bộ, vì người gọi cần biết kết quả ngay: \texttt{BOOKED} hay \texttt{QUEUED}, hoặc \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}. Phép đặt chỗ trên DO-LEDGER vẫn đồng bộ và nguyên tử theo ADR-001.
+Phạm vi quyết định chỉ gồm \textbf{tác động phụ giữa các thành phần}. Bản thân lệnh của người dùng (AS-01..AS-14) luôn là REST đồng bộ, vì người gọi cần biết kết quả ngay: \texttt{BOOKED} hay \texttt{QUEUED}, hoặc \texttt{ERR\_\allowbreak{}CAPACITY\_\allowbreak{}FULL}. Phép đặt chỗ trên DO-LEDGER vẫn đồng bộ và nguyên tử theo ADR-001.
 
 \subsection*{Yếu tố quyết định}
 \begin{itemize}
@@ -291,7 +291,7 @@ Chọn \textbf{PA2: Sự kiện bất đồng bộ qua outbox và hàng đợi},
 \toprule
 \textbf{Đồng bộ (REST)} & \textbf{Bất đồng bộ (sự kiện)} \\
 \midrule
-Mọi lệnh AS-01..AS-13 từ người dùng & Gửi liên kết hẹn lại và nhắc hẹn (AC-06, T-03.2) \\
+Mọi lệnh AS-01..AS-14 từ người dùng & Gửi liên kết hẹn lại và nhắc hẹn (AC-06, T-03.2) \\
 Đặt chỗ DO-LEDGER (ADR-001) & Sắp lại điểm dừng sau khi gán (AC-03) \\
 Đánh giá chính sách ngay sau AS-04 (AC-05, cùng giao dịch, trạng thái \#6–\#8) & Cập nhật số liệu KPI (AC-07) \\
  & Hẹn giờ 24h, 48h, 4h (E-03.1, EV-03.4) do bộ lập lịch phát sự kiện \\
@@ -386,7 +386,7 @@ Chọn \textbf{PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùn
 \begin{enumerate}
 \item Mọi lệnh đổi trạng thái đi qua một hàm duy nhất. Hàm này kiểm vai trò, trạng thái nguồn và điều kiện, rồi ghi trạng thái và sự kiện cùng lúc. Lệnh bị từ chối ném \texttt{ERR\_\allowbreak{}*} và không ghi gì (glossary mục 5.2).
 \item DO-EVENT chỉ được thêm, không được sửa hay xóa. \texttt{seq} tăng đơn điệu và là khóa để ADR-003 xử lý trùng.
-\item Đổi người chịu trách nhiệm (\#11) cũng là một sự kiện. AS-04 sinh hai sự kiện vì gồm hai chuyển trạng thái (\texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY → FAILED → …}).
+\item Đổi người chịu trách nhiệm (\#11, \#17) cũng là một sự kiện. AS-04 sinh hai sự kiện vì gồm hai chuyển trạng thái (\texttt{OUT\_\allowbreak{}FOR\_\allowbreak{}DELIVERY → FAILED → …}). Việc ghi nhận không đổi trạng thái (khiếu nại, xác minh địa chỉ, cấp lại OTP, tạo đơn đổi, nhận kiện thu hồi) là sự kiện riêng với \texttt{transition = null}.
 \item Dữ liệu cá nhân trong \texttt{data} của sự kiện chỉ lưu tham chiếu: phương thức POD (OTP hoặc ảnh) và mã ảnh. Không lưu mã OTP, số điện thoại hay ảnh (NFR-S1).
 \end{enumerate}
 \subsubsection*{Hệ quả}
@@ -399,7 +399,7 @@ Chọn \textbf{PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùn
 \end{itemize}
 \subsubsection*{Cách xác nhận}
 \begin{itemize}
-\item Test trong \texttt{domain/\allowbreak{}}: với mỗi lệnh thành công, số sự kiện tăng đúng 1 (riêng AS-04 tăng 2). Với mỗi lệnh bị từ chối, số sự kiện và trạng thái không đổi.
+\item Test trong \texttt{domain/\allowbreak{}}: với mỗi lệnh thành công, mỗi chuyển trạng thái sinh đúng 1 sự kiện (AS-04 sinh 2; khách khiếu nại rồi đặt ca sinh \texttt{DELIVERY\_\allowbreak{}DISPUTED} và \#9). Với mỗi lệnh bị từ chối, số sự kiện và trạng thái không đổi.
 \item S1: nhật ký của đơn gốc và đơn đổi liên kết hai chiều với nhau qua hai trường \texttt{parentOrderId} và \texttt{exchangeOrderId}.
 \item S6: lệnh ghi hộ shipper khác (\texttt{ERR\_\allowbreak{}NOT\_\allowbreak{}ATTEMPT\_\allowbreak{}OWNER}) hay thiếu bằng chứng sinh 0 sự kiện; đối soát hết ca (\#18) sinh đúng 1 sự kiện, ghi người đối soát và lần giao bị hủy.
 \end{itemize}

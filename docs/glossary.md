@@ -69,8 +69,13 @@ Quan hệ trên view Motivation:
 - Driver *association* Assessment;
 - Assessment và DRV-03 *influence* Goal;
 - Outcome *realize* Goal;
-- Requirement *realize* Outcome (R1 → OUT-02, R2 → OUT-01) hoặc Goal (R3, R4 → GOAL-03);
+- Requirement *realize* Outcome (R1 → OUT-02, R2 → OUT-01) hoặc Goal (R3 → GOAL-03; R4 → GOAL-01 và GOAL-03, vì đơn tràn có chủ và hạn vừa giữ ca không vượt tải vừa giữ đơn không rơi);
 - Principle và Constraint *influence* Requirement.
+
+View V7 (Truy vết xuyên tầng) nối Motivation, Business và Application trên cùng một hình:
+
+- quy trình *realize* yêu cầu theo hàng BPMN của bảng truy vết (`traceability.md`, Bảng 8.4 báo cáo): BP-01 → R1, R3, R4; BP-02 → R3, R4; BP-03 → R2, R3, R4;
+- Application Service *serve* quy trình có task dùng dịch vụ đó (cột AS ở mục 2.5). AS-09, AS-10, AS-11 không gắn với task nào (tra cứu, KPI, cấu hình) nên không có trên V7.
 
 ## 2. Business layer
 
@@ -124,7 +129,7 @@ Các task và gateway có tên cố định. Tên này dùng y hệt trong BPMN,
 | T-03.2 | BP-03 | Send task | Gửi liên kết hẹn lại cho khách | (AC-06) |
 | E-03.1 | BP-03 | Event-based gateway + timer 24h | Chờ khách hẹn lại | AS-05 |
 | T-03.3 | BP-03 | User task | CSKH gọi khách | – |
-| G-03.4 | BP-03 | Exclusive gateway | Liên hệ được khách? | – |
+| G-03.4 | BP-03 | Exclusive gateway | Khách nhận giao lại? | – |
 | T-03.7 | BP-03 | User task | CSKH cập nhật địa chỉ và đặt ca hộ | AS-05 |
 | T-03.4 | BP-03 | User task | Duyệt ngoại lệ ngân sách | AS-06 |
 | G-03.2 | BP-03 | Exclusive gateway | Duyệt ngoại lệ? | – |
@@ -178,7 +183,7 @@ Mỗi file BPMN có một pool chính cho L&T Express và một pool thu gọn c
 | EV-02.6 | BP-02 | End event | Đơn về hàng chờ phân lại (BP-01) |
 | EV-02.7 | BP-02 | Timer boundary event không ngắt (trên T-02.6) | Hết ca, chưa báo kết quả |
 | EV-02.8 | BP-02 | End event | Shipper ghi kết quả (POD hoặc thất bại) |
-| EV-02.9 | BP-02 | End event | Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01) |
+| EV-02.9 | BP-02 | Terminate end event | Đơn về hàng chờ phân lại, hoàn chi phí lần giao (BP-01) |
 | M-02.1 | BP-02 | Exclusive gateway (gộp) | – |
 | EV-03.1 | BP-03 | Start event | Đơn giao thất bại (từ BP-02) |
 | EV-03.2 | BP-03 | Message intermediate catch event | Khách chọn ca |
@@ -187,6 +192,9 @@ Mỗi file BPMN có một pool chính cho L&T Express và một pool thu gọn c
 | EV-03.5 | BP-03 | End event | Đã đặt ca hoặc vào hàng chờ (BP-01) |
 | EV-03.6 | BP-03 | End event | Đã hẹn lại qua CSKH (BP-01) |
 | EV-03.7 | BP-03 | End event | Đã hoàn về kho |
+| EV-03.8 | BP-03 | Timer boundary event (trên T-03.3) | Hết hạn, không liên hệ được |
+| EV-03.9 | BP-03 | Message boundary event (trên T-03.4) | Khách khiếu nại lần giao |
+| EV-03.10 | BP-03 | End event | Đã hẹn lại qua khiếu nại (BP-01) |
 | M-03.1 | BP-03 | Exclusive gateway (gộp) | – |
 | M-03.2 | BP-03 | Exclusive gateway (gộp) | – |
 | M-03.3 | BP-03 | Exclusive gateway (gộp) | – |
@@ -194,11 +202,12 @@ Mỗi file BPMN có một pool chính cho L&T Express và một pool thu gọn c
 Quy ước định tuyến: **mọi điểm rẽ nhánh có điều kiện đều đi qua exclusive gateway**; không task nào có hơn một luồng ra (`tools/check-models.mjs` chặn trường hợp này).
 
 - T-02.1 (AS-02) sinh mã OTP cho lần giao; AC-06 gửi mã cho khách (luồng thông điệp tới ACT-KH). Khách đọc mã cho shipper ở T-02.2.
-- T-02.6 là quãng shipper đang đi giao (đơn `OUT_FOR_DELIVERY`). Hết ca mà chưa có kết quả thì timer biên **không ngắt** EV-02.7 chuyển đơn cho điều phối (#17 mục 5.1); T-02.6 vẫn tiếp tục. Điều phối đối soát ở T-02.7 (AS-14): G-02.4 tách hàng còn trên xe chưa tới khách (#18, tới EV-02.9) và trường hợp shipper đã có kết quả, chỉ chưa ghi (tới EV-02.8, shipper ghi POD hoặc thất bại như thường).
+- T-02.6 là quãng shipper đang đi giao (đơn `OUT_FOR_DELIVERY`). Hết ca mà chưa có kết quả thì timer biên **không ngắt** EV-02.7 chuyển đơn cho điều phối (#17 mục 5.1); T-02.6 vẫn tiếp tục. Điều phối đối soát ở T-02.7 (AS-14): G-02.4 tách hàng còn trên xe chưa tới khách (#18, tới EV-02.9) và trường hợp shipper đã có kết quả, chỉ chưa ghi (tới EV-02.8, shipper ghi POD hoặc thất bại như thường). EV-02.9 là *terminate* end event: lần giao đã bị hủy nên nhánh T-02.6 còn mở (do EV-02.7 không ngắt) cũng kết thúc theo.
 - Sau T-02.2 (Ghi POD), G-02.3 tách đơn có kiện thu hồi (đơn `EXCHANGE`) sang T-02.5. Cả hai end event EV-02.2 và EV-02.4 đều là trạng thái đã giao; EV-02.4 còn xác nhận kiện cũ đã về kho.
 - Sau T-03.1, G-03.3 tách lý do `RC-REFUSED` (#8 mục 5.1) đi thẳng tới M-03.2 rồi T-03.5. Các lý do khác sang G-03.1 xét ngân sách.
 - Còn ngân sách thì G-03.5 tách theo chủ của đơn: lý do `RC-BAD-ADDRESS` (owner = care) qua M-03.3 tới thẳng T-03.3, không gửi liên kết tự hẹn; lý do còn lại (owner = customer) tới T-03.2. M-03.3 gộp nhánh này với nhánh khách quá 24h không phản hồi (EV-03.3).
-- Sau T-03.3, G-03.4 tách khách liên hệ được (T-03.7: CSKH sửa địa chỉ nếu cần rồi đặt ca hộ, tới EV-03.6) và không liên hệ được, khách báo hủy hoặc địa chỉ ngoài vùng (tới M-03.2).
+- Sau T-03.3, G-03.4 tách khách nhận giao lại (T-03.7: CSKH sửa địa chỉ nếu cần rồi đặt ca hộ, tới EV-03.6) và khách báo hủy hoặc địa chỉ ngoài vùng (tới M-03.2, #12 do CSKH). Chưa liên hệ được thì CSKH gọi lại trong hạn; hết hạn (`deadline` của đơn: 48h kể từ lần thất bại) thì timer biên EV-03.8 ngắt T-03.3 và đơn tự hoàn (#12 do system).
+- T-03.4 có thêm message boundary event EV-03.9: khi hết ngân sách (#7) mà đơn chưa khiếu nại lần nào, tin báo gửi khách kèm liên kết. Khách báo "tôi có ở nhà" và chọn ca trong cùng lệnh AS-05 (#9 hoặc #10), nên việc chờ quản lý duyệt dừng lại và đơn rời BP-03 ở EV-03.10.
 - T-03.5 là service task ở làn hệ thống: hệ thống ghi yêu cầu hoàn (AS-07) sau một trong bốn quyết định: khách từ chối, CSKH chốt không giao được, quản lý không duyệt, quá hạn. Người ra quyết định là người gọi AS-07 và được ghi trong DO-EVENT; hệ thống chỉ là người gọi khi quyết định tự động (#8, #12 quá hạn, #14 quá hạn).
 
 ## 3. Application layer
@@ -240,18 +249,20 @@ Ghi chú về các dịch vụ đặc biệt:
 
 - **AS-01** nhận `{ orderId }` (một đơn) hoặc `{ orderIds: [...] }` (gán lô). Gán lô chỉ là nhiều lệnh AS-01 độc lập trong một request: mỗi đơn là một giao dịch riêng, đơn bị từ chối không làm hỏng đơn khác; kết quả trả về theo từng đơn.
 - **AS-02, AS-03, AS-04** lấy mã shipper từ người thao tác (`X-Actor`), không nhận từ thân request. Người bắt đầu lần giao là người duy nhất được ghi kết quả của lần đó (`ERR_NOT_ATTEMPT_OWNER`).
-- **AS-03** nhận `{ otpCode }` hoặc `{ photoRef }`. OTP phải khớp mã đã gửi khách cho đúng lần giao này; nhập sai 5 lần thì khóa OTP của lần giao (bộ đếm bảo mật, không phải dữ liệu đơn). Đơn đổi bắt buộc OTP và `collectId` đúng mã tem đã cấp. POD bằng ảnh được gắn cờ hậu kiểm (GD-16).
+- **AS-02** cũng nhận `{ resendOtp: true }` cho lần giao đang mở của chính shipper đó (khách không nhận được tin, hoặc OTP đã khóa): cấp mã mới, mã cũ hết hiệu lực, bộ đếm sai mở lại; tối đa 2 lần mỗi lần giao (quá thì `ERR_OTP_INVALID`). Đơn giữ trạng thái; ghi sự kiện `OTP_RESENT` để AC-06 gửi mã mới. Tổng số lần thử OTP của một lần giao vì vậy không quá 15 trên 10.000 mã.
+- **AS-03** nhận `{ otpCode }` hoặc `{ photoRef }`. OTP phải khớp mã đã gửi khách cho đúng lần giao này; nhập sai 5 lần thì khóa OTP của lần giao (bộ đếm bảo mật, không phải dữ liệu đơn); shipper xin mã mới qua AS-02. Đơn đổi bắt buộc OTP và `collectId` đúng mã tem đã cấp. POD bằng ảnh được gắn cờ hậu kiểm (GD-16).
 - **AS-04** nhận `{ reasonCode, evidence: { lat, lng, calledAt } }`. Vị trí phải cách địa chỉ không quá `evidenceRadiusM`; lý do có `callRequired` cần `calledAt` (đã gọi khách qua tổng đài ẩn số). Thiếu thì `ERR_EVIDENCE_REQUIRED` (GD-26).
 - **AS-07** do quản lý gọi cho đơn `AWAITING_DECISION` (#14), hoặc do CSKH gọi cho đơn `AWAITING_RESCHEDULE` mà mình là chủ (#12), kèm lý do `CUSTOMER_CANCELLED` hoặc `OUT_OF_AREA`. "Gọi không được" không có nút hoàn sớm: đơn chờ đủ hạn 48h rồi hệ thống tự hoàn. `system` là tác nhân nội bộ của bộ quy tắc và bộ hẹn giờ, không gọi được từ ngoài.
 - **AS-08** nhận thân `{ kind: "RETURN", orderId }` hoặc `{ kind: "COLLECT", collectId }`. Cả hai đều cần `receiptNo` dạng `KHO-` và 4–8 chữ số.
 - **AS-14** chỉ áp dụng cho đơn `OUT_FOR_DELIVERY`, thường sau #17. Nhận `{ outcome: "NOT_REACHED", note }`: hàng chưa tới khách vì lý do nội bộ (hết giờ, xe hỏng) và đã về kho. Lần giao bị hủy, chi phí của lần đó hoàn lại ngân sách, đơn về hàng chờ (#18). Nếu hàng đã tới khách thì không gọi AS-14: shipper ghi POD hoặc thất bại như thường.
-- **AS-11** nhận `{ policy: { … }, shifts: { "<shiftId>": courierCount } }`. Sức chứa ca = `courierCount × 30` điểm dừng (GD-04). Không được hạ sức chứa xuống dưới số chỗ đã đặt (R1); khi đổi tỷ lệ dự phòng thì `retryReserve` của mọi ca Tối được tính lại.
+- **AS-11** nhận `{ policy: { … }, shifts: { "<shiftId>": courierCount } }`. Sức chứa ca = `courierCount × 30` điểm dừng (GD-04). Không được hạ sức chứa xuống dưới số chỗ đã đặt (R1); khi đổi tỷ lệ dự phòng thì `retryReserve` của các ca Tối chưa kết thúc được tính lại, ca đã kết thúc giữ nguyên sổ. Chính sách mới áp cho lần đánh giá kế tiếp (NFR-B4); lượt giao lại đã mở quyền trước đó vẫn trừ đúng chi phí đã chốt (`reservedCost`), nên đổi chính sách giữa chừng không làm đơn nào vượt trần.
 - **AS-05** là một tài nguyên với hai động từ, vẫn giữ quy tắc 1 AS ↔ 1 endpoint:
   - `GET` trả **chỉ các ca còn chỗ cho đơn giao lại** trong hạn hẹn (`rescheduleHorizonDays`), tính theo DO-LEDGER (xem quy tắc chỗ dự phòng ở mục 3.4);
   - `POST` nhận `{ shiftId }` hoặc `{ preferredSlot }`. Kết quả là `BOOKED` (sang `ASSIGNED`) hoặc `QUEUED` (sang `PENDING_REASSIGN`), xem #9 và #10 ở mục 5.1.
   - Khách gọi phải kèm `token` của liên kết trong tin nhắn (mỗi chu kỳ hẹn một token, hết hiệu lực khi đặt xong); sai hoặc hết hạn thì `ERR_LINK_INVALID`. Khách được kèm `dispute: true` ("tôi có ở nhà, shipper không đến"): lần giao vừa thất bại bị gắn cờ khiếu nại và đơn được bù một lượt vào ngân sách, tối đa một lần mỗi đơn.
-  - Đơn chờ xác minh địa chỉ (`RC-BAD-ADDRESS`) thì khách không tự đặt được (`ERR_ADDRESS_UNVERIFIED`). CSKH gửi kèm `address: { address, district, lat, lng }` để xác minh rồi đặt ca hộ trong cùng lệnh.
-- **AS-12** chỉ sắp xếp các đơn đã `ASSIGNED` vào ca. Nó **không đổi trạng thái đơn** và không chạm sổ sức chứa, nên không thể làm vi phạm R1. Kết quả ghi vào DO-ROUTE theo đợt: các điểm đã xuất phát của đợt trước giữ nguyên thứ tự, đơn gán thêm giữa ca thành đợt bổ sung. Ca đã kết thúc thì không sắp lại.
+  - Đơn đã hết ngân sách (`AWAITING_DECISION`, #7) mà chưa khiếu nại lần nào thì tin báo cũng kèm liên kết: khách đặt được từ trạng thái này **chỉ khi** kèm `dispute: true` (không kèm thì `ERR_STATE`); CSKH không đặt hộ đơn đang chờ quản lý.
+  - Đơn chờ xác minh địa chỉ (`RC-BAD-ADDRESS`) thì khách không tự đặt được (`ERR_ADDRESS_UNVERIFIED`). CSKH gửi kèm `address: { address, district, lat, lng }` để xác minh rồi đặt ca hộ trong cùng lệnh; `district` phải là một trong ba quận phục vụ (DD, HBT, TX), ngoài vùng thì CSKH chuyển hoàn với lý do `OUT_OF_AREA`.
+- **AS-12** chỉ sắp xếp các đơn đã `ASSIGNED` vào ca. Nó **không đổi trạng thái đơn** và không chạm sổ sức chứa, nên không thể làm vi phạm R1. Kết quả ghi vào DO-ROUTE theo đợt: các điểm đã xuất phát của đợt trước giữ nguyên thứ tự, đơn gán thêm giữa ca thành đợt bổ sung; đơn đã rời ca (lần giao bị hủy ở #18) bị bỏ khỏi tuyến cũ và quãng đường tính lại. AS-12 đọc DO-ORDER, DO-SHIFT và ghi DO-ROUTE. Ca đã kết thúc thì không sắp lại.
 - **AS-13** tạo một đơn mới loại `EXCHANGE`. Đơn đổi đi qua BP-01 như mọi đơn, nghĩa là **cũng tiêu thụ sức chứa ca** (điểm A×B).
 - **Khuôn dạng mã:** đơn `DH-` và 3–8 chữ số; kiện thu hồi `KTH-` và 3–20 ký tự chữ hoa, số, gạch nối; biên nhận `KHO-` và 4–8 chữ số. Mã sai khuôn dạng bị từ chối trước khi chạm sổ ca hay trạng thái.
 
@@ -265,10 +276,10 @@ Prototype có thêm bảy **endpoint công cụ demo**, không phải Applicatio
 | DO-SHIFT | Ca giao | `Shift` | id, date, slot (SANG/CHIEU/TOI), courierCount |
 | DO-LEDGER | Sổ sức chứa ca | `CapacityLedger` | shiftId, capacity, reservedNew, reservedRetry, retryReserve |
 | DO-ROUTE | Tuyến | `Route` | id, district, shiftId, stops[] (orderId, seq) |
-| DO-ATTEMPT | Lần giao | `DeliveryAttempt` | orderId, no, courierId, shiftId, cost, result (`DELIVERED` \| `FAILED` \| `CANCELLED`), reasonCode, otpHash, evidence (lat, lng, distanceM, calledAt), disputed |
+| DO-ATTEMPT | Lần giao | `DeliveryAttempt` | orderId, no, courierId, shiftId, cost, result (`DELIVERED` \| `FAILED` \| `CANCELLED`), reasonCode, otpHash, otpResends, evidence (lat, lng, distanceM, calledAt), disputed |
 | DO-POD | Bằng chứng giao (POD) | `ProofOfDelivery` | orderId, method (`OTP` \| `PHOTO`), photoRef, audit (ảnh chờ hậu kiểm), collectId (chỉ có ở đơn đổi), at; không lưu mã OTP |
 | DO-COLLECT | Kiện thu hồi | `CollectedParcel` | id, exchangeOrderId, originalOrderId, status (`COLLECTED` \| `RECEIVED_AT_HUB`), receiptNo |
-| DO-BUDGET | Ngân sách giao lại | `RetryBudget` | orderId, limit (chốt lúc đánh giá #6/#7, không đổi theo chính sách về sau), spent, bonus (lượt cộng thêm do ngoại lệ hoặc khiếu nại), exceptionApprovedBy, disputed |
+| DO-BUDGET | Ngân sách giao lại | `RetryBudget` | orderId, limit (chốt lúc đánh giá #6/#7, không đổi theo chính sách về sau), spent, bonus (lượt cộng thêm do ngoại lệ hoặc khiếu nại), reservedCost (chi phí lượt giao lại chốt lúc mở quyền ở #6, #13 hoặc khi khiếu nại; AS-02 trừ đúng số này), exceptionApprovedBy, disputed |
 | DO-POLICY | Chính sách giao lại | `RetryPolicy` | costPerAttempt (≥ 1.000), retryBudget, rescheduleTimeoutH (1–72), decisionTimeoutH (1–24), rescheduleHorizonDays (1–7), **eveningRetryReserveRatio**, evidenceRadiusM, rules[] (reasonCode duy nhất, label, action, owner, callRequired) |
 | DO-EVENT | Sự kiện đơn | `OrderEvent` | seq, orderId, type, fromStatus, toStatus, actorRole, at, data |
 | DO-RECEIPT | Biên nhận kho | `HubReceipt` | receiptNo, kind (`RETURN` \| `COLLECT`), refId, hubClerk, at |
@@ -332,14 +343,14 @@ Ca Tối có sức chứa nhỏ nhất vì chỉ dài 3 giờ và ít shipper nh
 |---|---|---|---|---|---|---|
 | 1 | CREATED, PENDING_REASSIGN | AS-01 | dispatcher | Đặt chỗ có điều kiện thành công (mục 3.4) → tăng `reservedNew` hoặc `reservedRetry` | ASSIGNED; giữ preferredSlot; gửi tin báo ca | R1 |
 | 2 | CREATED | AS-01 | dispatcher | Ca hết chỗ cho loại đơn này | PENDING_REASSIGN; owner = dispatcher; deadline = đầu ca kế | R1, R4 |
-| 3 | ASSIGNED | AS-02 | courier | Ca của đơn đang chạy | OUT_FOR_DELIVERY; `attemptCount + 1`; từ lần thứ 2 trở đi thì `retrySpent += costPerAttempt`; sinh OTP gửi khách | R2, R3 |
+| 3 | ASSIGNED | AS-02 | courier | Ca của đơn đang chạy | OUT_FOR_DELIVERY; `attemptCount + 1`; từ lần thứ 2 trở đi thì `retrySpent += reservedCost` (chi phí đã chốt khi mở quyền giao lại); sinh OTP gửi khách | R2, R3 |
 | 4 | OUT_FOR_DELIVERY | AS-03 | courier của lần giao | OTP khớp hoặc có ảnh; nếu `EXCHANGE` thì phải OTP và `collectId` đúng tem | DELIVERED; với `EXCHANGE` sinh DO-COLLECT `COLLECTED` | R3 |
 | 5 | OUT_FOR_DELIVERY | AS-04 | courier của lần giao | Có mã `RC-*` và bằng chứng (GD-26) | FAILED, rồi hệ thống chạy ngay T-03.1 (#6–#8) | R2 |
-| 6 | FAILED | T-03.1 (tự động) | system | Lý do cho phép giao lại **và** `limit − spent ≥ costPerAttempt` (chốt `limit`) | AWAITING_RESCHEDULE; owner = customer, deadline = +24h, gửi liên kết hẹn (T-03.2); riêng `RC-BAD-ADDRESS`: owner = care, deadline = +48h, không gửi liên kết | R2 |
-| 7 | FAILED | T-03.1 (tự động) | system | Lý do cho phép giao lại **và** ngân sách không đủ | AWAITING_DECISION; owner = manager; deadline = +4h | R2, R4 |
+| 6 | FAILED | T-03.1 (tự động) | system | Lý do cho phép giao lại **và** `limit − spent ≥ costPerAttempt` (chốt `limit` và `reservedCost`) | AWAITING_RESCHEDULE; owner = customer, deadline = +24h, gửi liên kết hẹn (T-03.2); riêng `RC-BAD-ADDRESS`: owner = care, deadline = +48h, không gửi liên kết | R2 |
+| 7 | FAILED | T-03.1 (tự động) | system | Lý do cho phép giao lại **và** ngân sách không đủ | AWAITING_DECISION; owner = manager; deadline = +4h; đơn chưa khiếu nại và không do CSKH xác minh địa chỉ thì gửi tin kèm liên kết khiếu nại | R2, R4 |
 | 8 | FAILED | AS-07 (tự động) | system | Lý do `RC-REFUSED` | RETURN_REQUESTED | R2 |
-| 9 | AWAITING_RESCHEDULE | AS-05 `POST { shiftId }` | customer (có token), care | Ca được chọn vẫn còn chỗ cho đơn giao lại lúc ghi (mục 3.4) → `reservedRetry + 1`; địa chỉ không chờ xác minh | ASSIGNED; preferredSlot = khung của ca khách (hoặc CSKH) chọn; gửi tin báo ca; kết quả `BOOKED` | R1, R2 |
-| 10 | AWAITING_RESCHEDULE | AS-05 `POST { shiftId }` hoặc `POST { preferredSlot }` | customer, care | (a) ca vừa bị lấp đầy do tranh chấp đúng lúc bấm, **hoặc** (b) không còn ca nào thuộc khung khách muốn trong hạn hẹn, khách chọn "ưu tiên khung này, L&T Express xếp khi có chỗ" (`preferredSlot` có thể là `ANY`) | PENDING_REASSIGN; ghi `preferredSlot`; owner = dispatcher; deadline = đầu ca gần nhất thuộc `preferredSlot`; kết quả `QUEUED` với lý do `CAPACITY_FULL` | R1, R4 |
+| 9 | AWAITING_RESCHEDULE; AWAITING_DECISION (chỉ khách, kèm `dispute: true`) | AS-05 `POST { shiftId }` | customer (có token), care | Ca được chọn vẫn còn chỗ cho đơn giao lại lúc ghi (mục 3.4) → `reservedRetry + 1`; địa chỉ không chờ xác minh | ASSIGNED; preferredSlot = khung của ca khách (hoặc CSKH) chọn; gửi tin báo ca; kết quả `BOOKED` | R1, R2 |
+| 10 | AWAITING_RESCHEDULE; AWAITING_DECISION (chỉ khách, kèm `dispute: true`) | AS-05 `POST { shiftId }` hoặc `POST { preferredSlot }` | customer, care | (a) ca vừa bị lấp đầy do tranh chấp đúng lúc bấm, **hoặc** (b) không còn ca nào thuộc khung khách muốn trong hạn hẹn, khách chọn "ưu tiên khung này, L&T Express xếp khi có chỗ" (`preferredSlot` có thể là `ANY`) | PENDING_REASSIGN; ghi `preferredSlot`; owner = dispatcher; deadline = đầu ca gần nhất thuộc `preferredSlot`; kết quả `QUEUED` với lý do `CAPACITY_FULL` | R1, R4 |
 | 11 | AWAITING_RESCHEDULE | timer 24h | system | Khách không phản hồi | (giữ trạng thái) owner = care; deadline = +24h (T-03.3) | R4 |
 | 12 | AWAITING_RESCHEDULE | AS-07 | system (hết hạn); hoặc care là chủ | Hết hạn mà CSKH vẫn không liên hệ được; hoặc CSKH xác nhận khách hủy / địa chỉ ngoài vùng | RETURN_REQUESTED | R4 |
 | 13 | AWAITING_DECISION | AS-06 | manager | Đơn chưa dùng ngoại lệ (shop yêu cầu giao thêm, phí tính cho shop) → `limit = max(limit, spent) + costPerAttempt`, ghi người duyệt | AWAITING_RESCHEDULE; owner theo lý do; gửi liên kết hẹn nếu owner = customer | R2, R4 |
@@ -347,14 +358,14 @@ Ca Tối có sức chứa nhỏ nhất vì chỉ dài 3 giờ và ít shipper nh
 | 15 | RETURN_REQUESTED | AS-08 `kind: RETURN` | hub | Có `receiptNo` | RETURNED | R3 |
 | 16 | ASSIGNED | timer hết ca (EV-02.5) | system | Ca của đơn đã kết thúc mà shipper chưa nhận hàng (chưa có AS-02) | PENDING_REASSIGN; giữ `preferredSlot` khách đã chọn (nếu là `ANY` thì lấy khung của ca vừa hết); owner = dispatcher; deadline = đầu ca gần nhất cùng khung; gửi tin báo dời ca; `attemptCount`, `retrySpent` giữ nguyên | R1, R4 |
 | 17 | OUT_FOR_DELIVERY | timer hết ca (EV-02.7) | system | Ca của đơn đã kết thúc mà shipper chưa ghi POD hay thất bại (owner vẫn là courier) | (giữ trạng thái) owner = dispatcher; deadline = đầu ca kế; `attemptCount`, `retrySpent`, sổ ca giữ nguyên | R4 |
-| 18 | OUT_FOR_DELIVERY | AS-14 | dispatcher, manager | Đối soát: hàng chưa tới khách vì lý do nội bộ và đã về kho | PENDING_REASSIGN; lần giao `CANCELLED`, `attemptCount − 1`, chi phí lần đó hoàn lại `retrySpent`; owner = dispatcher; deadline = đầu ca kế | R2, R4 |
+| 18 | OUT_FOR_DELIVERY | AS-14 | dispatcher, manager | Đối soát: hàng chưa tới khách vì lý do nội bộ và đã về kho | PENDING_REASSIGN; lần giao `CANCELLED`, `attemptCount − 1`, chi phí lần đó hoàn lại `retrySpent` (và trả lại `reservedCost`); owner = dispatcher; deadline = đầu ca kế; gửi tin báo hoãn chuyến; chỗ đã đặt trong sổ ca giữ nguyên | R2, R4 |
 
 Các quy tắc đi kèm bảng:
 
 - `RETURN_REQUESTED` **chỉ** được tạo qua AS-07 (#8, #12, #14). Người quyết định được ghi đúng trong DO-EVENT: `system` chỉ khi quyết định tự động; CSKH và quản lý ghi tên mình kèm lý do. AS-06 không còn tác động lên `RETURN_REQUESTED`, nên không xảy ra xung đột giữa quyết định của Quản lý và biên nhận của Thủ kho.
 - Mỗi chuyển trạng thái ghi **đúng một** DO-EVENT. Thay đổi owner ở #11 và #17 cũng ghi một sự kiện. Riêng AS-04 sinh hai sự kiện (ghi thất bại, quyết định chính sách) vì gồm hai chuyển trạng thái.
-- Trường `type` của DO-EVENT trong prototype: #1 `SHIFT_ASSIGNED`, #2 `SHIFT_OVERFLOW_QUEUED`, #3 `ATTEMPT_STARTED`, #4 `POD_RECORDED`, #5 `DELIVERY_FAILED`, #6 `RESCHEDULE_LINK_REQUESTED`, #7 `BUDGET_DECISION_REQUIRED`, #8/#12/#14 `RETURN_REQUESTED` (phân biệt bằng trường `transition`), #9 `RESCHEDULE_BOOKED`, #10 `RESCHEDULE_QUEUED`, #11 `OWNER_ESCALATED`, #13 `BUDGET_EXCEPTION_APPROVED`, #15 `RETURN_RECEIVED`, #16 `SHIFT_ENDED_REQUEUED`, #17 `SHIFT_ENDED_UNREPORTED`, #18 `ATTEMPT_CANCELLED_INTERNAL`. Bốn sự kiện không đổi trạng thái (`transition = null`): `EXCHANGE_CREATED` (AS-13, ghi trên đơn gốc), `COLLECT_RECEIVED` (AS-08 `kind: COLLECT`, ghi trên đơn đổi), `ADDRESS_VERIFIED` (AS-05 do CSKH) và `DELIVERY_DISPUTED` (AS-05 do khách khiếu nại).
-- Tin nhắn khách (AC-06, GD-11) gửi theo sự kiện: #1 và #9 báo ca giao; #3 gửi OTP; #16 báo dời ca; #6 và #13 gửi liên kết hẹn khi owner = customer, hoặc báo "CSKH sẽ gọi xác minh địa chỉ" khi owner = care. Lúc gửi, tin nào không còn đúng với trạng thái hiện tại của đơn thì bỏ qua. Mã OTP nằm trong hàng gửi tin, không nằm trong DO-EVENT.
+- Trường `type` của DO-EVENT trong prototype: #1 `SHIFT_ASSIGNED`, #2 `SHIFT_OVERFLOW_QUEUED`, #3 `ATTEMPT_STARTED`, #4 `POD_RECORDED`, #5 `DELIVERY_FAILED`, #6 `RESCHEDULE_LINK_REQUESTED`, #7 `BUDGET_DECISION_REQUIRED`, #8/#12/#14 `RETURN_REQUESTED` (phân biệt bằng trường `transition`), #9 `RESCHEDULE_BOOKED`, #10 `RESCHEDULE_QUEUED`, #11 `OWNER_ESCALATED`, #13 `BUDGET_EXCEPTION_APPROVED`, #15 `RETURN_RECEIVED`, #16 `SHIFT_ENDED_REQUEUED`, #17 `SHIFT_ENDED_UNREPORTED`, #18 `ATTEMPT_CANCELLED_INTERNAL`. Năm sự kiện không đổi trạng thái (`transition = null`): `EXCHANGE_CREATED` (AS-13, ghi trên đơn gốc), `COLLECT_RECEIVED` (AS-08 `kind: COLLECT`, ghi trên đơn đổi), `ADDRESS_VERIFIED` (AS-05 do CSKH), `DELIVERY_DISPUTED` (AS-05 do khách khiếu nại) và `OTP_RESENT` (AS-02 cấp lại OTP).
+- Tin nhắn khách (AC-06, GD-11) gửi theo sự kiện: #1 và #9 báo ca giao; #3 và `OTP_RESENT` gửi OTP; #16 và #18 báo dời ca; #6 và #13 gửi liên kết hẹn khi owner = customer, hoặc báo "CSKH sẽ gọi xác minh địa chỉ" khi owner = care; #7 báo hết lượt kèm liên kết khiếu nại (nếu đơn còn quyền khiếu nại). Lúc gửi, tin nào không còn đúng với trạng thái hiện tại của đơn thì bỏ qua. Mã OTP nằm trong hàng gửi tin, không nằm trong DO-EVENT.
 - #18 không phải lần giao thất bại của khách: lần giao bị hủy vì lý do nội bộ, nên khách không mất lượt và L&T không tính chi phí giao lại cho lần đó.
 - #16 không phải lần giao thất bại: không có lượt giao nên không trừ ngân sách giao lại, đơn mới vẫn là đơn mới. Chỗ đã đặt ở ca vừa hết giữ nguyên trong sổ (ca đã đóng, không ai đặt được nữa); đơn đặt chỗ mới qua AS-01 như mọi đơn ở hàng chờ. Đơn đã nhận hàng (`OUT_FOR_DELIVERY`) khi hết ca không bị #16 chạm tới mà đi #17: đơn vẫn đang giao, nhưng người chịu trách nhiệm chuyển sang điều phối với hạn là đầu ca kế, để đối soát với shipper (hàng còn trên xe, đã giao mà quên ghi, hay đã thất bại). Timer #17 chỉ chạy một lần. Shipper vẫn ghi POD hoặc thất bại sau giờ ca; nếu hàng chưa tới khách thì điều phối đối soát qua AS-14 (#18). Quá hạn mà vẫn chưa có kết quả thì KPI báo đỏ, giống đơn tràn ca quá hạn.
 - "Đầu ca kế" ở #2, #17, #18 và "đầu ca gần nhất thuộc `preferredSlot`" ở #10, #16 tính theo lịch ca (GD-03), không phụ thuộc ca đã được khai báo trong dữ liệu hay chưa. Ở #2, đầu ca kế tính từ ca bị đầy: đơn xếp trước cho ca ngày mai chưa gấp, hạn là trước ca liền sau ca đó.
@@ -377,10 +388,10 @@ Các quy tắc đi kèm bảng:
 | Đơn gốc đã có đơn đổi, hoặc không phải `DELIVERY` đã `DELIVERED` | `ERR_EXCHANGE_EXISTS` / `ERR_STATE` | DELIVERED |
 | Thiếu số biên nhận kho | `ERR_RECEIPT_REQUIRED` | RETURN_REQUESTED / COLLECTED |
 | Báo thất bại thiếu vị trí gần địa chỉ hoặc chưa gọi khách | `ERR_EVIDENCE_REQUIRED` | OUT_FOR_DELIVERY |
-| OTP sai, OTP đã bị khóa, hoặc đơn đổi ghi POD bằng ảnh | `ERR_OTP_INVALID` | OUT_FOR_DELIVERY |
+| OTP sai, OTP đã bị khóa, đơn đổi ghi POD bằng ảnh, hoặc đã cấp lại OTP đủ 2 lần | `ERR_OTP_INVALID` | OUT_FOR_DELIVERY |
 | Shipper ghi kết quả cho lần giao không phải của mình | `ERR_NOT_ATTEMPT_OWNER` | OUT_FOR_DELIVERY |
 | Khách tự đặt ca hoặc CSKH đặt ca khi địa chỉ còn chờ xác minh | `ERR_ADDRESS_UNVERIFIED` | AWAITING_RESCHEDULE |
-| Liên kết hẹn thiếu token, sai token hoặc đã dùng | `ERR_LINK_INVALID` | AWAITING_RESCHEDULE |
+| Liên kết hẹn thiếu token, sai token hoặc đã dùng | `ERR_LINK_INVALID` | AWAITING_RESCHEDULE, AWAITING_DECISION |
 
 Ngoài 14 mã nghiệp vụ trên, tầng API có **hai mã kỹ thuật** (lỗi giao tiếp, không phải quy tắc nghiệp vụ, không có trong BPMN), cũng theo quy tắc không đổi dữ liệu và 0 sự kiện:
 
@@ -403,7 +414,7 @@ Hết ca cũng không làm đơn rơi: đơn còn `ASSIGNED` khi ca đóng tự 
 
 `ERR_*` luôn có nghĩa "không đổi dữ liệu". Vì vậy ở #10 kết quả trả về là `QUEUED` với lý do `CAPACITY_FULL`, không phải `ERR_CAPACITY_FULL`: lệnh của khách *thành công* theo nghĩa đơn đã được xếp hàng có chủ.
 
-Khi phân lại, điều phối xem `preferredSlot` để ưu tiên. Gán khác khung khách muốn vẫn được phép (khi khách để `ANY`, hoặc khi buộc phải làm), nhưng nhật ký ghi lại lựa chọn đó. Lý do: giao ngoài khung khách có nhà làm tăng khả năng thất bại lần nữa và tốn ngân sách (R2).
+Khi phân lại, AS-01 gán lô xét đơn theo thứ tự ưu tiên của ADR-001 (đến hạn trước khi ca bắt đầu, đơn giao lại trước đơn mới, `preferredSlot` trùng khung ca rồi `ANY`, vào hàng chờ trước), nên ca chỉ còn ít chỗ thì đơn ưu tiên cao được chỗ trước; kết quả vẫn trả theo thứ tự mã gửi lên. Điều phối xem `preferredSlot` để ưu tiên. Gán khác khung khách muốn vẫn được phép (khi khách để `ANY`, hoặc khi buộc phải làm), nhưng nhật ký ghi lại lựa chọn đó. Lý do: giao ngoài khung khách có nhà làm tăng khả năng thất bại lần nữa và tốn ngân sách (R2).
 
 ## 6. Mã lý do thất bại
 

@@ -55,7 +55,7 @@ Chọn **PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao
 
 1. Mọi lệnh đổi trạng thái đi qua một hàm duy nhất. Hàm này kiểm vai trò, trạng thái nguồn và điều kiện, rồi ghi trạng thái và sự kiện cùng lúc. Lệnh bị từ chối ném `ERR_*` và không ghi gì (glossary mục 5.2).
 2. DO-EVENT chỉ được thêm, không được sửa hay xóa. `seq` tăng đơn điệu và là khóa để ADR-003 xử lý trùng.
-3. Đổi người chịu trách nhiệm (#11) cũng là một sự kiện. AS-04 sinh hai sự kiện vì gồm hai chuyển trạng thái (`OUT_FOR_DELIVERY → FAILED → …`).
+3. Đổi người chịu trách nhiệm (#11, #17) cũng là một sự kiện. AS-04 sinh hai sự kiện vì gồm hai chuyển trạng thái (`OUT_FOR_DELIVERY → FAILED → …`). Việc ghi nhận không đổi trạng thái (khiếu nại, xác minh địa chỉ, cấp lại OTP, tạo đơn đổi, nhận kiện thu hồi) là sự kiện riêng với `transition = null`.
 4. Dữ liệu cá nhân trong `data` của sự kiện chỉ lưu tham chiếu: phương thức POD (OTP hoặc ảnh) và mã ảnh. Không lưu mã OTP, số điện thoại hay ảnh (NFR-S1).
 
 ### Hệ quả
@@ -68,7 +68,7 @@ Chọn **PA2: Trạng thái hiện tại + nhật ký sự kiện ghi cùng giao
 
 ### Cách xác nhận
 
-- Test trong `domain/`: với mỗi lệnh thành công, số sự kiện tăng đúng 1 (riêng AS-04 tăng 2). Với mỗi lệnh bị từ chối, số sự kiện và trạng thái không đổi.
+- Test trong `domain/`: với mỗi lệnh thành công, mỗi chuyển trạng thái sinh đúng 1 sự kiện (AS-04 sinh 2; khách khiếu nại rồi đặt ca sinh `DELIVERY_DISPUTED` và #9). Với mỗi lệnh bị từ chối, số sự kiện và trạng thái không đổi.
 - S1: nhật ký của đơn gốc và đơn đổi liên kết hai chiều với nhau qua hai trường `parentOrderId` và `exchangeOrderId`.
 - S6: lệnh ghi hộ shipper khác (`ERR_NOT_ATTEMPT_OWNER`) hay thiếu bằng chứng sinh 0 sự kiện; đối soát hết ca (#18) sinh đúng 1 sự kiện, ghi người đối soát và lần giao bị hủy.
 

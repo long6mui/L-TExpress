@@ -839,3 +839,176 @@ describe('KPI (AS-10)', () => {
     assert.deepEqual([computeKpi(s).fadr.firstAttempts, computeKpi(s).fadr.value], [1, 1]);
   });
 });
+
+describe('Đổi chính sách giữa chừng qua AS-11: không hồi tố', () => {
+  test('tăng costPerAttempt sau khi đã mở quyền giao lại: lượt kế trừ đúng số đã chốt, không đơn nào vượt trần', () => {
+    const s = fresh();
+    outForDelivery(s, 'DH-007');
+    failAndBook(s, 'DH-007', 'CHIEU-15');
+    assert.equal(s.budgets['DH-007'].reservedCost, 18000);
+    M.updatePolicy(s, QL, { policy: { costPerAttempt: 40000 } });
+    M.advanceClock(s, '2026-12-15T13:00');
+    assert.equal(M.startAttempt(s, SP, 'DH-007').events[0].data.cost, 18000);
+    assert.deepEqual([s.budgets['DH-007'].spent, s.budgets['DH-007'].reservedCost, computeKpi(s).retryCost.overBudget], [18000, null, 0]);
+    // chính sách mới có hiệu lực ở lần đánh giá kế (NFR-B4): còn 18.000 < 40.000 nên chờ quản lý quyết định
+    assert.equal(failWith(s, 'DH-007').decision, 'DECISION');
+    assert.equal(computeKpi(s).retryCost.overBudget, 0);
+  });
+
+  test('hạ retryBudget sau khi khách khiếu nại: lượt bù giữ nguyên, chỉ phần ngân sách chuẩn theo chính sách mới', () => {
+    const s = fresh();
+    outForDelivery(s, 'DH-007');
+    failWith(s, 'DH-007');
+    M.reschedule(s, KH, 'DH-007', { shiftId: 'CHIEU-15', dispute: true, token: s.orders['DH-007'].rescheduleToken });
+    assert.deepEqual([s.budgets['DH-007'].limit, s.budgets['DH-007'].bonus], [54000, 18000]);
+    M.updatePolicy(s, QL, { policy: { retryBudget: 18000 } });
+    M.advanceClock(s, '2026-12-15T13:00');
+    M.startAttempt(s, SP, 'DH-007');
+    const d = failWith(s, 'DH-007');
+    assert.deepEqual([d.decision, s.budgets['DH-007'].limit, s.budgets['DH-007'].spent], ['RESCHEDULE', 36000, 18000], 'trần = 18.000 chuẩn + 18.000 bù khiếu nại');
+  });
+
+  test('lượt giao lại bị hủy khi đối soát (#18) không mất số đã chốt, kể cả khi chính sách vừa đổi', () => {
+    const s = fresh();
+    outForDelivery(s, 'DH-001');
+    failAndBook(s, 'DH-001', 'CHIEU-15');
+    M.advanceClock(s, '2026-12-15T13:00');
+    M.startAttempt(s, SP, 'DH-001');
+    M.updatePolicy(s, QL, { policy: { costPerAttempt: 40000 } });
+    M.reconcile(s, DP, 'DH-001', { outcome: 'NOT_REACHED' });
+    assert.deepEqual([s.budgets['DH-001'].spent, s.budgets['DH-001'].reservedCost], [0, 18000]);
+    M.assignToShift(s, DP, 'TOI-15', 'DH-001');
+    M.advanceClock(s, '2026-12-15T18:00');
+    assert.equal(M.startAttempt(s, SP, 'DH-001').events[0].data.cost, 18000);
+    assert.equal(computeKpi(s).retryCost.overBudget, 0);
+  });
+
+  test('AS-11 không tính lại sổ của ca đã kết thúc: đổi tỷ lệ dự phòng chỉ áp cho ca Tối chưa kết thúc', () => {
+    const s = fresh();
+    M.advanceClock(s, '2026-12-15T22:00');
+    M.updatePolicy(s, QL, { policy: { eveningRetryReserveRatio: 0.5 } });
+    assert.deepEqual([s.ledgers['TOI-15'].retryReserve, s.ledgers['TOI-16'].retryReserve], [1, 2]);
+  });
+});
+
+describe('Khiếu nại khi đơn đã hết lượt giao lại (#7)', () => {
+  test('#7 gửi liên kết khiếu nại; khách chỉ đặt lại được khi khiếu nại, được bù một lượt và giao lại không vượt trần', () => {
+    const s = fresh();
+    toDecision(s);
+    const o = s.orders['DH-007'];
+    assert.equal(o.status, 'AWAITING_DECISION');
+    assert.ok(o.rescheduleToken, '#7 cấp liên kết khiếu nại');
+    relay(s);
+    assert.match(s.mailbox.filter((m) => m.orderId === 'DH-007' && m.kind === 'LINK').at(-1).text, /hết số lần giao lại/);
+    const token = o.rescheduleToken;
+    assert.equal(M.rescheduleOptions(s, KH, 'DH-007', { token }).disputeOnly, true);
+    rejects(s, () => M.reschedule(s, KH, 'DH-007', { shiftId: 'SANG-16', token }), 'ERR_STATE');
+    rejects(s, () => M.reschedule(s, CS, 'DH-007', { shiftId: 'SANG-16' }), 'ERR_STATE');
+    rejects(s, () => M.reschedule(s, KH, 'DH-007', { shiftId: 'SANG-16', dispute: true, token: 'sai' }), 'ERR_LINK_INVALID');
+    const r = M.reschedule(s, KH, 'DH-007', { shiftId: 'SANG-16', dispute: true, token });
+    assert.deepEqual(typesOf(r), ['DELIVERY_DISPUTED', 9]);
+    assert.deepEqual([r.order.status, r.budget.limit, r.budget.spent, r.budget.reservedCost, r.order.rescheduleToken], ['ASSIGNED', 54000, 36000, 18000, null]);
+    M.advanceClock(s, '2026-12-16T08:00');
+    assert.equal(M.startAttempt(s, SP, 'DH-007').events[0].data.cost, 18000);
+    assert.equal(computeKpi(s).retryCost.overBudget, 0);
+  });
+
+  test('quản lý duyệt hoặc hết hạn thì liên kết khiếu nại ở #7 hết hiệu lực', () => {
+    const s = fresh();
+    toDecision(s);
+    const old = s.orders['DH-007'].rescheduleToken;
+    M.approveException(s, QL, 'DH-007');
+    assert.notEqual(s.orders['DH-007'].rescheduleToken, old);
+    rejects(s, () => M.reschedule(s, KH, 'DH-007', { shiftId: 'SANG-16', token: old }), 'ERR_LINK_INVALID');
+    const t = fresh();
+    toDecision(t);
+    M.advanceClock(t, '2026-12-15T23:00'); // quá 4h: #14
+    assert.deepEqual([t.orders['DH-007'].status, t.orders['DH-007'].rescheduleToken], ['RETURN_REQUESTED', null]);
+  });
+
+  test('không có liên kết khiếu nại ở #7 khi đơn đã khiếu nại một lần hoặc do CSKH xác minh địa chỉ', () => {
+    const s = fresh({ retryBudget: 0 });
+    outForDelivery(s, 'DH-001');
+    failWith(s, 'DH-001', 'RC-BAD-ADDRESS');
+    outForDelivery(s, 'DH-002');
+    failWith(s, 'DH-002', 'RC-ABSENT');
+    relay(s);
+    assert.deepEqual([s.orders['DH-001'].status, s.orders['DH-001'].rescheduleToken, kinds(s, 'DH-001').includes('LINK')], ['AWAITING_DECISION', null, false]);
+    assert.ok(s.orders['DH-002'].rescheduleToken && kinds(s, 'DH-002').includes('LINK'));
+    M.reschedule(s, KH, 'DH-002', { shiftId: 'CHIEU-15', dispute: true, token: s.orders['DH-002'].rescheduleToken });
+    M.advanceClock(s, '2026-12-15T13:00');
+    M.startAttempt(s, SP, 'DH-002');
+    failWith(s, 'DH-002', 'RC-ABSENT');
+    assert.deepEqual([s.orders['DH-002'].status, s.orders['DH-002'].rescheduleToken], ['AWAITING_DECISION', null]);
+  });
+});
+
+describe('Gửi lại OTP trên lần giao đang mở (AS-02 resendOtp)', () => {
+  test('đơn đổi bị khóa OTP: báo đúng cách xử lý, gửi lại mã mới (tối đa 2 lần, đúng shipper) rồi giao được', () => {
+    const s = fresh();
+    outForDelivery(s, 'DH-001');
+    deliver(s, 'DH-001');
+    const x = M.createExchange(s, DP, 'DH-001').exchangeOrder;
+    M.assignToShift(s, DP, 'CHIEU-15', x.id);
+    M.advanceClock(s, '2026-12-15T13:00');
+    M.startAttempt(s, SP, x.id);
+    relay(s);
+    const first = otpOf(s, x.id);
+    const wrong = first === '0000' ? '1111' : '0000';
+    for (let i = 0; i < 5; i++) assert.throws(() => M.recordPod(s, SP, x.id, { otpCode: wrong, collectId: x.expectedCollectId }), (e) => e.code === 'ERR_OTP_INVALID');
+    assert.throws(() => M.recordPod(s, SP, x.id, { otpCode: first, collectId: x.expectedCollectId }), (e) => /đơn đổi không dùng ảnh: xin gửi lại mã mới/.test(e.message));
+    rejects(s, () => M.startAttempt(s, SP2, x.id, { resendOtp: true }), 'ERR_NOT_ATTEMPT_OWNER');
+    const r = M.startAttempt(s, SP, x.id, { resendOtp: true });
+    assert.deepEqual([r.events.length, r.events[0].type, r.events[0].transition, r.order.status], [1, 'OTP_RESENT', null, 'OUT_FOR_DELIVERY']);
+    assert.equal(s.otpFails[s.attempts.length - 1], 0, 'mã mới: mở lại bộ đếm sai');
+    relay(s);
+    const otps = s.mailbox.filter((m) => m.orderId === x.id && m.kind === 'OTP');
+    assert.deepEqual([otps.length, otps.at(-1).otp], [2, otpOf(s, x.id)]);
+    M.startAttempt(s, SP, x.id, { resendOtp: true });
+    rejects(s, () => M.startAttempt(s, SP, x.id, { resendOtp: true }), 'ERR_OTP_INVALID');
+    assert.equal(deliver(s, x.id, SP, { collectId: x.expectedCollectId }).order.status, 'DELIVERED');
+    rejects(s, () => M.startAttempt(s, SP, x.id, { resendOtp: true }), 'ERR_STATE');
+  });
+});
+
+describe('AS-12, AS-01 và AS-05: tuyến, thứ tự phân lại, quận phục vụ', () => {
+  test('AS-12 bỏ điểm dừng của đơn đã rời ca (#18 giữa ca) và tính lại quãng đường; chỗ đã đặt trong sổ giữ nguyên', () => {
+    const s = fresh();
+    M.assignBatch(s, DP, 'SANG-15', ['DH-001', 'DH-002', 'DH-005']);
+    const before = M.planRoute(s, DP, 'SANG-15').routes.find((r) => r.district === 'DD');
+    M.advanceClock(s, '2026-12-15T08:00');
+    M.startAttempt(s, SP, 'DH-001');
+    M.reconcile(s, DP, 'DH-001', { outcome: 'NOT_REACHED' });
+    M.assignToShift(s, DP, 'SANG-15', 'DH-007');
+    const plan = M.planRoute(s, DP, 'SANG-15');
+    const ids = plan.routes.flatMap((r) => r.stops.map((x) => x.orderId));
+    assert.deepEqual(ids.slice().sort(), ['DH-002', 'DH-005', 'DH-007']);
+    const kept = plan.routes.find((r) => r.district === 'DD' && (r.wave ?? 1) === 1);
+    assert.deepEqual(kept.stops.map((x) => x.seq), [1, 2]);
+    assert.ok(kept.distanceKm !== before.distanceKm, 'quãng đường tính lại sau khi bỏ điểm dừng');
+    assert.equal(reserved(s.ledgers['SANG-15']), 4, 'không trả chỗ của lần giao bị hủy: ca đã tốn công cho điểm đó');
+  });
+
+  test('AS-01 gán lô xét đơn theo thứ tự ưu tiên ADR-001: ca chỉ còn 1 chỗ thì đơn giao lại đến hạn được trước', () => {
+    const s = fresh();
+    outForDelivery(s, 'DH-007');
+    failWith(s, 'DH-007');
+    M.updatePolicy(s, QL, { shifts: { 'CHIEU-15': 0, 'CHIEU-16': 0 } });
+    assert.equal(book(s, 'DH-007', { preferredSlot: 'CHIEU' }).result, 'QUEUED');
+    M.updatePolicy(s, QL, { shifts: { 'CHIEU-16': 1 } });
+    const sh = s.shifts['CHIEU-16'];
+    assert.ok(M.reassignRank(s, s.orders['DH-007'], sh).join() < M.reassignRank(s, s.orders['DH-005'], sh).join());
+    const r = M.assignBatch(s, DP, 'CHIEU-16', ['DH-005', 'DH-007']);
+    assert.deepEqual(r.results.map((x) => [x.orderId, x.result]), [['DH-005', 'QUEUED'], ['DH-007', 'ASSIGNED']], 'kết quả vẫn theo thứ tự gửi lên');
+  });
+
+  test('CSKH sửa địa chỉ: quận phải thuộc vùng phục vụ (DD, HBT, TX)', () => {
+    const s = fresh();
+    outForDelivery(s, 'DH-001');
+    failWith(s, 'DH-001', 'RC-BAD-ADDRESS');
+    const addr = (district, lat, lng) => ({ address: 'Số 5 ngõ 10', district, lat, lng });
+    rejects(s, () => M.reschedule(s, CS, 'DH-001', { address: addr('CG', 21.03, 105.79), shiftId: 'CHIEU-15' }), 'ERR_BAD_REQUEST');
+    const r = M.reschedule(s, CS, 'DH-001', { address: addr('TX', 20.994, 105.809), shiftId: 'CHIEU-15' });
+    assert.deepEqual([r.result, r.order.district, r.order.addressCheck], ['BOOKED', 'TX', 'VERIFIED']);
+  });
+});

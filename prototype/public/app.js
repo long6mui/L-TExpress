@@ -60,6 +60,10 @@ const POLICY_FIELDS = [
   ['evidenceRadiusM', 'Bán kính xác nhận vị trí', 'Shipper phải ở gần địa chỉ khi báo giao không thành công', 'm', 50],
 ];
 const POLICY_LABEL = Object.fromEntries(POLICY_FIELDS.map(([k, l]) => [k, l]));
+/** Kết quả một lần giao: thành công, hủy chuyến do sự cố nội bộ (#18, không tính lượt) hoặc thất bại kèm lý do. */
+const resultPill = (a) => (a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>'
+  : a.result === 'CANCELLED' ? '<span class="pill orange">Hủy chuyến · về kho</span>'
+    : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`);
 const ERR_MSG = {
   ERR_ROLE: 'Vai trò hiện tại không có quyền thực hiện thao tác này.',
   ERR_CAPACITY_FULL: 'Ca đã kín chỗ. Đơn vẫn nằm trong danh sách chờ xếp ca, hãy chọn ca khác.',
@@ -383,8 +387,14 @@ function shiftCard(sh, { routes = false } = {}) {
   const assigned = orders().filter((o) => o.shiftId === sh.id && o.status === 'ASSIGNED').length;
   const plan = ui.st.routes[sh.id];
   const stale = ui.st.routeStale[sh.id] && plan;
-  const routeHtml = routes && plan ? (plan.routes.length ? plan.routes.map((r) => `<div class="route"><div class="route-h"><span>Tuyến ${esc(DISTRICT[r.district] ?? r.district)}${(r.wave ?? 1) > 1 ? ` <span class="pill yellow">Đợt bổ sung ${r.wave}</span>` : ''}${tech(` ${chip(r.id, true)}`)}</span><span>${String(r.distanceKm).replace('.', ',')} km · ${r.stops.length} điểm</span></div>
-      <ol>${r.stops.map((x) => { const o = order(x.orderId); return `<li>${esc(street(o?.address))} <span class="muted">· ${esc(o?.customer)}</span>${tech(` ${chip(x.orderId, true)}`)}</li>`; }).join('')}</ol></div>`).join('')
+  // Kết quả của điểm dừng trong chính ca này: ✓ đã giao, ✕ không thành công; chưa có kết quả thì để trống
+  const stopMark = (id) => {
+    const a = ui.st.attempts.filter((x) => x.orderId === id && x.shiftId === sh.id && x.result && x.result !== 'CANCELLED').pop();
+    return a ? (a.result === 'DELIVERED' ? ' <span class="pill green">✓</span>' : ' <span class="pill red">✕</span>') : '';
+  };
+  const doneOf = (r) => r.stops.filter((x) => stopMark(x.orderId)).length;
+  const routeHtml = routes && plan ? (plan.routes.length ? plan.routes.map((r) => `<div class="route"><div class="route-h"><span>Tuyến ${esc(DISTRICT[r.district] ?? r.district)}${(r.wave ?? 1) > 1 ? ` <span class="pill yellow">Đợt bổ sung ${r.wave}</span>` : ''}${tech(` ${chip(r.id, true)}`)}</span><span>${String(r.distanceKm).replace('.', ',')} km · đã xong ${doneOf(r)}/${r.stops.length} điểm</span></div>
+      <ol>${r.stops.map((x) => { const o = order(x.orderId); return `<li>${esc(street(o?.address))} <span class="muted">· ${esc(o?.customer)}</span>${stopMark(x.orderId)}${tech(` ${chip(x.orderId, true)}`)}</li>`; }).join('')}</ol></div>`).join('')
     : '<div class="route muted">Chưa có đơn nào trong lộ trình.</div>') : '';
   return `<div class="shift ${running ? 'running' : ''} ${ended ? 'ended' : ''}" data-sid="${esc(sh.id)}">
     <div class="shift-top"><div><div class="shift-name">Ca ${SLOT_NAME[sh.slot]}${tech(` ${chip(sh.id, true)}`)}</div><div class="shift-time">${hm(sh.start)}–${hm(sh.end)} · ${sh.courierCount} shipper</div></div>
@@ -409,8 +419,12 @@ function shiftBoard(opts) {
 // ================================================================ Điều phối
 
 function viewDispatcher() {
+  // Thứ tự ưu tiên ADR-001 (T-01.4): đến hạn trước ca kế (R4), đơn giao lại trước đơn mới (R2), hạn sớm, rồi mã đơn.
+  // Bậc "đúng khung ca" chỉ xét được khi đã chọn ca: AS-01 gán lô tự xếp đủ bốn bậc theo ca được gán.
+  const nextStart = ui.st.shifts.map((s) => s.start).filter((t) => t > ui.st.now).sort()[0] ?? '9999';
+  const rank = (o) => [o.deadline && o.deadline <= nextStart ? 0 : 1, o.attemptCount >= 1 ? 0 : 1, o.deadline ?? '9999', o.id];
   const all = orders().filter((o) => o.status === 'CREATED' || o.status === 'PENDING_REASSIGN')
-    .sort((a, b) => (a.status === b.status ? (a.deadline ?? '').localeCompare(b.deadline ?? '') || a.id.localeCompare(b.id) : a.status === 'PENDING_REASSIGN' ? -1 : 1));
+    .sort((a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; });
   for (const id of [...ui.picked]) if (!all.some((o) => o.id === id)) ui.picked.delete(id);
   const F = {
     all: ['Tất cả', () => true],
@@ -514,13 +528,20 @@ function viewCourier() {
         ${shiftCard(sh, { routes: true })}
         <div class="card"><h3>Đã xử lý trong ca (${done.length + requeued.length})</h3>${done.length + requeued.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mã đơn</th><th>Lượt</th><th>Kết quả</th><th>SĐT khách</th><th class="num">Phí giao lại</th></tr></thead><tbody>${done.map((a) => {
           const o = order(a.orderId);
-          return `<tr data-oid="${esc(a.orderId)}"><td>${oidBtn(a.orderId)}</td><td>Lần ${a.no}</td><td>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</td><td><code>${esc(o.phone)}</code></td><td class="num">${a.cost ? money(a.cost) : '—'}</td></tr>`;
+          return `<tr data-oid="${esc(a.orderId)}"><td>${oidBtn(a.orderId)}</td><td>Lần ${a.no}</td><td>${resultPill(a)}</td><td><code>${esc(o.phone)}</code></td><td class="num">${a.cost ? money(a.cost) : '—'}</td></tr>`;
         }).join('')}${requeued.map((r) => {
           const o = order(r.orderId);
           return `<tr data-oid="${esc(r.orderId)}"><td>${oidBtn(r.orderId)}</td><td>—</td><td>${REQUEUE_PILL}<div class="small muted">${requeueNow(o)}</div></td><td><code>${esc(o?.phone)}</code></td><td class="num">—</td></tr>`;
         }).join('')}</tbody></table></div><div class="hint">Số điện thoại khách chỉ hiện với đơn bạn đang giao trong ca; đơn đã xong được che để bảo vệ thông tin khách.${requeued.length ? ' Đơn "Không kịp giao" không tính lượt giao và không trừ ngân sách.' : ''}</div>` : '<div class="empty">Chưa có lượt giao nào kết thúc.</div>'}</div>
       </div>
     </div>`;
+}
+
+/** Nút xin cấp lại OTP cho lần giao đang mở (AS-02 resendOtp), tối đa 2 lần. */
+function otpResendBtn(o) {
+  const att = ui.st.attempts.filter((a) => a.orderId === o.id).pop();
+  const left = 2 - (att?.otpResends ?? 0);
+  return `<button class="btn sm ghost" style="margin-top:6px" data-act="otpResend" data-id="${esc(o.id)}" ${left > 0 ? '' : 'disabled'}>🔄 Gửi lại mã OTP cho khách${left > 0 ? ` (còn ${left} lần)` : ' (đã hết lượt)'}</button>`;
 }
 
 function taskCard(o, seq, isRunning) {
@@ -541,7 +562,7 @@ function taskCard(o, seq, isRunning) {
     body += `<div class="panel okp"><div class="panel-t">Xác nhận đã giao hàng</div>
       ${o.orderType === 'EXCHANGE' ? '<div class="hint">Đơn đổi hàng bắt buộc xác nhận bằng mã OTP của khách.</div>' : `<div class="seg-ctl"><button class="${p.method === 'otp' ? 'on' : ''}" data-act="podMethod" data-id="${esc(o.id)}" data-m="otp">🔢 Mã OTP của khách</button><button class="${p.method === 'photo' ? 'on' : ''}" data-act="podMethod" data-id="${esc(o.id)}" data-m="photo">📷 Ảnh tại cửa</button></div>`}
       ${p.method === 'otp'
-        ? `<div class="otp-row"><input class="input" id="otp-${esc(o.id)}" data-otp="${esc(o.id)}" inputmode="numeric" maxlength="4" placeholder="····" value="${esc(p.otp)}" aria-label="Mã OTP"></div><div class="hint">Khách đọc mã OTP 4 số trong tin nhắn L&amp;T gửi lúc bạn nhận hàng. Nhập sai 5 lần thì mã bị khóa.</div>`
+        ? `<div class="otp-row"><input class="input" id="otp-${esc(o.id)}" data-otp="${esc(o.id)}" inputmode="numeric" maxlength="4" placeholder="····" value="${esc(p.otp)}" aria-label="Mã OTP"></div><div class="hint">Khách đọc mã OTP 4 số trong tin nhắn L&amp;T gửi lúc bạn nhận hàng. Nhập sai 5 lần thì mã bị khóa; khách không nhận được tin hoặc mã đã khóa thì gửi lại mã mới.</div>${otpResendBtn(o)}`
         : p.photo
           ? `<div class="photo"><div class="thumb">📦</div><div class="meta"><b>Đã chụp ảnh kiện hàng tại cửa</b><div class="muted">${esc(p.photo)}</div></div><button class="btn sm ghost" data-act="photoClear" data-id="${esc(o.id)}">Gỡ ảnh</button></div>`
           : `<button class="btn block ghost" data-act="photoTake" data-id="${esc(o.id)}">📷 Chụp ảnh kiện hàng tại cửa</button><div class="hint">Chỉ chụp kiện hàng và cửa nhà, không chụp mặt người nhận. Giao bằng ảnh sẽ được hậu kiểm.</div>`}
@@ -605,7 +626,7 @@ function phoneScreen() {
       <p>Chúng tôi đã ghi nhận bạn muốn nhận hàng vào <b>${SLOT_PREF[r.order.preferredSlot]}</b> và sẽ xếp lịch sớm nhất, nhắn tin xác nhận trước <b>${when(r.order.deadline)}</b>.</p>
       <p class="small muted">Bạn không cần thao tác thêm.</p>${tech(`<p>${chip(`${r.result} · ${r.reason}`)}</p>`)}<button class="btn ghost" data-act="custClose">Đóng</button></div>`;
   }
-  if (o.status !== 'AWAITING_RESCHEDULE') {
+  if (o.status !== 'AWAITING_RESCHEDULE' && !(o.status === 'AWAITING_DECISION' && ui.custOptions?.disputeOnly)) {
     return `${head('Liên kết đã hết hiệu lực', `Đơn hàng ${esc(o.id)}`)}<div class="lp-done"><div class="big">ℹ️</div><p>Đơn hàng hiện ở trạng thái <b>${STATUS[o.status][0]}</b>${o.shiftId ? ` (${shiftName(o.shiftId)})` : ''}.</p><p class="small muted">Nếu cần hỗ trợ, vui lòng gọi tổng đài L&amp;T Express.</p><button class="btn ghost" data-act="custClose">Đóng</button></div>`;
   }
   const opt = ui.custOptions;
@@ -618,7 +639,8 @@ function phoneScreen() {
   const slotsHtml = days.map((d) => `<div class="lp-day">${dayLabel(d)}</div>${opt.shifts.filter((s) => s.date === d).map((s) => `<button class="slot" data-act="custBook" data-shift="${esc(s.id)}"><span><b>${SLOT_PREF[s.slot]}</b><span class="t">${hm(s.start)} – ${hm(s.end)}</span></span><span class="free ${s.free <= 1 ? 'low' : ''}">${s.free <= 1 ? 'Chỉ còn 1 chỗ' : `Còn ${s.free} chỗ`}</span></button>`).join('')}`).join('');
   return `${head(`Xin chào ${esc(o.customer)}! 👋`, `Đơn hàng của bạn chưa giao được${lastFail ? ` lúc ${hm(lastFail.at)} ${dm(lastFail.at)}` : ''} vì ${why}.`)}
     <div class="lp-card"><div class="r"><span>Mã đơn</span><b>${esc(o.id)}</b></div><div class="r"><span>Người gửi</span><span>${esc(o.shop)}</span></div><div class="r"><span>Giao tới</span><span>${esc(o.address)}</span></div></div>
-    ${opt.canDispute && o.lastReasonCode === 'RC-ABSENT' ? `<label class="lp-dispute"><input type="checkbox" data-dispute="1" ${ui.custDispute ? 'checked' : ''}> <span><b>Tôi có ở nhà nhưng shipper không đến hoặc không gọi.</b><br><span class="small muted">L&amp;T sẽ kiểm tra lượt giao này; bạn không bị tính lượt.</span></span></label>` : ''}
+    ${opt.disputeOnly ? `<div class="lp-dispute"><span><b>Đơn đã hết số lần giao lại.</b> L&amp;T đang hỏi ý kiến shop giao thêm hay hoàn hàng. Nếu bạn có ở nhà mà shipper không đến hoặc không gọi, hãy chọn thời gian nhận hàng bên dưới: lượt vừa rồi được ghi khiếu nại và bạn được giao lại, không tốn lượt.</span></div>`
+    : opt.canDispute && o.lastReasonCode === 'RC-ABSENT' ? `<label class="lp-dispute"><input type="checkbox" data-dispute="1" ${ui.custDispute ? 'checked' : ''}> <span><b>Tôi có ở nhà nhưng shipper không đến hoặc không gọi.</b><br><span class="small muted">L&amp;T sẽ kiểm tra lượt giao này; bạn không bị tính lượt.</span></span></label>` : ''}
     <div class="lp-sec"><h5>Chọn thời gian nhận hàng</h5>${slotsHtml || `<div class="empty">Các ca trong ${opt.horizonDays} ngày tới đã kín chỗ.</div>`}
       <h5 style="margin-top:14px">Bận vào các khung trên?</h5><p class="small muted" style="margin:0 0 8px">Chọn buổi bạn thường có nhà, chúng tôi sẽ xếp lịch sớm nhất và nhắn tin xác nhận.</p>
       <div class="pref">${['SANG', 'CHIEU', 'TOI', 'ANY'].map((k) => `<button data-act="custSlot" data-slot="${k}">${SLOT_PREF[k]}${k !== 'ANY' && !opt.slots.find((x) => x.slot === k)?.available ? '<span class="x">đang kín, xếp khi có chỗ</span>' : ''}</button>`).join('')}</div>
@@ -804,7 +826,7 @@ function viewCourierMobile() {
   const pane = ui.courierPane === 'done' ? 'done' : 'todo';
   const doneHtml = `${done.map((a) => {
     const o = order(a.orderId);
-    return `<div class="mrow" data-oid="${esc(a.orderId)}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${a.result === 'DELIVERED' ? '<span class="pill green">Giao thành công</span>' : `<span class="pill red">${esc(REASON[a.reasonCode] ?? a.reasonCode)}</span>`}</div>
+    return `<div class="mrow" data-oid="${esc(a.orderId)}"><div class="row"><span class="task-name">${esc(o?.customer)}</span><span class="spacer"></span>${resultPill(a)}</div>
       <div class="small muted">${oidBtn(a.orderId)} · lần ${a.no}${a.at ? ` · ${hm(a.at)}` : ''} · ${esc(street(o?.address))}</div></div>`;
   }).join('') || '<div class="empty">Chưa có lượt giao nào kết thúc trong ca.</div>'}
     <h4 class="mh">🏠 Hàng cầm về kho (${nCarry})</h4>
@@ -1387,6 +1409,11 @@ const ACTIONS = {
   // Shipper
   pickShift: (b) => { ui.shipperShift = b.dataset.id; ui.shipperAuto = false; render(); },
   attempt: (b) => act('POST', `/api/orders/${b.dataset.id}/attempts`, {}, 'courier', (r) => ({ kind: 'ok', title: `Đã nhận hàng, bắt đầu giao ${r.order.id}`, text: `Khách vừa nhận mã OTP qua tin nhắn.${r.order.attemptCount > 1 ? ` Lượt giao lại thứ ${r.order.attemptCount - 1}: L&T tính ${money(r.events[0].data.cost)} vào ngân sách giao lại.` : ''}`, focus: { orders: [r.order.id] } })),
+  otpResend: (b) => {
+    const id = b.dataset.id;
+    if (ui.pod[id]) ui.pod[id].otp = '';
+    return act('POST', `/api/orders/${id}/attempts`, { resendOtp: true }, 'courier', () => ({ kind: 'ok', title: `Đã gửi mã OTP mới cho khách đơn ${id}`, text: 'Mã gửi trước đó hết hiệu lực. Nhờ khách đọc mã trong tin nhắn mới nhất.' }));
+  },
   panel: (b) => { ui.panel[b.dataset.id] = ui.panel[b.dataset.id] === b.dataset.p ? undefined : b.dataset.p; render(); },
   podMethod: (b) => { ui.pod[b.dataset.id].method = b.dataset.m; render(); },
   photoTake: (b) => { ui.pod[b.dataset.id].photo = `anh-cua-${b.dataset.id}-${hm(ui.st.now).replace(':', '')}.jpg`; render(); },
@@ -1454,13 +1481,16 @@ const ACTIONS = {
   discardPolicy: () => { for (const k of Object.keys(ui.inputs)) if (k.startsWith('pol-') || k.startsWith('cc-')) delete ui.inputs[k]; render(); },
   savePolicy: () => {
     const policy = {};
-    for (const [k] of POLICY_FIELDS) {
-      const raw = Number(val(`pol-${k}`));
+    const empty = [];
+    const num = (id, label) => { const t = val(id); if (t === '' || !Number.isFinite(Number(t))) { empty.push(label); return NaN; } return Number(t); };
+    for (const [k, label] of POLICY_FIELDS) {
+      const raw = num(`pol-${k}`, label);
       const v = k === 'eveningRetryReserveRatio' ? Math.round(raw) / 100 : raw;
-      if (v !== ui.st.policy[k]) policy[k] = v;
+      if (!Number.isNaN(v) && v !== ui.st.policy[k]) policy[k] = v;
     }
     const shifts = {};
-    for (const s of ui.st.shifts) { const v = Number(val(`cc-${s.id}`)); if (v !== s.courierCount) shifts[s.id] = v; }
+    for (const s of ui.st.shifts) { const v = num(`cc-${s.id}`, `Số shipper ${shiftName(s.id)}`); if (!Number.isNaN(v) && v !== s.courierCount) shifts[s.id] = v; }
+    if (empty.length) return toast({ kind: 'err', title: 'Có ô để trống hoặc không phải số', text: `Nhập số hợp lệ cho: ${esc(empty.join(', '))}. Chưa lưu gì.` });
     if (!Object.keys(policy).length && !Object.keys(shifts).length) return toast({ kind: 'info', title: 'Không có thay đổi nào để lưu.' });
     return act('POST', '/api/admin/policy', { policy, shifts }, 'manager', () => {
       for (const k of Object.keys(ui.inputs)) if (k.startsWith('pol-') || k.startsWith('cc-')) delete ui.inputs[k];
@@ -1487,7 +1517,8 @@ const ACTIONS = {
 async function custSubmit(body) {
   const id = ui.custOrder;
   const tk = linkToken(id);
-  const r = await api('POST', `/api/orders/${id}/reschedule`, { ...body, ...(tk ? { token: tk } : {}), ...(ui.custDispute ? { dispute: true } : {}) }, 'customer');
+  const dispute = ui.custDispute || ui.custOptions?.disputeOnly; // đơn đã hết lượt: đặt lại chính là khiếu nại
+  const r = await api('POST', `/api/orders/${id}/reschedule`, { ...body, ...(tk ? { token: tk } : {}), ...(dispute ? { dispute: true } : {}) }, 'customer');
   if (r.body.ok) {
     ui.custResult = r.body;
     const o = r.body.order;
@@ -1506,7 +1537,10 @@ async function careSubmit(id, body) {
     const address = val(`addr-${id}`);
     const district = val(`dist-${id}`);
     const moved = address !== o.address || district !== o.district;
-    body = { ...body, address: { address, district, lat: Math.round((o.lat + (moved ? 0.0002 : 0)) * 1e6) / 1e6, lng: o.lng } };
+    // Bản demo không có dịch vụ bản đồ: đổi quận thì lấy tâm quận mới, chỉ sửa số nhà thì dịch nhẹ tọa độ cũ
+    const c = district !== o.district ? ui.st.districts?.[district] : null;
+    const at = c ? { lat: c.lat, lng: c.lng } : { lat: Math.round((o.lat + (moved ? 0.0002 : 0)) * 1e6) / 1e6, lng: o.lng };
+    body = { ...body, address: { address, district, ...at } };
   }
   delete ui.careOptions[id];
   return act('POST', `/api/orders/${id}/reschedule`, body, 'care', (r) => (r.result === 'BOOKED'

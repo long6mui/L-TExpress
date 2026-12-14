@@ -40,16 +40,19 @@ export function lanHosts(port) {
   return out.sort((x, y) => Number(x.virtual) - Number(y.virtual));
 }
 
+/** Vai trò nhân viên cần số khách để liên hệ: điều phối, CSKH, quản lý. */
+const PHONE_ROLES = new Set(['dispatcher', 'care', 'manager']);
+
 /**
- * NFR-S1: app shipper chỉ thấy số điện thoại khách của đơn chính shipper đó đang giữ trong ca đang chạy.
+ * NFR-S1: shipper chỉ thấy số điện thoại khách của đơn chính mình đang cầm hàng (kể cả khi đã quá giờ ca và chờ
+ * đối soát sau #17, để còn gọi khách giao nốt). Khách, thủ kho và yêu cầu không có vai trò chỉ thấy số đã che.
  * Token liên kết hẹn chỉ nằm trong tin nhắn gửi khách, không trả ra danh sách đơn.
  */
 export function orderView(s, o, ctx = {}) {
   const { rescheduleToken, ...v } = o;
-  if (ctx.role === 'courier') {
-    const held = o.status === 'OUT_FOR_DELIVERY' && o.owner === 'courier' && M.currentAttempt(s, o.id)?.courierId === (ctx.actor || 'courier');
-    if (!held) v.phone = maskPhone(o.phone);
-  }
+  if (PHONE_ROLES.has(ctx.role)) return v;
+  const held = ctx.role === 'courier' && o.status === 'OUT_FOR_DELIVERY' && M.currentAttempt(s, o.id)?.courierId === (ctx.actor || 'courier');
+  if (!held) v.phone = maskPhone(o.phone);
   return v;
 }
 
@@ -73,6 +76,7 @@ function stateView(s, ctx) {
     policyVersion: s.policyVersion,
     policyLog: s.policyLog,
     stopsPerCourier: s.stopsPerCourier,
+    districts: s.districts,
     shifts: s.shiftOrder.map((id) => M.shiftView(s, id)),
     orders: Object.values(s.orders).map((o) => ({ ...orderView(s, o, ctx), budget: M.budgetView(s, o.id) })),
     attempts: s.attempts.map(({ otpHash, ...a }) => a),
@@ -154,7 +158,7 @@ export function createApp({ seed = readJson('data/seed.json'), policy = readJson
       if (Array.isArray(b.orderIds)) return { ok: true, now: s.now, ...M.assignBatch(s, c, shiftId, b.orderIds) }; // AS-01 (lô)
       return ok(M.assignToShift(s, c, shiftId, b.orderId), c); // AS-01
     }],
-    ['POST', /^\/api\/orders\/([^/]+)\/attempts$/, (c, [id]) => ok(M.startAttempt(s, c, id), c)], // AS-02: shipper là X-Actor
+    ['POST', /^\/api\/orders\/([^/]+)\/attempts$/, (c, [id], b) => ok(M.startAttempt(s, c, id, b), c)], // AS-02: shipper là X-Actor; { resendOtp: true } cấp lại OTP
     ['POST', /^\/api\/orders\/([^/]+)\/pod$/, (c, [id], b) => ok(M.recordPod(s, c, id, b), c)], // AS-03
     ['POST', /^\/api\/orders\/([^/]+)\/failures$/, (c, [id], b) => ok(M.recordFailure(s, c, id, b), c)], // AS-04
     ['GET', /^\/api\/orders\/([^/]+)\/reschedule$/, (c, [id], q) => ({ ok: true, now: s.now, ...M.rescheduleOptions(s, c, id, q) })], // AS-05 GET (?token=)

@@ -193,3 +193,34 @@ describe('Tầng giao tiếp và quyền', () => {
     assert.equal((await call('GET', '/../config/policy.json')).status, 404);
   });
 });
+
+describe('Số điện thoại và OTP gửi lại qua HTTP', () => {
+  test('NFR-S1: shipper đang cầm hàng vẫn thấy số khách sau giờ ca (#17); khách và thủ kho chỉ thấy số đã che', async () => {
+    await demo('/api/demo/reset');
+    await call('POST', '/api/shifts/SANG-15/assignments', { role: 'dispatcher', body: { orderId: 'DH-002' } });
+    await demo('/api/demo/clock', { to: '2026-12-15T08:00' });
+    await call('POST', '/api/orders/DH-002/attempts', { role: 'courier', actor: 'sp-01' });
+    await demo('/api/demo/clock', { to: '2026-12-15T12:30' });
+    const phoneAs = async (role, actor) => (await call('GET', '/api/state', { role, actor })).json.orders.find((o) => o.id === 'DH-002');
+    const held = await phoneAs('courier', 'sp-01');
+    assert.deepEqual([held.owner, held.phone], ['dispatcher', '0900000002'], 'sau #17 đơn do điều phối giữ, shipper vẫn gọi được khách');
+    assert.equal((await phoneAs('customer', 'khach')).phone, '*******002');
+    assert.equal((await phoneAs('hub', 'kho-01')).phone, '*******002');
+    assert.equal((await phoneAs('care', 'cskh-01')).phone, '0900000002');
+  });
+
+  test('AS-02 { resendOtp: true }: khách nhận mã mới qua tin nhắn, shipper chỉ thấy tin đã che', async () => {
+    await demo('/api/demo/reset');
+    await call('POST', '/api/shifts/SANG-15/assignments', { role: 'dispatcher', body: { orderId: 'DH-001' } });
+    await demo('/api/demo/clock', { to: '2026-12-15T08:00' });
+    await call('POST', '/api/orders/DH-001/attempts', { role: 'courier', actor: 'sp-01' });
+    const r = await call('POST', '/api/orders/DH-001/attempts', { role: 'courier', actor: 'sp-01', body: { resendOtp: true } });
+    assert.deepEqual([r.status, r.json.events[0].type, r.json.order.status], [200, 'OTP_RESENT', 'OUT_FOR_DELIVERY']);
+    const otps = (await call('GET', '/api/mailbox', { role: 'customer' })).json.mailbox.filter((m) => m.orderId === 'DH-001' && m.kind === 'OTP');
+    assert.equal(otps.length, 2);
+    const seen = (await call('GET', '/api/mailbox', { role: 'courier', actor: 'sp-01' })).json.mailbox.filter((m) => m.orderId === 'DH-001' && m.kind === 'OTP');
+    assert.ok(seen.every((m) => !m.otp && !/\d{4}\./.test(m.text)));
+    const done = await call('POST', '/api/orders/DH-001/pod', { role: 'courier', actor: 'sp-01', body: { otpCode: otps.at(-1).otp } });
+    assert.equal(done.json.order.status, 'DELIVERED');
+  });
+});

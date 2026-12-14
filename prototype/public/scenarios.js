@@ -218,7 +218,8 @@ export const SCENARIOS = [
       attempt('DH-007'),
       failure('DH-007', 'RC-ABSENT', { status: 'AWAITING_DECISION', check: eq('retrySpent', (b) => b.order.retrySpent, 18000) }),
       approve('DH-007', { status: 'AWAITING_RESCHEDULE', check: eq('limit', (b) => b.budget.limit, 36000) }),
-      sms('Khách nhận liên kết hẹn mới sau khi quản lý duyệt', (b) => msgCount(b, 'DH-007') === 2 || 'thiếu liên kết lần 2'),
+      // lần 2 là liên kết khiếu nại gửi lúc hết lượt (#7); duyệt ngoại lệ (#13) gửi liên kết hẹn mới, liên kết cũ hết hiệu lực
+      sms('Khách nhận liên kết hẹn mới sau khi quản lý duyệt', (b) => msgCount(b, 'DH-007') === 3 || 'thiếu liên kết sau khi duyệt'),
       book('DH-007', { shiftId: 'TOI-15' }, { result: 'BOOKED' }),
       clock(`${D15}T18:00`, 'Tua tới 18:00'),
       attempt('DH-007'),

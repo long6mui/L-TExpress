@@ -4,6 +4,11 @@
   "stopsPerCourier": 1,
   "hub": { "name": "Hub L&T Express Đống Đa", "lat": 21.0122, "lng": 105.8240 },
   "routeIds": { "DD": "TUY-DD", "HBT": "TUY-HBT" },
+  "districts": {
+    "DD": { "name": "Đống Đa", "lat": 21.0160, "lng": 105.8250 },
+    "HBT": { "name": "Hai Bà Trưng", "lat": 21.0070, "lng": 105.8540 },
+    "TX": { "name": "Thanh Xuân", "lat": 20.9940, "lng": 105.8090 }
+  },
   "shifts": [
     { "id": "SANG-15", "date": "2026-12-15", "slot": "SANG", "courierCount": 5 },
     { "id": "CHIEU-15", "date": "2026-12-15", "slot": "CHIEU", "courierCount": 5 },

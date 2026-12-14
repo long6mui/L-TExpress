@@ -7,12 +7,18 @@
 % Phụ lục A, B, D, E sinh từ docs/ và prototype/ bằng tools/gen-appendix.mjs; Phụ lục C bằng tools/score-adr.mjs
 
 \chapter{Từ điển kiến trúc và bảng giả định}\label{app:tudien}
-Bản in của \code{docs/glossary.md}, nguồn duy nhất của mọi mã dùng trong báo cáo, mô hình, ADR và prototype. Hai phần không in lại ở đây: Application Service và quy tắc từ chối (Phụ lục~\ref{app:api}), bảng 18 chuyển trạng thái (Bảng~\ref{tab:chuyentrangthai}). Cuối phụ lục là bảng giả định GD-01 đến GD-24 từ \code{docs/assumptions.md}.
+Bản in của \code{docs/glossary.md}, nguồn duy nhất của mọi mã dùng trong báo cáo, mô hình, ADR và prototype. Hai phần không in lại ở đây: Application Service và quy tắc từ chối (Phụ lục~\ref{app:api}), bảng 18 chuyển trạng thái (Bảng~\ref{tab:chuyentrangthai}). Cuối phụ lục là bảng giả định GD-01 đến GD-26 từ \code{docs/assumptions.md}.
 \input{figures/gen/app-a.tex}
 
 \chapter{Yêu cầu chức năng và phi chức năng đầy đủ}\label{app:frnfr}
-Bản in của \code{docs/requirements.md}. Bảng~\ref{tab:r1r4} và~\ref{tab:nfr} trong phần chính là bản rút gọn của phụ lục này.
+Bản in của \code{docs/requirements.md}. Bảng~\ref{tab:r1r4} và~\ref{tab:nfr} trong phần chính là bản rút gọn của phụ lục này. Hình~\ref{fig:v7} (view V7) vẽ hàng BPMN của Bảng~\ref{tab:truyvet} trên mô hình ArchiMate: quy trình \emph{realize} yêu cầu, dịch vụ ứng dụng \emph{serve} quy trình có task gọi dịch vụ đó.
 \input{figures/gen/app-b.tex}
+
+\begin{figure}[p]
+\centering
+\modelfig{archi-v7}{0.8\textheight}
+\caption{View V7 Truy vết xuyên tầng: yêu cầu R1--R4, quy trình BP-01..03 và dịch vụ ứng dụng}\label{fig:v7}
+\end{figure}
 
 \chapter{Toàn văn các ADR}\label{app:adr}
 Phụ lục này là bản in của bốn file \code{adr/ADR-00x-*.md}, sinh bằng \code{tools/score-adr.mjs}. Bảng điểm trong mỗi ADR do cùng script đó tính, theo trọng số đã khóa ở Bảng~\ref{tab:tc}.

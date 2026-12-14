@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Sinh models/lastmile.archimate (Archi 5.x, 6 view) và 3 file models/bpmn/*.bpmn (Camunda Modeler 5.x).
+// Sinh models/lastmile.archimate (Archi 5.x, 7 view) và 3 file models/bpmn/*.bpmn (Camunda Modeler 5.x).
 // Tên hiển thị đọc từ docs/glossary.md; script chỉ khai báo mã, loại, quan hệ và vị trí lưới.
 // Chạy: node tools/gen-models.mjs   (sau đó: node tools/check-models.mjs)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadGlossary } from './lib/glossary.mjs';
+import { loadGlossary, parseMarkdownTables } from './lib/glossary.mjs';
 import { esc, attrs } from './lib/xml.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -115,8 +115,9 @@ V.push(view('id-view-1', 'V1 Motivation – Động lực, mục tiêu và yêu 
     [['DRV-01', 0.5], ['DRV-02', 1.5], ['DRV-03', 4]],
     // Assessment đứng cùng hàng với Goal: 4 quan hệ influence AST × GOAL không bắt chéo trong cùng một dải
     [['AST-01', 0], ['GOAL-01', 1], ['GOAL-02', 2], ['AST-02', 3], ['GOAL-03', 4]],
-    [['OUT-02', 1], ['OUT-01', 2]],
-    [['R1', 1], ['R2', 2], ['R3', 3], ['R4', 4]],
+    // OUT-02 và R1 lùi về cột 0 để cột 1 trống: đường R4 → GOAL-01 đi thẳng lên GOAL-01, không cắt OUT-02
+    [['OUT-02', 0], ['OUT-01', 2]],
+    [['R1', 0], ['R2', 2], ['R3', 3], ['R4', 4]],
     [['PRI-01', 0], ['CON-01', 1], ['PRI-02', 2], ['CON-02', 3]],
   ],
   links: [
@@ -130,7 +131,7 @@ V.push(view('id-view-1', 'V1 Motivation – Động lực, mục tiêu và yêu 
     rel('infl', 'DRV-03', 'GOAL-03'),
     rel('real', 'OUT-02', 'GOAL-01'), rel('real', 'OUT-01', 'GOAL-02'),
     rel('real', 'R1', 'OUT-02'), rel('real', 'R2', 'OUT-01'),
-    rel('real', 'R3', 'GOAL-03'), rel('real', 'R4', 'GOAL-03'),
+    rel('real', 'R3', 'GOAL-03'), rel('real', 'R4', 'GOAL-03'), rel('real', 'R4', 'GOAL-01'),
     rel('infl', 'PRI-01', 'R1'), rel('infl', 'CON-01', 'R1'),
     rel('infl', 'PRI-02', 'R2'), rel('infl', 'CON-02', 'R2'),
   ],
@@ -196,7 +197,8 @@ const ACCESS = [
   ['AS-08', 'DO-ORDER'], ['AS-08', 'DO-RECEIPT'], ['AS-08', 'DO-COLLECT'],
   ['AS-09', 'DO-EVENT', READ], ['AS-10', 'DO-ORDER', READ], ['AS-10', 'DO-ATTEMPT', READ], ['AS-10', 'DO-BUDGET', READ],
   ['AS-10', 'DO-LEDGER', READ], ['AS-10', 'DO-EVENT', READ],
-  ['AS-11', 'DO-POLICY'], ['AS-11', 'DO-SHIFT'], ['AS-11', 'DO-LEDGER'], ['AS-12', 'DO-ROUTE'], ['AS-13', 'DO-ORDER'],
+  ['AS-11', 'DO-POLICY'], ['AS-11', 'DO-SHIFT'], ['AS-11', 'DO-LEDGER'],
+  ['AS-12', 'DO-ORDER', READ], ['AS-12', 'DO-SHIFT', READ], ['AS-12', 'DO-ROUTE', RW], ['AS-13', 'DO-ORDER'],
   ['AS-14', 'DO-ORDER'], ['AS-14', 'DO-ATTEMPT'], ['AS-14', 'DO-BUDGET', RW],
 ];
 V.push(view('id-view-4', 'V4 Application Cooperation – Thành phần, dịch vụ ứng dụng, dữ liệu', {
@@ -249,6 +251,28 @@ V.push(view('id-view-6', 'V6 Implementation & Migration – Plateau, Gap, Work P
     rel('aggr', 'PL-1', 'AC-01'), rel('aggr', 'PL-1', 'AC-04'),
     rel('aggr', 'PL-2', 'AC-02'), rel('aggr', 'PL-2', 'AC-03'),
     rel('aggr', 'PL-3', 'AC-05'), rel('aggr', 'PL-3', 'AC-06'), rel('aggr', 'PL-3', 'AC-07'),
+  ],
+}));
+
+// ---- V7 Truy vết xuyên tầng: yêu cầu ← quy trình ← dịch vụ ứng dụng ----
+// Quy trình realize yêu cầu theo hàng BPMN của bảng truy vết (docs/traceability.md, Bảng 8.4 báo cáo).
+// Dịch vụ serve quy trình đọc từ cột AS của bảng task ở glossary mục 2.5, nên hình luôn khớp BPMN.
+const TRACE_BP = { 'BP-01': ['R1', 'R3', 'R4'], 'BP-02': ['R3', 'R4'], 'BP-03': ['R2', 'R3', 'R4'] };
+const taskTable = parseMarkdownTables(fs.readFileSync(path.join(ROOT, 'docs/glossary.md'), 'utf8'))
+  .find((t) => t.header.includes('AS') && t.header.includes('Loại BPMN'));
+const SERVES = [];
+for (const { row } of taskTable.rows) {
+  for (const as of row.AS.match(/AS-\d+/g) ?? []) if (!SERVES.some(([a, b]) => a === as && b === row['Thuộc'])) SERVES.push([as, row['Thuộc']]);
+}
+// Thứ tự dịch vụ theo quy trình được phục vụ, để đường nối ít cắt nhau
+const V7_AS = ['AS-13', 'AS-01', 'AS-12', 'AS-02', 'AS-03', 'AS-04', 'AS-14', 'AS-08', 'AS-07', 'AS-06', 'AS-05'];
+for (const [as] of SERVES) if (!V7_AS.includes(as)) throw new Error(`V7 thiếu ${as} (glossary mục 2.5)`);
+V.push(view('id-view-7', 'V7 Truy vết xuyên tầng – Yêu cầu, quy trình, dịch vụ ứng dụng', {
+  transpose: true, cx: 100, ry: 480,
+  rows: [stretch(['R1', 'R3', 'R4', 'R2'], 11), stretch(['BP-01', 'BP-02', 'BP-03'], 11), stretch(V7_AS, 11)],
+  links: [
+    ...Object.entries(TRACE_BP).flatMap(([bp, rs]) => rs.map((r) => rel('real', bp, r))),
+    ...SERVES.map(([as, bp]) => rel('serve', as, bp)),
   ],
 }));
 
@@ -391,9 +415,9 @@ const SIZE = {
   task: [140, 80], gateway: [50, 50], event: [36, 36],
 };
 const KIND = {
-  start: ['startEvent', 'event'], msgStart: ['startEvent', 'event'], end: ['endEvent', 'event'],
+  start: ['startEvent', 'event'], msgStart: ['startEvent', 'event'], end: ['endEvent', 'event'], termEnd: ['endEvent', 'event'],
   msgCatch: ['intermediateCatchEvent', 'event'], timerCatch: ['intermediateCatchEvent', 'event'],
-  boundaryTimer: ['boundaryEvent', 'event'],
+  boundaryTimer: ['boundaryEvent', 'event'], boundaryMsg: ['boundaryEvent', 'event'],
   userTask: ['userTask', 'task'], serviceTask: ['serviceTask', 'task'], businessRuleTask: ['businessRuleTask', 'task'],
   sendTask: ['sendTask', 'task'], xor: ['exclusiveGateway', 'gateway'], eventGw: ['eventBasedGateway', 'gateway'],
 };
@@ -448,7 +472,7 @@ export const BPMN_SPECS = [
       ['EV-02.6', 'end', 'ROLE-SP', 1, 0],
       // #17: hết ca mà đơn đang giao chưa có kết quả thì điều phối đối soát (AS-14); timer không ngắt nên T-02.6 vẫn tiếp tục
       ['EV-02.7', 'boundaryTimer', 'ROLE-SP', 0, 2, { attachedTo: 'T-02.6', date: '${shiftEnd}', nonInterrupting: true }],
-      ['T-02.7', 'userTask', 'ROLE-DP', 0, 3], ['G-02.4', 'xor', 'ROLE-DP', 0, 4], ['EV-02.9', 'end', 'ROLE-DP', 0, 5],
+      ['T-02.7', 'userTask', 'ROLE-DP', 0, 3], ['G-02.4', 'xor', 'ROLE-DP', 0, 4], ['EV-02.9', 'termEnd', 'ROLE-DP', 0, 5],
       ['EV-02.8', 'end', 'ROLE-DP', 1, 4],
     ],
     flows: [
@@ -490,6 +514,11 @@ export const BPMN_SPECS = [
       ['EV-03.6', 'end', 'ROLE-CSKH', 0, 8],
       ['T-03.4', 'userTask', 'ROLE-QL', 0, 3], ['G-03.2', 'xor', 'ROLE-QL', 0, 4], ['M-03.2', 'xor', 'ROLE-QL', 0, 6],
       ['EV-03.4', 'boundaryTimer', 'ROLE-QL', 0, 3, { attachedTo: 'T-03.4', duration: 'PT4H' }],
+      // T-03.3 có hạn theo deadline của đơn (48h kể từ lần thất bại); hết hạn thì hệ thống tự hoàn (#12)
+      ['EV-03.8', 'boundaryTimer', 'ROLE-CSKH', 0, 5, { attachedTo: 'T-03.3', date: '${deadline}' }],
+      // Khách khiếu nại khi đơn đã hết ngân sách (#7 → #9/#10): ngắt việc chờ quản lý duyệt; kết thúc ngay phía trên, làn CSKH hàng 2
+      ['EV-03.9', 'boundaryMsg', 'ROLE-QL', 0, 3, { attachedTo: 'T-03.4' }],
+      ['EV-03.10', 'end', 'ROLE-CSKH', 1, 3, { dx: 40 }],
       ['T-03.6', 'userTask', 'ROLE-KHO', 0, 9], ['EV-03.7', 'end', 'ROLE-KHO', 1, 9],
     ],
     flows: [
@@ -503,8 +532,10 @@ export const BPMN_SPECS = [
       ['G-03.5', 'T-03.2', { name: 'Không', def: true }],
       ['T-03.2', 'E-03.1'], ['E-03.1', 'EV-03.2'], ['E-03.1', 'EV-03.3'],
       ['EV-03.2', 'EV-03.5'], ['EV-03.3', 'M-03.3', { mode: 'h' }], ['M-03.3', 'T-03.3'], ['T-03.3', 'G-03.4'],
-      ['G-03.4', 'T-03.7', { name: 'Có', cond: '${customerReached}' }], ['T-03.7', 'EV-03.6'],
-      ['G-03.4', 'M-03.2', { name: 'Không', def: true }],
+      ['G-03.4', 'T-03.7', { name: 'Có', cond: '${customerAgrees}' }], ['T-03.7', 'EV-03.6'],
+      ['G-03.4', 'M-03.2', { name: 'Không (hủy, ngoài vùng)', def: true }],
+      ['EV-03.8', 'M-03.2', { mode: 'vhv', y: (L) => L.laneTop('ROLE-CSKH') + ROWH * 1.45 }],
+      ['EV-03.9', 'EV-03.10'],
       ['T-03.4', 'G-03.2'],
       ['G-03.2', 'M-03.1', { name: 'Duyệt', cond: '${approved}' }],
       ['G-03.2', 'M-03.2', { name: 'Không duyệt', def: true }],
@@ -516,7 +547,8 @@ export const BPMN_SPECS = [
 ];
 
 const box = (s) => ({ ...s, cx: s.x + s.w / 2, cy: s.y + s.h / 2, left: s.x, right: s.x + s.w, top: s.y, bottom: s.y + s.h });
-const pointLike = (s) => s.shape === 'gateway' || s.kind === 'boundaryTimer';
+const isBoundary = (kind) => kind === 'boundaryTimer' || kind === 'boundaryMsg';
+const pointLike = (s) => s.shape === 'gateway' || isBoundary(s.kind);
 
 function route(s0, t0, o, L) {
   const S = box(s0), T = box(t0);
@@ -630,7 +662,7 @@ function placeLabels({ nodes, flows, msgFlows, laneGeo, poolX, poolW }) {
 // một luồng đi sang phải, phải cách nhau nửa bề rộng hai hình + GAP (+ chỗ cho nhãn luồng); (3) các cột khác nhau
 // cách nhau ít nhất MINSTEP để đường dọc đi qua khe không trùng nhau. Giải tham lam từ trái sang phải.
 function columnXs(spec) {
-  const info = new Map(spec.nodes.filter((n) => n[1] !== 'boundaryTimer')
+  const info = new Map(spec.nodes.filter((n) => !isBoundary(n[1]))
     .map(([id, kind, lane, row, col]) => [id, { lane, row, col, hw: SIZE[KIND[kind][1]][0] / 2 }]));
   const cols = [...new Set([...info.values()].map((n) => n.col))].sort((a, b) => a - b);
   const need = []; // [cột trái, cột phải, khoảng cách tâm tối thiểu]
@@ -691,12 +723,13 @@ function bpmnXml(spec) {
     const [tag, shape] = KIND[kind];
     const [w, h] = SIZE[shape];
     const lg = laneGeo.get(lane);
-    let x = colX(col) - w / 2;
+    let x = colX(col) - w / 2 + (opt.dx ?? 0); // dx: lệch khỏi tâm cột, để thẳng hàng với sự kiện biên
     let yy = lg.y + ROWH / 2 + row * ROWH - h / 2;
-    if (kind === 'boundaryTimer') {
+    if (isBoundary(kind)) {
+      // timer: góc dưới phải của task; message: góc trên phải
       const host = nodes.get(opt.attachedTo);
       x = host.x + host.w - 30 - w / 2;
-      yy = host.y + host.h - h / 2;
+      yy = kind === 'boundaryMsg' ? host.y - h / 2 : host.y + host.h - h / 2;
     }
     const name = id.startsWith('M-') ? '' : label(id);
     nodes.set(id, { id, kind, tag, shape, lane, x, y: yy, w, h, name, opt, inc: [], out: [] });
@@ -743,11 +776,12 @@ function bpmnXml(spec) {
   o.push('    </bpmn:laneSet>');
   for (const n of nodes.values()) {
     const a = { id: n.id, name: n.name, default: n.default };
-    if (n.kind === 'boundaryTimer') Object.assign(a, { attachedToRef: n.opt.attachedTo, cancelActivity: n.opt.nonInterrupting ? 'false' : 'true' });
+    if (isBoundary(n.kind)) Object.assign(a, { attachedToRef: n.opt.attachedTo, cancelActivity: n.opt.nonInterrupting ? 'false' : 'true' });
     o.push(`    <bpmn:${n.tag}${attrs(a)}>`);
     for (const f of n.inc) o.push(`      <bpmn:incoming>${f}</bpmn:incoming>`);
     for (const f of n.out) o.push(`      <bpmn:outgoing>${f}</bpmn:outgoing>`);
-    if (n.kind === 'msgStart' || n.kind === 'msgCatch') o.push(`      <bpmn:messageEventDefinition${attrs({ id: `${n.id}_med` })}/>`);
+    if (n.kind === 'msgStart' || n.kind === 'msgCatch' || n.kind === 'boundaryMsg') o.push(`      <bpmn:messageEventDefinition${attrs({ id: `${n.id}_med` })}/>`);
+    if (n.kind === 'termEnd') o.push(`      <bpmn:terminateEventDefinition${attrs({ id: `${n.id}_ted` })}/>`);
     if (n.kind === 'timerCatch' || n.kind === 'boundaryTimer') {
       o.push(`      <bpmn:timerEventDefinition${attrs({ id: `${n.id}_ted` })}>`);
       // timeDate: mốc giờ cố định (hết ca); timeDuration: khoảng chờ tính từ lúc vào sự kiện (24h, 4h)
